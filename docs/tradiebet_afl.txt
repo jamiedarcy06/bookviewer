@@ -1,0 +1,40 @@
+Tradiebet — AFL (Australian Rules)
+Verified live 2026-07-24 (Melbourne v Geelong Cats, 17 fixtures).
+
+api.public.tradie.bet (see docs/tradiebet.txt). master-events + quick-markets for the
+moneyline board, per-match /markets/{key} for props. Only "straight" markets are backable
+singles (SGM legs ignored). Per-match tier (no bulk sweep).
+
+Endpoint / filter:
+  GET /api-events/public/master-events/australian-rules
+  Master.Name contains "Australia Football League"
+  EventType/SubType = australian-rules / australia-football-league
+Team outcome names are FULL ("Melbourne", "Geelong Cats") — _full_name_label is a no-op.
+Event Name splits " v "; Competitors ordered [home, away].
+
+Moneyline: Description "Match Result", 2-way, no Draw -> match_winner. VERIFIED.
+(Both codes also carry 3-way "Half-time Result (With Draw)", "1st Quarter Result",
+"1st Half Result (3 Way)", "2nd Half Result" — these stay tradiebet_only.)
+
+Each ladder rung is its own market with the line baked in the Description; prefix-match:
+Market Description -> align_key  [tradiebet_afl_align_key]:
+  Match Result                            -> match_winner
+  Match Handicap {+/-N}                    -> afl_line  (outcomes "Melbourne -1.5"/"Geelong Cats +1.5")
+  Total Match Points Over/Under {N}        -> afl_total_points  ("Over 176.5"/"Under 176.5")
+  everything else (half/quarter results+handicaps+totals, Odd/Even,
+    Highest Scoring Half) -> tradiebet_only:...
+
+DISPLAY-ONLY ALIGNMENTS (aligned, not arbed): "First Goalscorer"->afl_first_goal
+(bare players, genuinely mutually exclusive -> one shared PropLine). Tradiebet
+offers no whole-match last-scorer or coarse-cut margin market that matches
+another book's partition.
+
+COVERAGE-SWEEP ADDITION (2026-07-30): "Anytime Goalscorer" IS offered live
+(previous sweep missed it) -> afl_player_goals. Unlike First Goalscorer this is
+a win-only ladder (any number of players can each score, implied threshold 1)
+-- needed the same per-player single-outcome PropLine split NRL's Anytime
+Tryscorer already gets, so fetch_afl_match_props was switched from the plain
+_build_categories to _build_footy_categories (now parameterised by
+threshold_fn + ladder_align_key instead of hardcoding the NRL tries shape),
+with a new tradiebet_afl_goals_threshold("Anytime Goalscorer" -> 1) mirroring
+tradiebet_nrl_tries_threshold.

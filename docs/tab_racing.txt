@@ -1,0 +1,111 @@
+TAB horse-racing API (api.beta.tab.com.au) -- source of truth for
+TabClient.fetch_racing_board / _to_race_event. Verified live 2026-07-26.
+
+Same host, session and Akamai cookie handshake as the sports API (see
+docs/tab.txt and the tab.py module docstring); racing just lives on a
+different path family. _get() appends ?jurisdiction=NSW itself, so the racing
+paths below carry no query string of their own.
+
+1. MEETINGS FOR A DAY
+   GET /v1/tab-info-service/racing/dates/{YYYY-MM-DD}/meetings
+   -> { "meetings": [ meeting, ... ] }
+   meeting fields used:
+     meetingName   e.g. "MUSWELLBROOK"  (ALLCAPS -- normalize_venue lowercases)
+     location      jurisdiction/country: "NSW","VIC",... for AU; "USA","GBR"... intl
+     raceType      "R" thoroughbred (galloping) | "H" harness | "G" greyhound
+                   -- ONLY "R" is carried (racing.py never cross-matches codes)
+     venueMnemonic short track code ("MUS") -- used to build the race-detail URL
+     races[]       each race's raceNumber / raceStartTime / raceStatus /
+                   willHaveFixedOdds, but NO runner odds (empty/absent runners)
+
+   The meetings listing (and the per-meeting .../races listing) carry the race
+   schedule but NOT the field prices. So fetch_racing_board fetches the meetings
+   for today AND tomorrow (racing.board_dates), filters to AU thoroughbred, and
+   makes one detail call per race for the soonest RACING_MAX_RACES within
+   RACING_BOARD_HORIZON (shared in racing.py) -- so late at night, once today's
+   card is done, tomorrow's early races fill the board instead of it going
+   empty. The MAX cap, not the horizon, bounds the per-race call count.
+
+2. ONE RACE'S FIELD + FIXED ODDS  (the only source of runner prices)
+   GET /v1/tab-info-service/racing/dates/{date}/meetings/R/{venueMnemonic}/races/{n}
+   -> race-detail object. Fields used:
+     raceNumber, raceStartTime ("2026-07-26T03:26:00.000Z" -> aware UTC)
+     runners[]:
+       runnerNumber   saddlecloth/tab number -> RaceRunner.number
+                      (the cross-bookie alignment key; NOT the barrier)
+       runnerName     -> RaceRunner.name
+       barrierNumber  -> RaceRunner.barrier (display only)
+       fixedOdds:
+         returnWin       decimal win odds  -> RaceRunner.win_odds (None if 0/absent)
+         returnPlace     decimal place odds -> RaceRunner.place_odds
+         bettingStatus   "Normal" | "Scratched" | "LateScratched"
+                         -> RaceRunner.scratched = "scratch" in status.lower()
+
+NOTES
+- Odds are already decimal -- no conversion.
+- A scratched/late-scratched runner still appears in runners[] (with stale or
+  absent odds); the bettingStatus flag, not the presence of a price, is the
+  scratched signal.
+- raceStatus goes Open -> Closed -> Paying as a race runs; the upcoming-window
+  filter naturally keeps the board to races not yet run.
+- Only AU jurisdictions (RACING_AU_LOCATIONS) are carried for now -- the safe
+  default (a wrong international cross-book match is the failure racing.py is
+  built to avoid). International thoroughbred can be added once each other
+  book's venue spelling for those tracks is cross-verified.
+
+EXTRAS -- TOTE / TOP-N (RaceRunner.extras, display-only; verified live 2026-10-15)
+------------------------------------------------------------------------------
+TOTE: runner.parimutuel.returnWin / returnPlace -> tote_win / tote_place
+  (TAB's own pool approximate; 0 while unpriced/scratched -> dropped).
+  RaceEvent.tote_product = "TAB pool".
+TOP-N: sameRaceMultiMarkets[] betOption "Top 2"/"Top 3"/"Top 4", each
+  proposition {runnerNumber, returnWin, bettingStatus} -> top2/top3/top4.
+  "Top 1" is the win leg (already the fixed win). These are SRM legs:
+  top_n_product = "SRM leg".
+POOLS: race detail `pools[]` {wageringProduct, legNumber, poolStatusCode,
+  poolTotal, _links.approximates} -> RaceEvent.pools (legNumber 1 only, so a
+  multi-race pool shows on its first leg). Products mapped via
+  racing.EXOTIC_PRODUCTS; unknown products skipped.
+EXOTIC APPROXIMATES (on demand, fetch_racing_exotics): GET the pool's
+  _links.approximates URL (Quinella/Exacta/Duet only -- Trifecta/FirstFour
+  have no link) -> {"approximates":[{"selections":[a,b],"return":x}]}.
+  Exacta selections are ordered (1st, 2nd); quinella/duet unordered.
+RESULTS (fetch_racing_results, history): meetings listing race.raceStatus
+  "Paying" (final) / "Interim" / "Abandoned" + race.results [[9],[6],[1],[5]]
+  (a list per position; >1 number = dead heat). Dividends from the race
+  detail `dividends[]` {wageringProduct, poolDividends[{selections, amount}]}.
+FORM (fetch_racing_form, the horse page): GET {race detail URL}/form/{runnerNumber}
+  (RaceEvent.detail_url carries the race detail URL; history keeps it as
+  races.form_base so a jumped race's runners still resolve). Verified live
+  2026-10-15 for all three codes. Fields used: runnerName, age, sex, colour,
+  sire, dam, trainerName, trainerLocation, riderOrDriver (absent for dogs),
+  prizeMoney, last20Starts (oldest -> newest, newest RIGHTMOST), formComment,
+  daysSinceLastRun, runnerStarts.startSummaries{split: {numberOfStarts,
+  numberOfWins, numberOfPlacings}}, runnerStarts.previousStarts[] (newest
+  first): startDate, venueAbbreviation, raceNumber, finishingPosition (string,
+  e.g. "99" for a non-finisher), numberOfStarters, margin, distance, class,
+  trackCondition (gallops only), odds (SP), rider, handicap|weight|handicapMetres
+  (by code), positionInRun, time|mileRate (harness), winnerOrSecond,
+  skyRacing.video (replay).
+
+TOTE FINAL DIVIDENDS (verified live 2026-10-15): the race detail's declared
+`dividends` are IDENTICAL for ?jurisdiction=NSW / VIC / QLD (one national pool),
+and TabTouch's own Finishers[].ToteWinDiv/TotePlaceDiv + NoveltyDividends match
+TAB's to the cent (TabTouch co-mingles into Tabcorp: AvailablePools
+JurisdictionDescription "Tabcorp"). So TAB's Win/Place dividend is what every
+Australian tote product settles on (TAB pool, TabTouch, NSW/VIC/QLD, Best Tote,
+Mid Tote, NTS, VIC tote) -- recorded once per race by fetch_racing_results.
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  race detail (every poll): runners[].fixedOdds.bettingStatus "Open" while the
+  fixed-odds market takes bets, then "Closed", then Winner/Loser/Placing;
+  raceStatus Normal -> Closed -> Interim -> Paying rides along. Open = any
+  live runner's fixed bettingStatus is Open.
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.tab.com.au/racing/{date}/{VENUE-NAME}/{mnemonic}/{R|H|G}/{n} -- all but the venue from
+  the event id "{R|H|G}-{mnemonic}-{n}-{date}".
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

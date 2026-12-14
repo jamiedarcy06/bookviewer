@@ -1,0 +1,968 @@
+/* Simple, flat, compact aesthetic: dense grid, alternating row bands, and the
+   arb/best-odds highlight hexes (ARB_GREEN etc.). */
+:root {
+  --green: #c6efce;   /* ARB_GREEN / BEST_ODDS_GREEN */
+  --yellow: #ffeb9c;  /* ARB_YELLOW / BEST_USABLE_YELLOW */
+  --red: #ffc7ce;     /* ARB_RED */
+  --border: #dcdcdc;
+  --header-bg: #eef0f2;
+  --alt-row: #eef0f2;  /* zebra band -- subtle grey, just enough to read apart */
+  --text: #1e1e1e;
+  --muted: #6b6b6b;
+  --link: #1a5fb4;
+  --bid: #268c4e;     /* exchange green (buyers) */
+  --ask: #c64237;     /* exchange red (sellers) */
+  --bar-h: 40px;
+  --perf-pnl: #2a78d6; /* realized P/L curve -- categorical slot 1 (blue) */
+  --perf-ev: #eb6834;  /* EV curve -- categorical slot 6 (orange), dashed */
+}
+
+* { box-sizing: border-box; }
+
+/* Full-height flex column: appbar (+ any detail header) sit at the top, the
+   table gets its own internal scroll pane, and the status bar sits at the
+   bottom. The table-wrap being its OWN scroll container is deliberate here --
+   overflow-x:auto promotes overflow-y to auto per spec, so the sticky header
+   must stick to the top of THIS pane (top:0), not to a page offset, or a gap
+   opens above it and it overlaps the first rows. */
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--text);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+header.appbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--header-bg);
+  flex: none;
+  z-index: 5;
+  min-height: var(--bar-h);
+}
+
+header.appbar h1 { font-size: 14px; font-weight: 600; margin: 0; }
+header.appbar .spacer { flex: 1; }
+header.appbar button.restart-err { color: var(--ask); }
+header.appbar nav.sport-nav { display: inline-flex; gap: 2px; }
+header.appbar nav.sport-nav a {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 12px;
+}
+header.appbar nav.sport-nav a.active { background: var(--header-bg); font-weight: 600; }
+header.appbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+a.back { color: var(--link); text-decoration: none; }
+a.back:hover { text-decoration: underline; }
+
+.table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;      /* let it shrink so its own overflow scrolls, not the body */
+  overflow: auto;
+  padding: 0 10px;
+}
+
+table { border-collapse: collapse; width: 100%; white-space: nowrap; }
+
+th, td {
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  text-align: left;
+  line-height: 1.5;
+}
+
+thead th {
+  background: var(--header-bg);
+  position: sticky;
+  top: 0;              /* sticks to the top of .table-wrap's own scroll pane */
+  z-index: 3;
+  font-weight: 600;
+  /* border-collapse drops a sticky header's own borders when it detaches, so
+     paint the header's frame with insets that travel with it. */
+  box-shadow: inset 0 -1px 0 var(--border), inset 0 1px 0 var(--border);
+}
+thead th small { font-weight: 400; color: var(--muted); }
+
+tbody tr.match-row:nth-child(even) { background: var(--alt-row); }
+tbody tr.match-row:hover { background: #e8f0fe; }
+/* Detail sheet zebra: nth-child can't reset across category headers, so the
+   alt band is tagged per-section in detail.js (every 2nd market row within a
+   category). Highlighted cells keep their own td background over this. */
+tbody tr.alt { background: var(--alt-row); }
+tbody td.click { cursor: pointer; }
+tbody td.poly-cell { cursor: pointer; }
+tbody td.poly-cell:hover { outline: 2px solid var(--link); outline-offset: -2px; }
+
+/* Double-click a priced cell to dismiss a stale price (see detail.js). */
+tbody td.removable { cursor: pointer; }
+tbody td.removable:hover { outline: 2px dashed var(--muted); outline-offset: -2px; }
+
+.removed-bar { color: var(--muted); padding: 2px 10px 6px; flex: none; font-size: 0.92em; }
+.removed-bar .linkbtn {
+  background: none; border: none; color: var(--link); cursor: pointer;
+  padding: 0; font: inherit; text-decoration: underline;
+}
+
+td.center, th.center { text-align: center; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.bookie { text-align: center; font-weight: 600; color: #2c7a2c; }
+td.bookie.unmatched { color: #c0392b; }
+/* Detail sheet's Fair column (see props.OutcomeRow.fair_price/fair_source):
+   a computed cross-bookie estimate, not a bookie's own quote, so it's styled
+   distinctly (muted, no best-odds highlight) and kept out of th.bookie-head's
+   per-column "(N)" priced-cell count (see detail.js::updateBookieCounts). */
+th.fair-head, td.fair-cell { text-align: center; }
+td.fair-cell { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
+
+.green { background: var(--green) !important; }
+.yellow { background: var(--yellow) !important; }
+.red { background: var(--red) !important; }
+.best { background: var(--green) !important; }
+.best-usable { background: var(--yellow) !important; }
+.grey { color: var(--muted); }
+/* Carried-over price: this cycle's fetch didn't reconfirm it (see
+   render.py::build_detail's stale_ages). Distinct from .grey (a bare
+   bid@offer fallback) and layered on top of .best/.best-usable rather than
+   replacing them -- stale-but-still-best is a real, useful state to show. */
+.stale { color: var(--muted); font-style: italic; }
+/* The one leg to back for an arb: the price the arb actually rides on, bolded
+   so it stands out from the other books quoting the same outcome (see
+   render.py::build_detail / _arb_back_bookie). Layers on top of .best etc. --
+   it's a weight, not a colour, so it composes rather than replacing them. */
+.arb-leg { font-weight: bold; }
+
+td.live::before {
+  content: "\25CF";
+  color: #c0392b;
+  margin-right: 4px;
+}
+
+/* Match starts beyond the scan horizon -- background market scan skipped for
+   it (see DataStore._push_scan_targets); moneyline still polls normally, and
+   clicking the row still fetches its markets live. */
+td.scan-disabled { color: var(--muted); }
+
+/* Detail sheet */
+.detail-head { padding: 6px 10px; border-bottom: 1px solid var(--border); flex: none; }
+.detail-head .title { font-size: 14px; font-weight: 700; }
+.detail-head .title-line { display: flex; align-items: baseline; gap: 8px; }
+.detail-head .subtitle { color: var(--muted); margin-top: 1px; }
+/* Red "JUMPED" flag next to the race title once the scheduled off-time passes.
+   Deliberately NO `display` here: it's toggled via the [hidden] attribute in
+   racing_detail.js, and a class rule setting display would override [hidden]'s
+   display:none and leave it permanently visible (the hidden-attr gotcha). */
+.jumped-flag { color: #d32f2f; font-weight: 700; font-size: 12px; letter-spacing: 0.5px; }
+.detail-head .row { display: flex; align-items: flex-start; gap: 10px; }
+.detail-head .row .spacer { flex: 1; }
+
+/* Top-of-sheet arbs digest: one compact tier-coloured line per arbing market,
+   most profitable first (see detail.js::buildArbSummary). Flat and dense to
+   sit above the board without pushing it down much. */
+.arb-summary {
+  flex: none;
+  padding: 4px 10px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.arb-summary-head {
+  font-size: 0.82em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.arb-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.92em;
+  line-height: 1.4;
+}
+.arb-item.green { background: var(--green); }
+.arb-item.yellow { background: var(--yellow); }
+.arb-item.red { background: var(--red); }
+.arb-item.click { cursor: pointer; }
+.arb-item.click:hover { filter: brightness(0.95); }
+.arb-item-edge {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  min-width: 3.2em;
+}
+.arb-item-market { font-weight: 600; flex: none; }
+.arb-item-legs { color: #333; }
+/* Race sheet "Past arbs": every arb the history saw on this race. Closed ones
+   are faded so the still-live ones (tagged LIVE) stand out. */
+.past-arbs { max-height: 30vh; overflow-y: auto; }
+.past-arbs .arb-item.closed { opacity: 0.6; }
+.arb-item-when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.arb-item-flag { color: var(--ask); font-weight: 600; }
+.arb-item-live { font-weight: 700; font-size: 0.8em; letter-spacing: 0.04em; }
+
+button {
+  font: inherit;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  background: #fafafa;
+  border-radius: 3px;
+  cursor: pointer;
+}
+button:hover { background: #ededed; }
+
+select { font: inherit; padding: 2px 4px; }
+
+.status { color: var(--muted); padding: 4px 10px; flex: none; }
+
+/* Category header rows: bold label in the Market column with real per-column
+   cells beneath it, so the columns stay aligned (the header is bold text in
+   the first column -- not a full-width band). */
+/* Darker than the zebra band (--alt-row) so the market-title header rows stay
+   clearly distinct from the striped price rows beneath them. */
+tr.category td { background: #cfd4da; }
+tr.category td:first-child { font-weight: 700; }
+/* US leagues: overarching group band above its markets (detail.js / us_layout.py). */
+tr.group-band td { background: #3b4652; color: #fff; font-weight: 700; font-size: 13px; padding-top: 6px; padding-bottom: 6px; }
+tr.group-band.player td { background: #5a6673; font-weight: 600; }
+/* US leagues' +EV mode (render.py ev_mode): a market / player group / outcome
+   holding a +EV price reads green; the +EV book's cell is outlined green. */
+tr.category td.ev-hit { color: #0a7a2f; }
+tr.group-band td.ev-hit { color: #8dffb0; }
+td.ev-label { color: #0a7a2f; font-weight: 700; }
+td.ev-leg { font-weight: bold; box-shadow: inset 0 0 0 2px #1e9e48; }
+td.ev-cell { color: #0a7a2f; font-weight: 700; white-space: nowrap; }
+.arb-item.ev { background: var(--green); }
+
+/* Collapse mode: the title row is a clickable disclosure that expands just its
+   own market. A ▶/▼ marker sits before the label and flips when open. */
+tr.category.collapsible { cursor: pointer; }
+tr.category.collapsible:hover td { background: #c2c8cf; }
+td.disclosure::before {
+  content: "\25B6"; /* ▶ */
+  display: inline-block;
+  width: 1em;
+  margin-right: 4px;
+  font-size: 0.75em;
+  color: var(--muted);
+}
+td.disclosure.open::before { content: "\25BC"; /* ▼ */ }
+
+th.bookie-head a { color: var(--link); text-decoration: none; }
+th.bookie-head a:hover { text-decoration: underline; }
+th.bookie-head .bookie-count { color: var(--muted); font-weight: normal; }
+/* Per-column [D]: downloads this bookie's raw upstream API response for this
+   match (see web/app.py::api_match_raw). Muted so it reads as a utility, not a
+   primary link. */
+th.bookie-head a.raw-dl { margin-left: 4px; color: var(--muted); font-weight: normal; font-size: 0.85em; }
+th.bookie-head a.raw-dl:hover { color: var(--link); text-decoration: underline; }
+
+/* Bottom status bar: per-bookie "Xs ago" refresh ages, ticking live.
+   In normal flow at the bottom of the flex column (not fixed), so it never
+   overlaps the scrolling table above it. */
+.statusbar {
+  flex: none;
+  background: var(--header-bg);
+  border-top: 1px solid var(--border);
+  padding: 3px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow-x: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+}
+.statusbar .matched { font-weight: 700; color: var(--text); margin-right: 6px; }
+.statusbar .book { padding: 0 4px; }
+.statusbar .book b { color: var(--text); font-weight: 600; }
+.statusbar .stale { color: var(--ask); }
+.statusbar .err { color: var(--ask); font-weight: 600; }
+/* A book currently failing its fetch/scan: name shown red. Double-click to
+   acknowledge (stays red, quiets the server log) -- hence the pointer cursor. */
+.statusbar .book.error, .statusbar .book.error b { color: var(--ask); font-weight: 700; }
+.statusbar .book.error { cursor: pointer; }
+/* Detail sheet's per-bookie states beyond "has data, N ago" -- see
+   web/app.py::_bookie_status_list / detail.js::renderStatusBar. */
+.statusbar .book.not-listed { opacity: 0.5; }
+.statusbar .book.not-listed b { color: var(--muted); font-weight: 600; }
+.statusbar .book.no-data { font-style: italic; }
+.statusbar .book.fetching { font-style: italic; color: var(--text); }
+.statusbar .book.fetching b { color: var(--text); }
+
+.empty { padding: 36px; text-align: center; color: var(--muted); }
+
+/* Polymarket order-book viewer */
+.book-body {
+  display: flex;
+  gap: 14px;
+  padding: 8px 10px;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.book-panel { flex: 2 1 0; min-width: 260px; }
+.tape-panel { flex: 3 1 0; min-width: 320px; overflow-x: auto; }
+.panel-heading { font-weight: 700; margin: 4px 0; }
+
+.book-table td { text-align: right; font-variant-numeric: tabular-nums; }
+.book-table td.depth { position: relative; }
+.book-table td.depth .bar {
+  position: absolute;
+  top: 1px; bottom: 1px; right: 0;
+  z-index: 0;
+}
+.book-table td.depth span { position: relative; z-index: 1; }
+.book-table tr.ask td { color: var(--ask); }
+.book-table tr.bid td { color: var(--bid); }
+.book-table tr.mid td {
+  text-align: center;
+  font-weight: 700;
+  background: rgba(120,120,120,0.14);
+  color: var(--text);
+}
+
+.tape-table td.dir-long { color: var(--bid); }
+.tape-table td.dir-short { color: var(--ask); }
+.tape-table td.player-sel { color: var(--bid); }
+.tape-table td.player-other { color: var(--ask); }
+.tape-table td.trader-long { color: var(--bid); }
+.tape-table td.trader-short { color: var(--ask); }
+.tape-table td.trader a { color: inherit; text-decoration: underline; cursor: pointer; }
+.tape-table tr:nth-child(even) { background: var(--alt-row); }
+
+/* Request Log / analytics page ------------------------------------------------
+   Same flat, dense grammar as the grid: stat tiles up top, an outcome-filter
+   strip, then the live request table colour-coded by outcome with the same
+   green/yellow/red vars. */
+header.appbar input[type="search"] {
+  font: inherit;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  min-width: 220px;
+}
+
+.analytics-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: #fbfcfd;
+  flex: none;
+}
+.stat-tile {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  padding: 4px 10px;
+  min-width: 82px;
+}
+.stat-tile .k {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.stat-tile .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-tile .sub { font-size: 10px; color: var(--muted); }
+.stat-tile.warn .v { color: var(--ask); }
+.pnl-pos { color: var(--bid); }
+.pnl-neg { color: var(--ask); }
+
+.breakdowns {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 220px;
+  flex: 1 1 260px;
+}
+.breakdowns .line { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.breakdowns .lbl {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  width: 46px;
+  flex: none;
+}
+.chip {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 7px;
+  font-size: 11px;
+  background: #fff;
+  white-space: nowrap;
+}
+.chip b { font-weight: 700; }
+
+.analytics-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.analytics-filters .fchip {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 9px;
+  background: #fff;
+  font-size: 11px;
+  user-select: none;
+}
+.analytics-filters .fchip.active { background: var(--header-bg); font-weight: 700; }
+
+#req-table tbody tr { cursor: pointer; }
+#req-table tbody tr:hover td { background: #e8f0fe; }
+#req-table td.bk { font-weight: 600; }
+#req-table td.reason { color: var(--muted); white-space: nowrap; }
+#req-table td.method { font-variant-numeric: tabular-nums; }
+#req-table td.time { font-variant-numeric: tabular-nums; color: var(--muted); }
+#req-table td.event {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#req-table td.event .note { color: var(--muted); }
+#req-table td.url {
+  max-width: 560px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 11px;
+}
+#req-table td.url .note { color: var(--muted); }
+/* A pinned/tracked row: kept highlighted and scroll-anchored so fast incoming
+   rows don't slide it away. A left accent bar marks it; the highlight beats the
+   outcome colours and the hover so the pin stays legible whatever the row is. */
+#req-table tbody tr.selected td { background: #d7e6ff !important; }
+#req-table tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--link); }
+#req-table tbody tr.selected:hover td { background: #cfe0ff !important; }
+/* Outcome row colours -- !important to beat the zebra banding, mirroring how
+   the grid's .green/.yellow/.red highlights override .match-row bands. */
+#req-table tr.out-server-error td,
+#req-table tr.out-error td { background: var(--red) !important; }
+#req-table tr.out-rate-limited td { background: var(--yellow) !important; }
+#req-table tr.out-suppressed td { color: var(--muted); font-style: italic; }
+
+/* Arb staking-plan modal (arb_modal.js) -- an in-page overlay, unlike the
+   Polymarket order book which is its own tab. */
+.arb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 20, 20, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+/* Load-bearing: an author stylesheet's `display` always wins over the UA
+   stylesheet's `[hidden] { display: none }`, regardless of specificity --
+   so without this override, arb_modal.js setting `backdrop.hidden = true`
+   to close the modal did nothing visually. The backdrop stayed rendered
+   full-screen (just invisible-looking against the page behind it) and kept
+   swallowing every click across the whole app, including clicks meant to
+   reopen or close a modal. This rule has higher specificity than the bare
+   class selector above (attribute selector adds to it), so it wins no
+   matter the source order. */
+.arb-modal-backdrop[hidden] { display: none; }
+.arb-modal {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  width: min(880px, 94vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.arb-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--header-bg);
+  flex: none;
+}
+/* min-width: 0 is load-bearing: without it a flex:1 item refuses to shrink
+   below its text's intrinsic width, so a long match/market title pushes the
+   head row wider than the dialog -- and since .arb-modal clips overflow,
+   that shoves the tier badge and close button (below) out past the visible
+   edge instead of just truncating the title. flex-shrink: 0 on both of
+   those keeps them pinned at a fixed size so only the title ever gives. */
+.arb-modal-title {
+  font-weight: 700;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.arb-tier-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.arb-tier-badge.green { background: var(--green); }
+.arb-tier-badge.yellow { background: var(--yellow); }
+.arb-tier-badge.moved-off { background: #f0c8a4; }
+.arb-tier-badge:empty { display: none; }
+.arb-modal-close {
+  border: none;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  padding: 8px 12px;
+  margin: -8px -8px -8px 0;
+  min-width: 36px;
+  min-height: 36px;
+  flex-shrink: 0;
+  cursor: pointer;
+  color: var(--muted);
+}
+.arb-modal-close:hover { color: var(--text); }
+.arb-modal-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.arb-modal-settings label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.arb-modal-settings input[type="number"] { width: 5.5em; font: inherit; padding: 2px 4px; }
+.arb-modal-status { color: var(--muted); margin-left: auto; }
+.arb-legs-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.arb-legs-table { border-collapse: collapse; width: 100%; }
+.arb-legs-table th, .arb-legs-table td { border: 1px solid var(--border); padding: 3px 8px; text-align: left; }
+tr.arb-leg-placed td { background: var(--green) !important; }
+.arb-edge-pos { color: var(--bid); font-weight: 600; }
+.arb-edge-neg { color: var(--ask); }
+.arb-breakeven-note { color: var(--ask); font-weight: 600; font-size: 0.95em; }
+/* Market moved off after the window opened: the live board keeps showing
+   (arb_modal.js renderMovedOff), with a per-leg "flash on change" cue
+   (flashPrice) so a moving price is easy to catch. The flash fades back to
+   the cell's own background (fill-mode none), so it works on both the tinted
+   moved-off rows and the plain live-plan rows. */
+.arb-moved-note { color: var(--ask); font-weight: 600; margin-top: 4px; }
+tr.arb-moved-row td { background: #fff7ef; }
+@keyframes arb-price-flash-kf {
+  from { background: #ffd24d; }
+  to { background: transparent; }
+}
+.arb-price-flash { animation: arb-price-flash-kf 1.1s ease-out; }
+/* Compact fee/commission drag under a Betfair/Polymarket leg's price. */
+.arb-fee-note { color: var(--muted); font-size: 0.85em; white-space: nowrap; margin-top: 2px; }
+.arb-placed-inputs { display: flex; gap: 4px; }
+.arb-placed-inputs input { width: 5em; font: inherit; padding: 2px 4px; }
+.arb-stake-override { display: block; width: 5em; font: inherit; padding: 2px 4px; margin-top: 2px; }
+tr.arb-liquidity-row td { color: var(--muted); font-size: 0.95em; background: #fafafa; }
+tr.arb-liquidity-row a { color: var(--link); text-decoration: none; }
+tr.arb-liquidity-row a:hover { text-decoration: underline; }
+.arb-book-quote { font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.arb-liquidity-note { margin-top: 3px; }
+.arb-depth-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.arb-depth-table td { border: none; padding: 0 10px 0 0; }
+.arb-depth-table tr:first-child td { color: var(--text); }
+/* All-bookies-for-this-leg strip: reuses the analytics page's .chip look
+   (border-radius pill) so the same "chip" idiom means the same thing
+   everywhere in the app. */
+tr.arb-allprices-row td { background: #fbfcfd; padding: 4px 8px; }
+.arb-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.arb-price-chip { font-variant-numeric: tabular-nums; }
+.arb-price-chip.backed { border-color: var(--bid); background: var(--green); font-weight: 700; }
+.arb-price-chip.unusable { color: var(--muted); font-style: italic; }
+/* A usable book you can click to back this leg on instead of the auto pick
+   (arb_modal.js buildAllPricesRow). */
+.arb-price-chip.pickable { cursor: pointer; }
+.arb-price-chip.pickable:hover { border-color: var(--bid); background: #eef6ff; }
+.arb-price-chip.backed.pickable:hover { background: var(--green); }
+/* SNR (stake-not-returned) bonus-bet conversion (arb_modal.js). */
+.arb-tier-badge.bonus { background: #cfe0ff; }
+.arb-snr-toggle {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+.arb-snr-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: #cfe0ff;
+  color: var(--text);
+  vertical-align: middle;
+}
+tr.arb-leg-snr td { background: #eef5ff; }
+/* Leg whose suggested/overridden stake exceeds real cash on hand at that
+   bookie (see bet_log.bookie_cash_available, arb_modal.js's insufficientFunds) --
+   distinct from the tier colour (which judges whether the MARKET arbs), this
+   flags one leg as un-executable as planned regardless of tier. */
+tr.arb-leg-insufficient-funds td { background: var(--red) !important; }
+.arb-modal-summary { padding: 8px 12px; border-top: 1px solid var(--border); font-weight: 600; flex: none; }
+
+/* -- Bet Log (/logs) -------------------------------------------------------- */
+.logs-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 10px; }
+.logs-section { margin-top: 18px; }
+.logs-section:first-of-type { margin-top: 4px; }
+.logs-section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.logs-section-head h2 { font-size: 13px; margin: 0; }
+.logs-filter { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.logs-filter select { font: inherit; padding: 1px 3px; }
+.csv-link { color: var(--link); text-decoration: none; font-size: 11px; margin-left: auto; }
+.csv-link:hover { text-decoration: underline; }
+.logs-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.logs-form input[type="text"] { font: inherit; padding: 3px 6px; }
+.logs-form input[type="number"] { font: inherit; padding: 3px 6px; width: 7em; }
+.logs-form input[type="date"], .logs-form input[type="datetime-local"] { font: inherit; padding: 2px 4px; }
+.logs-form label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; }
+.logs-form input#bet-match, .logs-form input#bet-market, .logs-form input#bet-selection { width: 12em; }
+.logs-form-status { color: var(--ask); font-size: 11px; }
+.logs-table-wrap { max-height: 40vh; padding: 0; }
+.logs-actions { display: flex; gap: 4px; white-space: nowrap; }
+.logs-inline-num { width: 6em; font: inherit; padding: 2px 4px; }
+
+/* -- Performance chart (P/L vs EV, /logs) ------------------------------- */
+.perf-chart-wrap {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  padding: 6px 4px 2px;
+}
+.perf-chart { display: block; width: 100%; height: 220px; }
+.perf-line { fill: none; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.perf-line-pnl { stroke: var(--perf-pnl); }
+.perf-line-ev { stroke: var(--perf-ev); stroke-dasharray: 7 5; }
+.perf-grid { stroke: var(--border); stroke-width: 1px; }
+.perf-axis-label { fill: var(--muted); font-size: 10px; font-family: inherit; }
+.perf-crosshair { stroke: var(--muted); stroke-width: 1px; stroke-dasharray: 2 2; }
+.perf-hit-rect { fill: transparent; cursor: crosshair; }
+.perf-chart-empty-text { fill: var(--muted); font-size: 12px; font-family: inherit; }
+
+.perf-chart-legend {
+  display: flex;
+  gap: 14px;
+  padding: 2px 10px 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.perf-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.perf-legend-swatch { display: inline-block; width: 14px; height: 0; border-top: 2px solid; }
+.perf-legend-swatch-pnl { border-color: var(--perf-pnl); }
+.perf-legend-swatch-ev { border-color: var(--perf-ev); border-top-style: dashed; }
+
+.perf-chart-tooltip {
+  display: none;
+  position: absolute;
+  top: 4px;
+  min-width: 100px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  padding: 4px 8px;
+  font-size: 11px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  z-index: 1;
+}
+.perf-tooltip-date { color: var(--muted); margin-bottom: 2px; }
+.perf-tooltip-row { display: flex; align-items: center; gap: 5px; }
+.perf-tooltip-key { display: inline-block; width: 12px; height: 0; border-top: 2px solid; }
+.perf-tooltip-key-pnl { border-color: var(--perf-pnl); }
+.perf-tooltip-key-ev { border-color: var(--perf-ev); border-top-style: dashed; }
+.closing-cell { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.closing-time-wrap { display: inline-flex; align-items: center; gap: 3px; }
+.closing-mins { width: 4.5em; }
+.closing-mins-label { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.logs-inline-time { font: inherit; font-size: 11px; padding: 1px 3px; width: 11em; }
+.closing-source { font-size: 10px; text-transform: uppercase; letter-spacing: 0.03em; }
+.closing-source.closing-manual { color: var(--muted); }
+.closing-source.closing-auto { color: var(--bid); font-weight: 600; }
+.closing-source.closing-missed { color: var(--ask); }
+.closing-source.closing-history { color: var(--bid); font-weight: 600; opacity: 0.7; }
+#bets-table td.note, #ledger-rows td.note { color: var(--muted); max-width: 20em; overflow: hidden; text-overflow: ellipsis; }
+#ledger-rows input[type="datetime-local"] { font: inherit; padding: 2px 4px; }
+tr.bet-won td { background: var(--green) !important; }
+tr.bet-lost td { background: var(--red) !important; }
+tr.bonus-expired td { color: var(--muted); font-style: italic; }
+tr.bonus-redeemed td { color: var(--muted); }
+tr.bonus-active td:nth-child(5) { color: var(--bid); font-weight: 600; }
+
+/* -- Racing screens ------------------------------------------------------- */
+.racing-note { color: var(--muted); font-size: 12px; padding: 2px 6px; border-radius: 3px; }
+.racing-note.green { background: var(--green); color: #1b5e20; }
+.racing-note.yellow { background: var(--yellow); color: #7a5b00; }
+tr.race-row { cursor: pointer; }
+tr.race-row:hover td { filter: brightness(0.96); }
+/* Race-code letter (T/H/G) in the overview's leading Code column. One colour
+   per code so thoroughbred/harness/greyhound rows are scannable at a glance. */
+td.code-cell { text-align: center; font-weight: 700; font-size: 11px; }
+td.code-cell.code-thoroughbred { color: #1b5e20; }
+td.code-cell.code-harness { color: #8a5a00; }
+td.code-cell.code-greyhound { color: #5a3fa0; }
+tr.scratched-row td { opacity: 0.45; }
+#field .muted { color: var(--muted); }
+#sheet tr.market-head td { background: var(--bg-alt, #f0f0f0); font-weight: 700; padding: 6px 8px; border-top: 2px solid #ccc; }
+#sheet .muted { color: var(--muted); }
+
+/* -- Race sheet: Bonus column --------------------------------------------
+   A per-runner SNR bonus-bet conversion (back with the bonus at a corporate
+   book, lay on Betfair). The button shows the BEST retention for that runner
+   and opens a per-book menu. `.best` (the same green the best price gets)
+   marks the runner that converts best in its market, so the column is
+   scannable for "which runner do I put the bonus on".
+   The menu is created and removed per open -- never `hidden`-toggled -- so no
+   author `display` rule can defeat it (see .arb-modal-backdrop[hidden]). */
+td.bonus-cell { white-space: nowrap; }
+.bonus-btn {
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+.bonus-btn:hover { border-color: var(--link); color: var(--link); }
+.bonus-btn.best { background: var(--green); border-color: #9ed0ab; font-weight: 600; }
+
+.bonus-menu {
+  position: absolute;
+  z-index: 60;
+  min-width: 260px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22);
+  padding: 4px;
+}
+.bonus-menu-head { font-size: 12px; font-weight: 600; padding: 4px 6px 0; }
+.bonus-menu-sub { font-size: 11px; color: var(--muted); padding: 1px 6px 5px; border-bottom: 1px solid var(--border); }
+.bonus-menu-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.bonus-menu-item:hover { background: var(--alt-row); }
+.bonus-menu-book { font-weight: 500; }
+.bonus-menu-price { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bonus-menu-ret { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A book you actually hold an active bonus on -- these sort to the top. */
+.bonus-menu-item.has-bonus { background: rgba(198, 239, 206, 0.45); }
+.bonus-menu-item.has-bonus:hover { background: var(--green); }
+.bonus-menu-item.has-bonus .bonus-menu-book::before { content: "★ "; color: var(--bid); }
+.bonus-menu-have { grid-column: 1 / -1; font-size: 11px; color: var(--bid); font-weight: 600; }
+.bonus-menu-thin { grid-column: 1 / -1; font-size: 11px; color: var(--ask); }
+
+/* -- Racing: extras markets, exotics panel, history ------------------------ */
+
+/* Per-book product name ("Best Tote", "SRM leg") on an extras market's title
+   row, in that book's column. */
+tr.category td.product-tag { font-size: 10px; font-weight: 400; color: #444; }
+
+a.button-link {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  background: #fafafa;
+  border-radius: 3px;
+  color: var(--text);
+  text-decoration: none;
+}
+a.button-link:hover { background: #ededed; }
+
+/* Exotics panel under the race sheet. NO `display` on .exotics -- it's toggled
+   with the [hidden] attribute (see the hidden-attr gotcha above). */
+.exotics { margin: 10px 0 14px; }
+.exotics-head { font-weight: 700; font-size: 13px; cursor: pointer; padding: 4px 0; user-select: none; }
+.exotics-head .muted { font-weight: 400; font-size: 11px; margin-left: 6px; }
+.exotics-head::before { content: "\25B6"; display: inline-block; width: 1em; font-size: 0.75em; color: var(--muted); }
+.exotics-head.open::before { content: "\25BC"; }
+.muted { color: var(--muted); }
+.pool-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.pool-chip { border: 1px solid var(--border); border-radius: 3px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
+.pool-chip.closed { color: var(--muted); text-decoration: line-through; }
+.exotic-market { margin: 6px 0 12px; }
+.exotic-title { margin-bottom: 3px; color: var(--muted); }
+.exotic-title b { color: var(--text); }
+.exotic-scroll { padding: 0; overflow-x: auto; }
+table.exotic-grid { width: auto; }
+table.exotic-grid th { position: static; box-shadow: none; background: var(--header-bg); font-weight: 600; }
+table.exotic-grid th.exotic-runner { text-align: left; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+table.exotic-grid td { min-width: 44px; font-variant-numeric: tabular-nums; }
+table.exotic-grid td.exotic-na { background: #f4f5f6; }
+.exotic-note { margin: 4px 0; }
+
+/* History list */
+tr.history-row:nth-child(even) { background: var(--alt-row); }
+tr.history-row:hover { background: #e8f0fe; }
+tr.day-row td { background: #cfd4da; font-weight: 700; }
+td.placings b { font-weight: 600; }
+.history-filters { display: inline-flex; gap: 10px; align-items: center; }
+
+/* Close lag (history): each book's own open flag vs Betfair's off */
+.close-lag-note { padding: 6px 10px; font-size: 12px; max-width: 980px; flex: none; }
+table.close-lag-table { width: auto; margin-bottom: 6px; }
+h3.close-lag-head { font-size: 12px; margin: 12px 0 4px; }
+tr.arb-dur-total td { font-weight: 700; }
+td.arb-dur-green { background: var(--green); }
+td.lag-hot { color: var(--ask); font-weight: 600; }
+
+/* History race sheet: finishing position badge + result/dividend/arb panels */
+.finish { display: inline-block; min-width: 1.6em; text-align: center; border-radius: 3px; font-weight: 700; margin-right: 4px; }
+.finish.p1 { background: #f2c94c; }
+.finish.p2 { background: #d9dde2; }
+.finish.p3 { background: #e6b88a; }
+.finish.p4 { background: #eef0f2; }
+tr.winner-row td:first-child { box-shadow: inset 3px 0 0 #f2c94c; }
+tr.runner-pick { cursor: pointer; }
+tr.runner-pick.selected td:first-child { outline: 2px solid var(--link); outline-offset: -2px; }
+.hist-panels { display: flex; flex-wrap: wrap; gap: 18px; padding: 8px 0; }
+.hist-panel h3 { font-size: 12px; margin: 0 0 4px; }
+.hist-panel table { width: auto; }
+
+/* Price-movement chart (history race sheet). Light-only, like the app. */
+.viz-root {
+  --surface-1: #fcfcfb;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --grid: #e4e3df;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  margin: 6px 0 10px;
+  position: relative;
+}
+.viz-title { font-weight: 700; font-size: 13px; color: var(--text-primary); }
+.viz-sub { color: var(--text-secondary); font-size: 11px; margin-bottom: 4px; }
+.viz-legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--text-secondary); font-size: 11px; margin: 2px 0 4px; }
+.viz-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.viz-legend i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
+.viz-root svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.viz-root svg text { font-size: 10px; fill: var(--text-secondary); font-family: inherit; }
+.viz-root svg .viz-hit { cursor: crosshair; touch-action: none; }
+.viz-root button.viz-zoom { font-size: 11px; padding: 1px 8px; white-space: nowrap; }
+.viz-tip {
+  position: absolute;
+  pointer-events: none;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+}
+.viz-tip .t { color: var(--text-secondary); margin-bottom: 2px; }
+.viz-tip .row { display: flex; align-items: center; gap: 6px; }
+.viz-tip .row i { display: inline-block; width: 10px; height: 2px; }
+.viz-tip .row b { font-variant-numeric: tabular-nums; min-width: 3.2em; }
+.hist-panel td.err { color: var(--ask); font-weight: 600; }
+.hist-panel td.clv-pos, #grid td.clv-pos { color: var(--bid); font-weight: 600; }
+.hist-panel td.clv-neg, #grid td.clv-neg { color: var(--ask); }
+.viz-head { display: flex; align-items: flex-start; gap: 12px; }
+.viz-head > div:first-child { flex: 1; }
+.viz-pick { color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
+/* Tote column on the Win/Place rows (racing sheets): best tote + its book. */
+th.tote-head, td.tote-cell { text-align: center; }
+td.tote-cell { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.tote-cell small { color: var(--muted); margin-left: 3px; }
+a.horse-link { color: inherit; text-decoration: none; }
+a.horse-link:hover { color: var(--link); text-decoration: underline; }
+/* Horse page */
+.horse-body { padding: 0 10px 10px; overflow: auto; flex: 1 1 auto; min-height: 0; }
+.horse-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 0 4px; }
+.horse-facts span b { font-weight: 600; }
+.horse-comment { color: #333; max-width: 980px; margin: 4px 0 8px; line-height: 1.45; }
+.horse-section { margin: 12px 0 4px; font-size: 13px; font-weight: 700; }
+.form-string { font-family: Consolas, monospace; letter-spacing: 1px; }
+table.compact { width: auto; }
+table.compact th { position: static; box-shadow: none; }
+tr.this-race td { background: #e8f0fe; }
+td.tote-cell.tote-best { font-weight: 700; }
+td.tote-cell.tote-paid { font-weight: 700; background: #fff3c4; }
+th.tote-head { font-weight: 600; font-size: 11px; line-height: 1.2; }
+th.tote-head small { font-weight: 400; color: var(--muted); }
+
+/* +EV dropdown under a clicked row (ev_detail.js). */
+tr.ev-open td { background: #e8f0fe; }
+tr.ev-drop > td { background: #f6f8fa; padding: 6px 10px 8px 24px; border-bottom: 2px solid var(--border); white-space: normal; text-align: left; }
+.ev-drop-head { font-size: 12px; margin-bottom: 4px; }
+.ev-drop-table { border-collapse: collapse; font-size: 12px; width: auto; }
+.ev-drop-table th, .ev-drop-table td { padding: 1px 10px 1px 0; border: none; text-align: left; white-space: nowrap; background: none; }
+.ev-drop-table th { font-weight: 600; color: var(--muted); }
+.ev-drop-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.ev-drop .muted { color: var(--muted); }
+.ev-drop-table tr.ev-out td { color: var(--muted); }
+/* The bet itself: its book's name and the one price cell it was taken at --
+   never the whole row, whose other-side column is the opposite outcome. */
+.ev-drop-table tr.ev-own td.ev-book { font-weight: 700; }
+.ev-drop-table td.ev-bet { font-weight: 700; background: #fff8c5; box-shadow: inset 0 0 0 1px #d4a72c; }
+.ev-calc { margin-top: 8px; font-size: 12px; }
+.ev-calc > b { display: block; margin-bottom: 2px; }
+.ev-calc-sum { font-size: 11px; margin-top: 2px; }
+.ev-drop-table .ev-pos { color: #1a7f37; font-weight: 600; }
+.ev-drop-table .ev-neg { color: var(--muted); }
+.ev-drop-table td.ev-mock { padding-left: 6px; }
+.ev-drop-table .ev-mock-btn { font-size: 11px; padding: 0 6px; cursor: pointer; }
+.ev-drop-table tr.ev-books td { font-size: 11px; vertical-align: top; padding-bottom: 4px; }
+tr.ev-clickable { cursor: pointer; }

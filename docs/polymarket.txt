@@ -1,0 +1,126 @@
+POLYMARKET GAMMA API — NOTES FOR THE TENNIS BOOKIE CLIENT
+============================================================
+Source: official docs at docs.polymarket.com (api-reference/{market-data,events,markets,tags,sports})
+plus live probing of https://gamma-api.polymarket.com on 2026-07-18. Unlike pinnacle.txt/betr.txt
+this isn't HAR-derived (no browser session captured) -- verified instead by cross-checking real
+match data against the documented shapes and against the bidBid/bestAsk complement relationship
+below, live, on 2026-07-18 (Sydney vantage point).
+
+
+1. OVERVIEW
+-----------
+Polymarket is a prediction market, not a sportsbook -- there's no "decimal odds" concept
+natively. Each outcome is a share priced 0-1 (its implied probability), traded on an order
+book, so a price is really a (bid, ask) pair, not a single number.
+
+Two APIs exist:
+  - Gamma (https://gamma-api.polymarket.com) -- the catalog: events, markets, tags. This is
+    all the tennis client needs.
+  - CLOB (https://clob.polymarket.com) -- the trading layer (order book, place orders). NOT
+    used here: Gamma's market objects already embed bestBid/bestAsk/spread directly (see
+    section 3), so a separate CLOB /book round-trip per token is unnecessary.
+
+No auth/API key needed for any of the above (both are public read paths).
+
+
+2. FINDING TENNIS MATCHES
+--------------------------
+GET https://gamma-api.polymarket.com/events?tag_slug=tennis&closed=false&active=true&limit=500&offset=0
+  (paginate with offset while len(page) == limit)
+
+Tennis tag id is 864 (tag_slug=tennis works the same and needs no lookup).
+
+The `tag_slug=tennis` result mixes two shapes:
+  - Tournament OUTRIGHT-WINNER futures ("2026 Men's US Open Winner (Tennis)") -- one event,
+    dozens of nested one-outcome-per-player markets. None of these have a market with
+    sportsMarketType == "moneyline".
+  - Individual MATCHES (singles and doubles) -- one event per match, title like
+    "Croatia Open: Daniel Merida Aguilar vs Damir Dzumhur". Exactly one of its nested markets
+    has sportsMarketType == "moneyline" -- that's the real match-winner line, and its presence
+    is what the client uses to tell a match event apart from a futures event (no separate
+    "is this a real match" flag exists).
+
+Each match event nests ~3 markets (doubles) to ~15 (singles): moneyline, set-N-winner,
+set handicap, total sets, match total games, set-N total games, and a
+"tennis_completed_match" Yes/No market (in-play/settlement bookkeeping, not a real wager --
+the client skips it explicitly).
+
+An event's own field for the tournament name is eventMetadata.league (e.g. "Croatia Open"),
+more reliable than splitting the title on ": ".
+
+Participant names: event.teams is a 2-element array with each entry's `ordering` field
+== "home"/"away" and a clean `name` -- prefer this over parsing the title (title formatting
+varies: "A vs B", "(Doubles): A/B vs C/D", "Location: A vs B", "Location, Qualification: A vs B").
+Doubles pair names come as "Surname1/Surname2" (no spaces around the slash) -- compatible as-is
+with text_normalize.name_tokens' "/"-splitting.
+
+Match start time: use the MARKET's gameStartTime field, not the event's (or market's) startDate
+-- startDate is when the market was *listed* (hours to days before the match), gameStartTime is
+the actual scheduled match time. Format is NOT strict ISO 8601: "2026-07-18 20:00:00+00" (space
+separator, bare 2-digit UTC offset) -- normalize before fromisoformat (see _parse_game_start).
+
+Deep link: https://polymarket.com/event/{event.slug} -- the real slug from the API, not a
+guess (unlike Pinnacle/Betr's reconstructed URLs, so no separate verification step was needed).
+
+
+3. PRICING: bestBid / bestAsk / spread
+----------------------------------------
+Every market object in both the /events listing and GET /events/{id} already carries:
+
+    "bestBid": 0.659, "bestAsk": 0.66, "spread": 0.001
+
+directly -- no need to hit the CLOB /book, /midpoint, or /spread endpoints per token. These
+three fields describe outcome index 0 of that market's `outcomes` array. Verified live: for a
+moneyline market with outcomes ["Daniel Merida Aguilar", "Damir Dzumhur"], bestBid=0.659,
+bestAsk=0.66 -> midpoint 0.6595, which matched outcomePrices[0] ("0.6595") exactly.
+
+Outcome index 1's book is the complement (binary market, prices sum to ~1):
+    bid_1 = 1 - ask_0
+    ask_1 = 1 - bid_0
+    spread_1 == spread_0  (same magnitude either side)
+
+`outcomes`, `outcomePrices`, and `clobTokenIds` are all JSON-encoded *strings* on the market
+object (json.loads them), not native arrays/numbers -- but bestBid/bestAsk/spread/line ARE
+native JSON numbers already.
+
+A market with no order book yet has bestBid/bestAsk/spread == null -- skip it (no line to show,
+same as Pinnacle's status != "open" or Betr's IsOpenForBetting == false).
+
+
+4. DISPLAY RULE (per product spec, not a Polymarket convention)
+-------------------------------------------------------------------
+If spread*100 < 4 (i.e. the book is 4 cents wide or tighter): trust the midpoint, show its
+implied decimal odds (1/mid) as the headline price, with the bid/offer it was computed from
+alongside in brackets as their own implied odds -- "1.52 (1.45@1.60)".
+Otherwise: the midpoint isn't trustworthy, so there's no headline price -- just each side's own
+implied odds, as "{implied(bid)}@{implied(offer)}" (e.g. "3.45@1.72"), and the UI greys that
+cell out (see web/render.py -- a cell whose text has "@" but no "(" is treated as this
+fallback and muted; "(" is what marks the midpoint case as trustworthy/normal instead).
+
+
+5. MARKET-TYPE -> align_key MAPPING
+--------------------------------------
+sportsMarketType is inconsistent for set-level markets: set 1 uses "tennis_first_set_winner" /
+"tennis_first_set_totals", every later set uses "tennis_set_winner" / "tennis_set_games_totals".
+Verified live against a real match's full market sweep (Aguilar vs Dzumhur, 2026-07-18) -- set 1
+winner and set 2 winner literally use different sportsMarketType strings for the same kind of
+market. The set number is therefore parsed out of `question` ("Set 1 Winner: ...", "... Set 2
+Games O/U 10.5") instead of trusted from sportsMarketType -- see props.polymarket_align_key.
+
+    moneyline                -> match_winner
+    tennis_set_handicap      -> match_set_handicap   (home's handicap in market["line"]; the
+                                                        other outcome's point is its negation --
+                                                        outcomes arrive as bare names, "Aguilar"/
+                                                        "Dzumhur", no point suffix, unlike Pinnacle)
+    tennis_set_totals        -> match_total_sets      (outcomes already say "Over 2.5"/"Under 2.5")
+    tennis_match_totals      -> match_total_games      (outcomes are bare "Over"/"Under"; the line
+                                                        lives in market["line"] and must be appended)
+    "Set N Winner" question  -> setN_winner
+    "Set N Games O/U" question -> setN_total_games
+    tennis_completed_match    -> (skipped entirely, not a wager)
+    anything else             -> "polymarket_only:<sportsMarketType>" (still rendered, just
+                                                                         unaligned, same philosophy
+                                                                         as Pinnacle/Betr)
+
+No player-level prop markets (games won, sets won) were observed for tennis -- those categories
+simply don't get a Polymarket column, same as any other bookie-specific gap.

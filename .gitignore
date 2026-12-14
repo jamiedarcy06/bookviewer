@@ -1,0 +1,17 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+.claude/
+.tools/
+backend/bin/
+backend/data/
+*.test.exe
+*.exe
+*.har
+*.feather
+hars/
+reports/
+research_notes/
+.tmp

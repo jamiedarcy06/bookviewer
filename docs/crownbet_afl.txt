@@ -1,0 +1,35 @@
+CrownBet — AFL (Australian Rules)
+Verified live 2026-07-24 (Melbourne v Geelong Cats + 13 fixtures).
+
+bmapollo GraphQL (see docs/crownbet.txt). Same four-method bulk shape as MLB
+(events/board/match_props/all_props), one competition-tree walk yields moneyline +
+props inline. Own crownbet_afl_align_key because footy "handicap N" collides with the
+MLB branch of crownbet_align_key (there it's a run line).
+
+IDs / filter:
+  sport id = a3c9fbdd-10a1-50da-927d-2efd72fb6bd5
+  competition name == "Toyota AFL Premiership"  (sibling "AFL Futures" = outrights, drops out)
+Event names "{home} vs {away}" (" vs "), selections positional.
+
+Moneyline: market name "head to head" (lowercased), 2-way, no Draw -> match_winner. VERIFIED.
+
+Market names arrive lowercased + line-suffixed. Outcomes self-label with a leading "+"
+("Over +176.5", "Melbourne -1.5") which extract_point parses fine — nothing reattached.
+
+Market -> align_key  [crownbet_afl_align_key]:
+  head to head            -> match_winner
+  total score {N}         -> afl_total_points
+  handicap {N}            -> afl_line   (2-way, signed per team)
+  player goals {Player}   -> afl_player_goals  (win-only Anytime/N+ ladder, one market/player;
+                             SPLIT per selection via crownbet_footy_player_split ->
+                             n_plus_over_label(player, threshold))
+  match winning margin range... / first goal scorer / handicap 3-way {N} -> crownbet_only:...
+
+Player goals selection formats: "{Player} (Anytime)"/"{Player} N+ Goals"/"{Player} Anytime
+(Match)"/"{Player} N+ (Match)" — Anytime=1. Only goals seen as an AFL player stat here.
+
+DISPLAY-ONLY ALIGNMENTS (aligned, not arbed): "first goal scorer"->afl_first_goal
+(bare players); "match winning margin range 25+ bands"->afl_margin_25 (NOTE: this
+one omits a Draw outcome -- harmless, these keys are never arbed, the Draw row just
+stays blank for crownbet), "match winning margin range 40+ bands"->afl_margin_40
+(carries "Head To Head - Draw"). No whole-match last-scorer market seen.

@@ -1,0 +1,142 @@
+PlayUp (www.playup.com.au) -- tennis API notes
+================================================
+
+Source of truth for playup_align_key (props.py) and bookies/playup.py.
+Built by inspecting a live capture: hars/www.playup.com.au_Archive
+[26-07-22 12-24-05].har, the "Jennifer Ruggeri v Lola Radivojevic" fixture
+(WTA Palermo, sport_events id 175264). All mappings are hand-verified, not
+fuzzy-guessed.
+
+Backend
+-------
+PlayUp's wagering front-end is powered by a generic JSON:API sports backend at
+wg-api.nextbet.com.au/v1 ("powered by mono"). Read-only, no auth: a plain
+requests.Session with Accept: application/json and an Origin/Referer of
+https://www.playup.com.au gets a 200 with full odds. No Cloudflare gate, no
+API key, no cookie needed (same as BetRight/Palmerbet).
+
+JSON:API shape: every response is a `data` node (or list) plus a flat
+`included` array of related objects. References are {type, id}; stitch them
+back together by (type, id). bookies/playup.py's `_index` does this.
+
+Odds: each selection carries both `price` (integer-scaled, 280) and `d_price`
+(decimal, 2.8). We use d_price. A suspended selection has tradable=false and/or
+a d_price of 0/None; treated as no price (_is_priced requires > 1.0).
+
+Endpoints used
+--------------
+1. GET /sports/?include=competitions
+   The sport tree. Tennis is sport id 16. Its relationships.competitions.data
+   lists the tournament ids currently on the board (13 at capture: Palermo=65,
+   Estoril=15791, Prague=21164, Kitzbuhel=549, several Challengers, US Open
+   Men's/Women's Futures, ...). Used only to know which competition ids to
+   sweep. Futures/outright competitions are listed here too but their events
+   carry no Head To Head and drop out downstream.
+
+2. GET /sport_events/?filter[competition_id]=N&filter[status_id]=1,7
+      &page[size]=100&include=primary_market_group.markets.selections,participants
+   Every match in one tournament. Each sport_events entry has:
+     - attributes.name           "Jennifer Ruggeri v Lola Radivojevic" (home v away)
+     - attributes.start_time      ISO 8601 with tz
+     - attributes.competition     {id, name}
+     - attributes.participants[]  {id, name, is_home, is_team, ...}
+     - relationships.primary_market_group -> an event_market_groups ("Primary
+       Markets"), whose one market is Head To Head (type.id 919) with two
+       selections. Each selection: {name, d_price, participant_id, tradable}.
+   Moneyline (fetch_tennis_events): home/away come from participants (is_home);
+   each side's price is the Head To Head selection whose participant_id matches.
+   status_id 1 = Open (pre-match), 7 = In Play.
+
+3. GET /sport_events/{id}?include=event_market_groups
+   One match's list of market GROUPS (no prices). At capture the groups were:
+   35 Primary Markets, 121 Top Markets, 118 Total Game Markets, 126 Set Markets,
+   125 Match Markets. The trailing number is a group-TYPE id; the full group id
+   is "{eventId}-{typeId}". Each group object in `included` also carries
+   attributes.number_of_active_markets and attributes.is_primary -- fetch_match_
+   props uses these (see _groups_worth_fetching) to skip groups it needn't fetch.
+
+4. GET /event_market_groups/{groupId}
+   One group's markets, each with fully-priced selections (in `included`).
+   IMPORTANT: the same market recurs across several groups (Head To Head is in
+   both Primary and Top; Total Sets in both Set and Match), so fetch_match_props
+   dedupes markets by id across the groups it fetches.
+
+Reducing the per-match fan-out (the cause of PlayUp 429ing under the scanner's
+whole-board sweep -- every other book costs ~1 request/match, PlayUp cost one
+per group on top of the list call). Two group fetches are skippable with NO loss
+of markets, both decided from data the list call (endpoint 3) already returns,
+verified live across 38 events:
+  - a group with number_of_active_markets == 0 has nothing priceable. ~1 event
+    in 4 has zero active markets in EVERY group (not-yet-open/suspended), and
+    Total Game is empty for ~half -- previously five, or one, wasted fetches.
+  - the is_primary group when any other non-empty group remains: its sole market
+    is Head To Head (919 == match_winner), also carried in Top Markets and
+    already returned as the overview moneyline by fetch_tennis_events. Kept only
+    if it is the last group standing.
+Full-fidelity coverage of every mapped market still needs Top+Set+Match+
+TotalGame; no further group is safe to drop (Set Exacta 959 lives only in Match,
+Set Total Games 930 only in Total Game, etc.).
+
+Group membership by market type.id (from the live sweep, the basis for "no
+further group is safe to drop"):
+  Primary(35): 919
+  Top(121):    919, 920, 929, 935
+  TotalGame(118): 930
+  Set(126):    922, 929, 932, 935, 955, 956
+  Match(125):  922, 955, 957, 958, 959, 960, 961
+
+No verified whole-board bulk props endpoint exists. Markets are reachable ONLY
+via endpoint 4 (per group): event_market_groups objects carry no `markets`
+relationship, so include=event_market_groups.markets.selections expands nothing
+(confirmed live, silently ignored), and there is no /markets?filter[event] or
+/sport_events/{id}/markets route (both 404 / require filter[id]). So the
+background scanner uses base.py's one-match-at-a-time sweep, now cheaper per
+match. On top of that, playup.py paces requests adaptively (shared across the
+poller + scanner + detail tab, which share one client): the interval starts at
+1.0s (60/min -- measured live, ~105/min still 429s), ratchets up on each 429
+(with a global cooldown so the whole client pauses, not just the retry) and
+decays back on sustained success, so it converges just under the real limit
+without a hand-tuned magic number.
+
+Market vocabulary (type.id -> align_key)
+----------------------------------------
+Every market is tagged with a stable numeric type.id and a display name. The
+type id identifies the KIND; for set-scoped markets the set number lives only
+in the name ("1st Set Winner"), parsed with _PLAYUP_SET_RE. Full sweep of the
+capture fixture:
+
+  919  Head To Head                       -> match_winner          (moneyline)
+  920  Set Betting                        -> match_set_betting     ("Ruggeri 2-1"; aligned, NOT arb-verified)
+  922  Total Sets                         -> match_total_sets      ("Over/Under 2.5", line on market; one market per line)
+  929  Set Winner ("1st/2nd Set Winner")  -> set{n}_winner
+  930  Set Total Games 2-way              -> set{n}_total_games    (O/U, line on market; selection name "Under 9.5 Games")
+  935  Set Correct Score                  -> set{n}_correct_score  (per-player scoreline; aligned, NOT arb-verified)
+  959  Set Exacta                         -> match_set_exacta      (ordered per-set winners; aligns with TAB "Set by Set"; aligned, NOT arb-verified)
+  938/940/941  Set N Score after {2,4,6} Games -> set{n}_score_after_{m}  (per-set scoreline checkpoint, "Ayla Aksu 4-2"/"Tie 3-3"; ONE type.id PER checkpoint, set# only in name -> keyed off the NAME not the id, so a set-2/other checkpoint whose id wasn't captured still maps; aligns with Ladbrokes/Palmerbet/Sportsbet; aligned, NOT arb-verified)
+
+Deliberately left UNMAPPED (namespaced playup_only:{name}, render unpaired):
+  932  Set Will There Be A Tiebreak?      Yes/No
+  955  To Win A Set? ("<player> To Win A Set")   per-player Yes/No -- name keeps the two players apart
+  956  Total Sets Exact ("2 Sets"/"3 Sets")      same info as 922 but a different outcome shape; not doubled up
+  957  Player To Hold First Service Game
+  958  Player To Win Both Players To Win Set
+  960  Win First Set And Win
+  961  Lose First Set And Win
+
+This board ships NO whole-match Set Handicap, NO whole-match Games Handicap and
+NO whole-match Total Games (only per-set "1st Set Total Games"), so those
+canonical keys never arise here -- left out rather than guessed, per the project
+rule that mislabelling one market as another is worse than leaving it unpaired.
+
+Over/Under label rebuild
+------------------------
+Totals selections spell the side inconsistently: Total Sets gives a clean
+"Over 2.5"/"Under 2.5", but a set's Total Games gives "Under 9.5 Games" (a
+trailing "Games" word that would defeat props.extract_point). bookies/playup.py's
+_selection_label rebuilds the canonical "Over 9.5"/"Under 9.5" (side from the
+selection name, line off the market) so both cluster with every other bookie's
+totals. Every non-O/U selection (player names, scorelines) is self-describing
+and passes through untouched.
+
+match_url: no deep-link pattern has been confirmed against a real page, so
+match_url returns None (a wrong link is worse than none).

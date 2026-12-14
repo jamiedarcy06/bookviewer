@@ -1,0 +1,124 @@
+PLAYUP (wg-api.nextbet.com.au) — NOTES FOR THE MLB BOOKIE CLIENT
+====================================================================
+Live probing of wg-api.nextbet.com.au on 2026-07-23. See playup.txt for the
+general tennis/JSON:API shape -- this file only covers what's different for
+MLB.
+
+1. FINDING THE SPORT AND COMPETITION
+--------------------------------------
+GET /sports/?include=competitions lists baseball as sport id 6 ("Baseball"),
+with 5 competitions underneath: "MLB" (82), "Chinese Taipei Baseball" (266),
+"Korea Baseball" (1471), "Japan NPB" (1678), "MLB Futures" (6900). Unlike
+tennis (where every competition under sport 16 is swept -- an outrights-only
+tournament just drops out in _to_normalized for lacking a Head To Head), MLB's
+siblings are genuinely different leagues, not outrights, so the competition
+sweep is filtered by exact name == "MLB" up front (_competition_ids' new
+`name_filter` param) rather than swept and discarded.
+
+2. HEAD TO HEAD'S type.id IS NOT SHARED ACROSS SPORTS -- CAUGHT LIVE
+--------------------------------------------------------------------------
+_to_normalized's moneyline lookup hardcoded market type.id == 919 (tennis's
+Head To Head). Verified live against the Atlanta Braves v San Diego Padres
+primary market group: baseball's Head To Head is type.id 646, a completely
+different number -- reusing 919 unchanged would have returned every MLB
+event with both sides' price None (found and fixed before shipping, not
+after). Fixed by parametrizing _to_normalized with `head_to_head_type_id`
+(_MLB_HEAD_TO_HEAD_TYPE_ID = 646 vs _TENNIS_HEAD_TO_HEAD_TYPE_ID = 919).
+
+3. MARKET SHAPE (Atlanta Braves v San Diego Padres, 133 active markets)
+----------------------------------------------------------------------------
+Verified against every group's full market+selection sweep (Primary/Top/
+Player/Handicap/Total/Innings/Margin/Correct Score/Double/Other/Odd-Even --
+11 groups):
+
+  type.id 646  "Head To Head"                -> match_winner
+  type.id 647  "Line"                        -> game_run_line
+                 (self-labelled, e.g. "Atlanta Braves -1.5"/"San Diego
+                  Padres +1.5")
+  type.id 670  "Total Runs Over/Under"       -> game_total_runs
+                 (bare "Under 8.5"/"Over 8.5", line on the market -- same
+                  rebuild _selection_label already does for tennis totals)
+  type.id 663  "1st Five Innings Line"       -> first5_run_line
+  type.id 671  "1st Five Innings Total Runs O/U" -> first5_total_runs
+  type.id 653  "{Team} Runs U/O {line}"      -> team_total_runs (see #4)
+
+Every one of these numeric ids was checked against tennis's own ranges
+(_PLAYUP_MATCH_TYPE_MAP: 919/920/922/959; _PLAYUP_SET_TYPE_MAP: 929/930/935)
+for overlap -- none. Unlike every other bookie this rollout touched, PlayUp's
+market `type.id` is evidently a SINGLE numeric space shared across every
+sport on this backend, not a string reused per-sport with a different
+meaning -- so playup_align_key needed no separate MLB function and carries
+none of the "Match Result is secretly 3-way for baseball" collision risk
+Betright/Tradiebet hit. The id itself is already sport-specific; only the
+id-to-key mapping needed hand-verifying, not a same-string-different-shape
+check in both directions.
+
+4. THE ONE MARKET WHOSE OUTCOMES AREN'T SELF-LABELLED
+----------------------------------------------------------
+type.id 653, "San Diego Padres Runs U/O 2.5" / "Atlanta Braves Runs U/O 4.5"
+-- unlike every market above, its own selections are bare "Under 2.5 Runs"/
+"Over 2.5 Runs" with NO team name (verified live). The team has to be pulled
+off the market's own `name` (_MLB_TEAM_TOTAL_NAME_RE: `^(.+) Runs U/O
+[\d.]+$`) and reattached to the rebuilt Over/Under label ("San Diego Padres
+Under 2.5"), the same team-name-reattachment shape sportsbet.py/pointsbet.py
+apply to their own team-total markets. _to_outcome takes an optional
+`team_prefix`, applied only when the market's type.id == 653 -- inert for
+every other market (including every tennis one, none of which use id 653).
+
+5. WHAT WAS LEFT UNMAPPED, DELIBERATELY
+-------------------------------------------
+"1st Seven Innings" everything (Line 680, Total Runs O/U 654, Winner 722,
+Handicap 3-way 655) -- seven innings has no equivalent in the shared
+vocabulary at all (first5_* here specifically means five). "1st Five/Seven
+Innings Handicap 3-way" (682/655) and "1st Seven Innings Handicap 3-way" are
+3-way (home/tie/away) siblings of the clean two-way Line markets at a
+DIFFERENT line value -- no two-way counterpart, left unmapped rather than
+guessed. "1st Five/Seven Innings Winner" (moneyline for a partial game) has
+no first5_moneyline key, same reasoning Betr/Betright/Palmerbet apply to
+their identically-shaped MLB markets. Correct Score, Winning Margin, Race To
+N, Both Teams To Score, and odd/even stay namespaced.
+
+5b. PLAYER PROPS -- as of 2026-07-23's second sweep, now aligned
+--------------------------------------------------------------------
+The "Player Markets" group carries exactly five per-player stats, one market
+per player per stat ("Player hits Jackson Merrill"), each market's selections
+a win-only "N+" ladder ("Jackson Merrill 1+"/"2+"/"3+") -- these rungs are
+NOT mutually exclusive with each other (2 hits satisfies both "1+" and "2+"),
+so fetch_match_props splits each selection into its own single-outcome
+PropLine rather than bundling a market's whole ladder into one shared line.
+The player name and threshold are read off each SELECTION's own `name`
+("Jackson Merrill 1+"), not the market name -- same shape Picklebet's
+`abbreviation` field gives, just on a different field name.
+
+  type.id 3141  "Player home-runs {Player}"    -> player_home_runs
+  type.id 3145  "Player hits {Player}"         -> player_hits
+  type.id 3146  "Player total bases {Player}"  -> player_total_bases
+  type.id 3147  "Player singles {Player}"      -> player_singles
+  type.id 3148  "Player doubles {Player}"      -> player_doubles
+
+No RBI, stolen-base, walk, or pitcher-strikeout player prop was found on this
+board -- left unmapped rather than guessed.
+
+6. WHAT NEEDED NO CHANGES
+----------------------------
+fetch_match_props (group listing + _groups_worth_fetching's empty/redundant-
+primary-group pruning + per-group market fetch + market-id dedup + the
+adaptive request-pacing state) is entirely id/count-driven, never sport-
+specific, and needed zero changes -- verified live that calling it, unmodified,
+against an MLB event id returned the correct baseball markets with no sport
+query parameter anywhere in the URL. fetch_mlb_match_props is therefore a
+pure delegation to fetch_match_props, same pattern ladbrokes.py uses. No
+whole-board bulk endpoint exists for MLB either (same as tennis), so the
+background scanner falls back to base.py's one-match-at-a-time sweep for
+both sports alike. match_url was never overridden for either sport (returns
+the base None), so nothing needed fixing there.
+
+7. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live PlayUp + Polymarket + Sportsbet + TAB +
+TabTouch + Ladbrokes + Betr + Betright + PointsBet + Unibet + Tradiebet +
+Picklebet + Palmerbet MLB boards (Kalshi 503'd this particular run under its
+own rate limit, unrelated to PlayUp -- already verified working against
+Kalshi during Palmerbet's rollout): all 5 of PlayUp's live games matched
+correctly against all twelve other bookies present that run (13/13 present
+in every group), 0 false positives.

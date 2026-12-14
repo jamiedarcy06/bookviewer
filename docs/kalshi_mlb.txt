@@ -1,0 +1,97 @@
+KALSHI TRADE-API — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of https://api.elections.kalshi.com/trade-api/v2 on 2026-07-23. See kalshi.txt
+for the general API shape (no auth needed for market-data reads, dollars-as-probability
+pricing) -- this file only covers what's different for MLB.
+
+1. SERIES
+---------
+GET /series?category=Sports&limit=200 lists ~3000 series; the MLB single-game ones (as
+opposed to season-long futures like KXMLBWS/KXMLBALMVP/etc, which are NOT touched here):
+
+  KXMLBGAME       Moneyline -- SAME shape as the tennis tour series (KXATPMATCH/KXWTAMATCH):
+                  mutually_exclusive=True, exactly 2 binary markets, one per team, each
+                  already yes-framed ("Kansas City" / "Detroit"). Reuses _to_normalized and
+                  _build_line verbatim (only sport="mlb" differs).
+  KXMLBF5         First 5 Innings Winner -- mutually_exclusive=True, but THREE binary
+                  markets (team/team/Tie -- a first-5 tie is common, unlike a final result).
+                  No 2-way align_key fits this; deliberately left mapped to a namespaced
+                  kalshi_only: key (see kalshi_mlb_align_key's docstring) -- still fetched
+                  and rendered (reuses _build_line, which doesn't care how many outcomes).
+  KXMLBSPREAD     Run line ladder -> game_run_line
+  KXMLBF5SPREAD   First-5-innings run line ladder -> first5_run_line
+  KXMLBTOTAL      Total runs ladder -> game_total_runs
+  KXMLBF5TOTAL    First-5-innings total runs ladder -> first5_total_runs
+  KXMLBTEAMTOTAL  Per-team total runs ladder -> team_total_runs
+  KXMLBRFI        "Run in first inning?" Yes/No -> nrfi
+  KXMLBEXTRAS     "Game goes to extra innings?" Yes/No -> extra_innings
+
+All eight share ONE event-code suffix per real game across every series -- confirmed live:
+KXMLBGAME-26JUL231840KCDET's siblings are KXMLBSPREAD-26JUL231840KCDET,
+KXMLBTOTAL-26JUL231840KCDET, etc, exactly the series-prefix-substitution pattern
+_EXACT_SCORE_SERIES already established for tennis's Exact Match Score sibling, just with
+more sibling series instead of one.
+
+2. THE LADDER SHAPE (SPREAD/TOTAL/RFI/EXTRAS/F5SPREAD/F5TOTAL/TEAMTOTAL)
+---------------------------------------------------------------------------
+Unlike tennis's exact-score sibling (one 2-outcome market total), these events are
+mutually_exclusive=False and ship EACH alt-line/proposition as its OWN independent binary
+market with a real yes_bid/yes_ask AND no_bid/no_ask (both sides of one order book) --
+confirmed on every series checked. Verified mathematically, not assumed, that each market's
+No side is the correct complement needed to build a clean 2-outcome PropLine:
+
+  KXMLBSPREAD "Detroit wins by over 1.5 runs": Yes = Detroit -1.5 covers. No = NOT(Detroit
+  wins by 2+) = Kansas City wins outright, or loses by exactly 1 -- which is EXACTLY "Kansas
+  City +1.5 covers" (losing by 1 still covers +1.5: -1 + 1.5 = +0.5 > 0). Baseball has no
+  ties, so Yes/No are exhaustive. Same reasoning for KXMLBF5SPREAD.
+  KXMLBTOTAL/KXMLBF5TOTAL "Over N.5 runs": No = Under N.5 trivially.
+  KXMLBTEAMTOTAL "{Team} over N.5 runs scored": No = {Team} under N.5, same team, no
+  opponent lookup needed.
+  KXMLBRFI/KXMLBEXTRAS: single market already named "Yes"/a Yes-framed sentence; No = No.
+
+So each market independently produces its own complete PropLine from its own yes+no sides
+(bookies/kalshi.py::_ladder_line) -- no need to pair sibling markets across the ladder (Kalshi
+DOES ship both directions as separate markets too, e.g. both "Detroit wins by over 1.5" and
+"Kansas City wins by over 1.5" exist in the same event, mirroring Polymarket's
+baseball_team_first_five_spread pattern -- but each is used independently, not paired with
+the other, since each is already a complete 2-outcome proposition on its own).
+
+3. LABEL PARSING (yes_sub_title text shapes, verified live)
+-----------------------------------------------------------
+  KXMLBSPREAD:    "Detroit wins by over 1.5 runs"        -> _KALSHI_SPREAD_RE
+  KXMLBF5SPREAD:  "Detroit -1.5 first 5 innings"          -> _KALSHI_F5_SPREAD_RE (note:
+                  DIFFERENT wording from the whole-game spread -- signed number, no "wins by")
+  KXMLBTEAMTOTAL: "Detroit over 1.5 runs scored"          -> _KALSHI_TEAM_TOTAL_RE
+  KXMLBTOTAL/KXMLBF5TOTAL: label built from the `floor_strike` numeric field directly, not
+                  text -- more reliable than parsing "Over 2.5 runs scored" et al.
+
+The opponent's full name (needed only for KXMLBSPREAD/KXMLBF5SPREAD's "No" label) comes from
+the event's own `title` field, e.g. "Kansas City vs Detroit: Spread" -- NOT `sub_title`, which
+is abbreviated ("KC vs DET (Jul 23)"). Every event's title was confirmed to spell both team
+names in full ahead of a ": {series label}" suffix (bookies/kalshi.py::_teams_from_title).
+
+4. TEAM-NAME MATCHING AGAINST OTHER BOOKIES
+--------------------------------------------
+Kalshi abbreviates multi-team cities to a trailing initial ("Los Angeles D" for Dodgers,
+"Los Angeles A" for Angels, "Chicago W"/"Chicago C" for White Sox/Cubs, "New York Y"/"New York
+M" for Yankees/Mets). Verified live against text_normalize.names_match (already built for
+tennis's truncated/initial names, e.g. Betfair's mid-word-clipped runners): every one of these
+correctly matches its full-name counterpart (e.g. Polymarket's "Los Angeles Dodgers") via the
+existing prefix-compatible token rule, AND correctly does NOT cross-match the wrong same-city
+team ("Los Angeles D" vs "Los Angeles Angels" -> False). No changes to text_normalize.py were
+needed or made.
+
+5. KNOWN LIMITATION: BACK-TO-BACK SERIES GAMES CAN GO UNMATCHED
+------------------------------------------------------------------
+matching.py's TIME_WINDOW (18h) was tuned for tennis, where the same two players essentially
+never meet twice within days. MLB teams routinely play the same opponent on consecutive days
+in a 3-4 game series. Verified live: matching Polymarket's 84 MLB events against Kalshi's 35
+produced 16 correct 2-bookie matches and ZERO false positives (manually reviewed) -- but 11
+Kalshi / 4 Polymarket events landed "ambiguous" (dropped, not guessed) specifically because
+the SAME two teams had another game within the 18h window (e.g. "Kansas City v Detroit"
+appeared as both a clean match and, on an adjacent date, an ambiguous pair). This is the
+matcher behaving exactly as designed -- refusing to guess rather than risking a wrong pairing
+-- not a bug, but a real MLB-specific gap worth revisiting once more bookies are live (a
+tighter same-calendar-day check, rather than a bare time window, would likely resolve most of
+these without weakening tennis's matching at all). Left as-is for this rollout; flagged here
+so it isn't rediscovered as a surprise on the next bookie.

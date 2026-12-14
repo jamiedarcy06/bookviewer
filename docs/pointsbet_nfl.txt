@@ -1,0 +1,66 @@
+POINTSBET MES API — NOTES FOR THE NFL BOOKIE CLIENT
+============================================================
+Live probing of api.au.pointsbet.com (curl_cffi impersonation, see pointsbet.py's module
+docstring) on 2026-07-26. See pointsbet.txt for the general API shape and pointsbet_mlb.txt /
+the AFL/NRL footy path for the per-match-detail pattern -- this file only covers what's
+different for NFL.
+
+1. FINDING THE SPORT
+---------------------
+GET /api/v2/sports/american-football/competitions ("american-football" sport slug) returns the
+American football leagues PointsBet carries in one response -- filtered to competition name ==
+"NFL". Keys are resolved dynamically via the shared _competition_keys(url, name_filter="NFL"),
+exactly like baseball's "MLB" filter.
+
+2. THE LISTING HAS NO PRICES AT ALL -- NFL NEEDS ONE CALL PER MATCH EITHER WAY
+--------------------------------------------------------------------------------------
+Same as MLB and the AFL/NRL footy path: the competition-events listing carries
+`fixedOddsMarkets: []` for every event, so both the moneyline AND every match's props come
+only from the per-match detail call, /api/mes/v3/events/{key}, which returns the same top-level
+event shape (homeTeam/awayTeam/competitionName/startsAt) PLUS the real fixedOddsMarkets array.
+NFL therefore rides the existing _footy_board loop (one detail call builds the moneyline event
+and its props together), with _detail_or_last_good + _prune_last_good_detail standing in the
+last-good detail on a transient failure so a match's moneyline doesn't blank off the overview.
+
+3. THE MONEYLINE eventClass DIFFERS -- SAME CLASS OF BUG MLB HIT
+--------------------------------------------------------------------
+NFL's moneyline market carries eventClass "Moneyline" -- NOT footy's "Match Result" and NOT
+MLB's "Moneyline OF". _footy_board previously hardcoded money_line_event_class="Match Result",
+which never matches any NFL market, so every NFL event would silently show odds_a/odds_b as
+None on the overview grid (the identical failure MLB caught -- see pointsbet_mlb.txt section 3).
+Fixed by parametrizing _footy_board with a money_line_event_class argument (default "Match
+Result", so AFL/NRL are untouched -- their tests still pass) and passing "Moneyline" for NFL.
+Caught/confirmed by checking the actual fetch_nfl_events() output, not by reasoning about the
+mapping in isolation: 20 live games all returned real odds after the fix.
+
+4. MARKET SHAPE
+-----------------
+Verified against a real match's per-match detail. The three primary markets:
+
+  Moneyline     -> match_winner       (outcome key "1" = home, "2" = away, same convention)
+  Point Spread  -> nfl_line           (e.g. "Seattle Seahawks -4.5" / "New England Patriots +4.5")
+  Total         -> nfl_total_points   (e.g. "Over 44.5" / "Under 44.5")
+
+Everything else (1st Half / Quarter variants, alternate ladders, player props, etc.) falls to
+the namespaced pointsbet_only:{eventClass} bucket -- rendered under its own label but never
+lined up with or arb-checked against another bookie, until hand-verified. The align function
+(pointsbet_nfl_align_key) already lives in props.py; the client just imports it.
+
+These route through _build_footy_categories' existing generic groupings unchanged:
+match_winner -> one PropLine of both teams; *_line / *_total_points -> _footy_by_point (one
+PropLine per line value, pairing the two complementary legs). NFL has no per-team-total or
+player align keys yet, so the _FOOTY_TEAM_TOTAL_KEYS / _player_ branches never fire for it.
+
+5. match_url
+-------------
+Left None for NFL -- only AFL's "/aussie-rules/" page-URL slug has been verified, so an
+unconfirmed sport gets None rather than a wrong-sport link (see match_url / base.py).
+
+6. VERIFIED LIVE (2026-07-26)
+------------------------------
+fetch_nfl_events() -> 20 games, all with non-None odds, e.g.:
+  Seattle Seahawks 1.5 vs New England Patriots 2.65
+  Los Angeles Rams 1.53 vs San Francisco 49ers 2.6
+  Pittsburgh Steelers 1.63 vs Atlanta Falcons 2.35
+fetch_nfl_match_props(first game) -> match_winner, nfl_line ("... -4.5" / "... +4.5"),
+nfl_total_points ("Over 44.5" / "Under 44.5"). Full slate of tests (1060) still passes.

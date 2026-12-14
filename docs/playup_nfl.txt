@@ -1,0 +1,52 @@
+PlayUp — NFL (American Football)
+Verified live 2026-07-26 (Seattle Seahawks v New England Patriots, 16 fixtures, full team names).
+
+wg-api.nextbet.com.au JSON:API (see docs/playup.txt). Board via _fetch_events (sport-generic,
+participants positional); props via _fetch_footy_match_props (group walk). Per-match tier, same
+as AFL/NRL — no bulk board endpoint, so fetch_nfl_board/all_props inherit base.py's per-match
+defaults. Rate-limits HARD (shared _Pacer, keyed by self.name — no change for NFL).
+match_url is None for NFL events.
+
+IDs:
+  sport id 4 "American Football", competition "NFL" id 1098
+  Head To Head type.id 364   (2-way, no Draw -> match_winner; VERIFIED)
+
+CRITICAL — Head To Head type.id is 364, NOT baseball's 646. The endpoints carry no sport
+query param and are addressed purely by numeric id, so nothing in the request distinguishes
+NFL from MLB — the ONLY per-sport lever on the moneyline path is head_to_head_type_id, which
+_to_normalized uses to pick the H2H market out of the primary group. Passing MLB's 646 returns
+every side priced None (verified live): the NFL primary group's Head To Head market carries
+type.id 364. So AMERICAN_FOOTBALL_SPORT_ID/NFL_COMPETITION_NAME/_NFL_HEAD_TO_HEAD_TYPE_ID=364
+in playup.py are the three constants that matter.
+
+CRITICAL — align by market NAME, not type.id: like AFL/NRL, PlayUp assigns a DIFFERENT type.id
+to every alt/ladder rung, so playup_nfl_align_key keys off the (stable, descriptive) market
+name. A separate align function per footy sport means no collision with the tennis/MLB numeric
+type-id maps.
+
+Market name -> align_key  [playup_nfl_align_key]:
+  Head To Head                                       -> match_winner
+  Line / Alternate Line                              -> nfl_line
+  Total Points Over/Under / Alternate Total Points Over/Under -> nfl_total_points
+  everything else                                    -> playup_only:...
+
+Shapes (_footy_market_lines, reused unchanged from AFL/NRL):
+  Line: bare team selections, each carries its OWN signed `line` string field ("-4"/"+4")
+        -> "Seattle Seahawks -4" / "New England Patriots +4" (endswith("_line") branch; no
+        home/away resolution needed).
+  Total Points O/U: bare Over/Under, market `line` rebuilt via _selection_label
+        -> "Over 44" / "Under 44".
+
+NOT ALIGNED (deliberate — stay playup_only, VERIFIED live namespaced):
+  "Handicap 3-Way"     (Seahawks -8 / Patriots +8 / Tie -8) — 3-way with tie/push leg; the
+                       align fn's exact-string match on "line"/"alternate line" excludes it.
+  "Total Points 3-Way" (Under / Over / Between) — 3-way; excluded the same way.
+  Winning Margin (I/II/III/IV), Line/Total Points O/U Double, Half Time/Full Time Double,
+  per-team "{Team} Points U/O N.5", per-team "{Team} Points N - M" bands, Total Points
+  Odd/Even — no other book shares these exact partitions, so all namespaced.
+
+Live sanity (2026-07-26, first game):
+  match_winner       [Seattle Seahawks 1.5, New England Patriots 2.6]
+  nfl_line           [Seattle Seahawks -4 @1.88, New England Patriots +4 @1.93]
+  nfl_total_points   [Under 44 @1.95, Over 44 @1.85]
+  Handicap 3-Way / Total Points 3-Way -> playup_only:... (confirmed NOT nfl_line/nfl_total_points)

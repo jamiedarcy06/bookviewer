@@ -1,0 +1,295 @@
+SPORTSBET.COM.AU API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: hars/www.sportsbet.com.au_Archive [26-07-19 00-10-11].har
+  (24 total entries, 23 to www.sportsbet.com.au, 1 to fonts.googleapis.com)
+Captured: 2026-07-19, single short session, Sydney/AU vantage point.
+Host under test: www.sportsbet.com.au (path prefix /apigw/...)
+This is an UNOFFICIAL, traffic-derived reference. No official docs were consulted;
+field meanings are inferred from observed values, plus live spot-checks made after
+this capture (see section 8). Endpoints/shapes may change without notice.
+
+
+1. OVERVIEW
+-----------
+All API traffic in this capture goes to www.sportsbet.com.au/apigw/... — i.e.
+unlike Betr (a separate bluebet.com.au host, cross-site) this is a same-origin
+API, routed through a Kong gateway (`x-kong-upstream-latency`/`x-kong-proxy-latency`
+response headers) fronted by Akamai (`akamai-grn` header, `AKA_A2` cookie) rather
+than Cloudflare. camelCase JSON field names, PascalCase-ish path segments
+("Sportsbook/Sports/..."). The session captured is anonymous browsing of the
+Tennis sport listing, then two individual match pages (a live in-play match and
+a pre-match fixture).
+
+Two API surfaces appear:
+  /apigw/sportsbook-sports/Sportsbook/Sports/...   -- odds/events/markets (this doc's focus)
+  /apigw/sportsbook/graph                          -- a persisted-query GraphQL endpoint
+                                                       (ControllerMarkets) used for same-game-
+                                                       multi pricing; not needed for the plain
+                                                       moneyline/props use case and not analysed
+                                                       further (its one request in this capture
+                                                       shows status 0 / aborted).
+  /apigw/trendingsgm/event, /apigw/media/nomad/matchPreview, /apigw/sports-form/event-status/{id}
+                                                    -- widgets (trending same-game-multis, a
+                                                       match-preview blurb, form/stats) shown on
+                                                       the match page; cosmetic, not odds data.
+
+
+2. AUTHENTICATION / IDENTITY
+-----------------------------
+No API key or Authorization header. Every request carries a large `Cookie` header
+(tracking/segment cookies, `isLoggedIn=false`, Akamai's `AKA_A2`) but this is NOT
+required for the endpoints in section 3 — verified live post-capture: a bare
+`requests` call with no cookies at all, just the headers below, returns 200 with
+full odds data (see section 8). Two custom headers are sent on every apigw call
+and were kept when reproducing requests, though not individually confirmed
+necessary:
+  apptoken: cxp-desktop-web
+  channel: cxp
+Plus the ordinary `Accept: application/json` / `content-type: application/json`.
+`Sec-Fetch-Site: same-origin` on every request (confirms this is genuinely
+same-origin, unlike Betr's cross-site call to bluebet.com.au).
+
+Server: Akamai on every response (`akamai-grn`, `server-timing: ak_p`), with a
+Kong API gateway behind it. `access-control-allow-credentials: true` present but
+irrelevant for same-origin calls.
+
+
+3. ENDPOINT REFERENCE
+-----------------------
+All paths relative to https://www.sportsbet.com.au/apigw/sportsbook-sports
+All are GET. Response content-type: application/json (br-compressed).
+
+GET /Sportsbook/Sports/Events?sportsId={id}&primaryMarketOnly=true&fromDate={iso}
+    &toDate={iso}&numEventsPerClass={n}&detailsLevel=O
+  Response: [ { id, name, className, competitionId, competitionName, startTime
+    [unix seconds], hasBIR, hasBIRStarted, numMarkets, bettingStatus
+    ["PRICED"|"OFF"], participant1, participant2, classId, httpLink, topicLink,
+    primaryMarket: { id, name ["Match Betting"], statusCode, selections: [
+      { id, name, resultType ["H"|"A"], statusCode ["A"|"S"], price: { winPrice
+      [decimal odds], winPriceNum, winPriceDen, priceCode } } ] } }, ... ]
+  Purpose: THE main odds-board call — every tennis event with its primary
+  (moneyline) market's prices inline. This is the equivalent of Betr's
+  MasterCategory / Pinnacle's matchups+markets pair, collapsed into one call.
+  numEventsPerClass caps the result: the web app sends 50, which silently
+  truncates (confirmed live: raising it to 500 reliably returns the full set,
+  56 events observed for a 7-day tennis window at capture time vs. the 50-cap
+  the site itself hit). fromDate/toDate are interpreted as Sydney wall-clock
+  time (Australia/Sydney, AEST/AEDT), NOT UTC or naive local time on whatever
+  machine makes the request — confirmed live by cross-checking a returned
+  event's unix startTime against the request window boundary; using UTC
+  directly shifted results by the AEST offset (+10/+11h). selections[].price is
+  already DECIMAL odds (e.g. 1.37) — no conversion needed, contrast Pinnacle's
+  American-odds format. selections[].statusCode "S" (seen only in the
+  in-play/live variant below, never in pre-match data in this capture) means
+  suspended/not currently tradeable — filter to statusCode "A" the same way
+  Betr filters IsOpenForBetting.
+
+GET /Sportsbook/Sports/Events?...&includeLiveEvents=true&excludeNonLiveEvents=true
+  Same shape as above, but a *disjoint* set of events (zero id overlap observed
+  with the non-live call) — Sportsbet serves upcoming/pre-match and currently-
+  in-play events as two separate queries rather than one unified feed the way
+  Pinnacle's `isLive` flag does. Confirmed live: this flag pair only returns
+  in-play events when fromDate/toDate is a window ending at "now" (e.g. now-1day
+  to now) — a week-forward window (the shape used for the upcoming-events call)
+  returns an empty list even though in-play matches definitely exist at that
+  moment. bettingStatus on these events was "OFF" at capture time (markets
+  briefly suspended between points/games) despite individual selections still
+  showing statusCode "A" with live prices — bettingStatus is event-level
+  ("is anything on this event currently biddable"), not a reliable per-price
+  signal; rely on each selection's own statusCode instead.
+
+  DEAD-ZONE GAP (caught live 2026-07-25: GWS v Sydney off the AFL board for
+  ~20min pre-bounce). Sportsbet pulls a game out of the pre-match/upcoming
+  feed once it's imminent (GWS at 16:35 was gone from upcoming by 16:18),
+  BUT excludeNonLiveEvents="true" trims the live feed to strictly in-play
+  games -- so a game that's left pre-match but not yet started shows in
+  NEITHER feed and disappears from the board entirely until it bounces live.
+  Fix: drop excludeNonLiveEvents. Without it the live feed returns in-play +
+  about-to-start games; verified live that even a 3-day back-window returns
+  only currently-relevant games (live + imminent), never resulted ones, so no
+  stale-price risk. Note this DOES create pre-match/live id overlap (the "zero
+  id overlap" above held only with excludeNonLiveEvents set) -- dedupe by id.
+  Applied to _footy_events (AFL/NRL) and fetch_mlb_events; the tennis path
+  keeps the flag but is separately backstopped by its _enrich sticky memory.
+
+GET /Sportsbook/Sports/Events/{eventId}/SportsCardOrResultedEvent
+    ?displayWinnersPriceMkt=true&includeLiveMarketGroupings=true
+    &includeFirstMarketGroupingDetails=true&includeCollection=true&fallbackToResults=false
+  Response: { id, name, competitionName, startTime, participant1, participant2,
+    numMarkets, marketGrouping: [ { id, name ["Top Markets"|"1st Set Markets"|
+    "Game Handicap Markets"|"Total Games Markets"|"Set Markets"|"Player Markets"|
+    "BYO Markets"|"Other Markets" (id -1)|...], marketList: [ {id, name, ...,
+    selections?: [...] } ] }, ... ] }
+  Purpose: the match detail page load. Despite `includeFirstMarketGroupingDetails`
+  in the param name, this returns EVERY grouping's market list, but only one
+  grouping's markets carry `selections` (i.e. actual prices) inline — the rest
+  list markets by id/name only, needing the endpoint below. Which grouping is
+  "the expanded one" is best determined by checking each group's own markets for
+  a `selections` key, not by assuming it's first in the array or named "Top
+  Markets" (group ids/names are per-event, not stable codes — the same
+  conceptual grouping had id 210 on one captured match and 611 on another).
+  Group id -1 ("Other Markets") is a real, fetchable grouping like any other.
+  The same underlying market (by `id`) can legitimately appear in more than one
+  grouping (e.g. "Set 1 Winner" is listed under both "Top Markets" and "1st Set
+  Markets") — dedupe by market id when merging groups, not by name.
+
+GET /Sportsbook/Sports/Events/{eventId}/MarketGroupings/{groupId}/Markets
+  Response: [ { id, name, selections: [ {id, name, resultType, statusCode,
+    price: {winPrice, ...} } ] }, ... ]
+  Purpose: full market+price detail for one grouping named/discovered via the
+  SportsCardOrResultedEvent call above. Market `name` strings embed both the
+  category and (for set-level markets) the set number directly in the text
+  (e.g. "Set 1 Game Handicap -1.5", "Total Match Games 21.5", "Daniel Merida
+  Total Games 12.5" for a per-player total) — there's no separate type/period
+  enum the way Pinnacle exposes, and no small fixed vocabulary the way Betr's
+  EventClass is; category has to be parsed out of the name (see
+  bookviewer/props.py:sportsbet_align_key). "BYO Markets" (Build-Your-Own,
+  Sportsbet's same-game-multi-leg builder, tiered "Featured"/"Up to $10"/"$11 to
+  $25"/"$26+" by payout) and most of the specific-scoreline/service-game markets
+  under "1st Set Markets" and "Set Markets" don't correspond to anything the
+  other bookies expose — left unaligned (rendered under their own Sportsbet
+  label) rather than force-mapped. The one exception now mapped: the per-player
+  set scoreline market "Correct Score {ordinal} Set" (selections "Daniel Merida
+  6-4") -> set{n}_correct_score, which lines up with Betr's "First Set Correct
+  Score" and Ladbrokes' "Set 1 Correct Score". Its two same-set siblings stay
+  unaligned on purpose — "Set {n} Correct Score Any Player" (scoreline only, 7
+  selections) and "Set {n} Correct Score Groups Any Player" (bundled ranges, 3
+  selections) are genuinely different outcome spaces. Aligned for side-by-side
+  comparison only, NOT arb-verified (see props.is_verified_market).
+  Also mapped: "{ordinal} Set Score after {m} games" (e.g. "1st Set Score after
+  6 games", selections "Daniel Merida 4-2" in the same clean full-name form) ->
+  set{n}_score_after_{m}, the per-set scoreline checkpoint, lining up with
+  Ladbrokes/Palmerbet/PlayUp. Set AND games-played both in the key so after-2/4/6
+  never collapse. Its grouped "{ordinal} Set Score Double Chance" sibling is a
+  different outcome space and stays namespaced. Aligned, NOT arb-verified.
+
+GET /Sportsbook/Sports/Class/13/Coupon, /Sportsbook/Sports/13/Competitions,
+    /Sportsbook/Sports/Class/13/Events, /Sportsbook/Sports/Competitions/{id}
+  Navigation/menu endpoints (competition list, featured coupon, per-competition
+  event list) used to build the Tennis sport page's sidebar/tabs. Not needed for
+  a flat odds feed since Events?sportsId=13 already returns every event with its
+  competitionName inline — not used by this app's client.
+
+GET /trendingsgm/event, /sports-form/event-status/{id}, /media/nomad/matchPreview
+  Widget data (trending BYO combinations, form guide, editorial preview blurb)
+  for the match page sidebar. Cosmetic, not odds — not used by this app's client.
+
+GET /apigw/sportsbook/graph?operationName=ControllerMarkets&variables=...
+    &extensions={"persistedQuery":{"version":1,"sha256Hash":"..."}}
+  A persisted-query GraphQL call (Apollo-style: the query body itself is never
+  sent, only its hash, which the server must already have cached) used for
+  same-game-multi combined pricing. Status 0 (aborted/not completed) in this
+  capture. Out of scope — this app compares single-market prices across
+  bookies, not multi-leg combined odds.
+
+
+4. SPORTS/CLASS IDS
+-----------------------
+sportsId 13 = Tennis (classId also 13 — the two happen to coincide in this
+capture; treated as the same id throughout the Events/MarketGroupings paths).
+No other sports were browsed in this capture, so no broader id table can be
+built here (contrast Betr's EventTypeId list in docs/betr.txt, which enumerates
+several sports from one /EventTypes call this app didn't have an equivalent
+of hitting).
+
+
+5. DATA MODEL SUMMARY
+-----------------------
+Sport (sportsId, e.g. 13=Tennis)
+  -> Competition (tournament, e.g. "ATP Umag", competitionId=1632)
+    -> Event (a match, e.g. "Daniel Merida v Damir Dzumhur", id=10718612)
+      -> MarketGrouping (a UI tab, e.g. "Game Handicap Markets", id=206 --
+         per-event instance id, not a stable code)
+        -> Market (e.g. "Set 1 Game Handicap -1.5", id=248713778)
+          -> Selection (one outcome, e.g. "Daniel Merida (-1.5)", id=1228...,
+             price.winPrice [decimal odds])
+
+Prices are DECIMAL odds throughout (e.g. 1.39, 2.84) — same as Betr, contrast
+Pinnacle's American-odds format.
+
+
+6. MATCH PAGE URL
+---------------------
+https://www.sportsbet.com.au/betting/tennis/{competition-slug}/{sideA-slug}-v-{sideB-slug}-{eventId}
+Confirmed against two real Referer headers captured live:
+  .../tennis/atp-umag/daniel-merida-v-damir-dzumhur-10718612
+  .../tennis/utr-women-newport-beach-usa/veronica-miroshnichenko-v-kate-mansfield-10718032
+Slugs match this app's existing slugify() byte-for-byte (lowercase, accents
+stripped, non-alphanumeric runs collapsed to one hyphen) — same function
+already verified against Pinnacle URLs in docs/pinnacle.txt.
+
+
+7. SECURITY / PRIVACY OBSERVATIONS
+-------------------------------------
+- No API key/bearer token. The large Cookie header is anonymous tracking/session
+  state (utag_main analytics, A/B segment assignment, Akamai bot-mitigation
+  cookie) — confirmed live not required for the read-only endpoints this app
+  uses, so this app's client sends none of it.
+- Response bodies contain odds/listing data only; no PII observed.
+- `x-request-id` is a per-request client-generated correlation id (random hex),
+  not sensitive.
+
+
+8. LIVE VERIFICATION (post-capture)
+----------------------------------------
+After building the client from this HAR, the following were checked directly
+against the live site (not just the capture) to confirm assumptions before
+relying on them:
+  - A cookie-less request with just the headers in section 2 returns 200 with
+    full odds data (no session/auth actually required).
+  - numEventsPerClass=500 on the Events endpoint returns more than 50 results
+    (56, at time of check) — confirms the 50 the web app itself sends is a
+    client-side choice, not a hard server cap.
+  - fromDate/toDate windows are Sydney-local, not UTC (see section 3).
+  - The live-events flag pair (includeLiveEvents/excludeNonLiveEvents) needs a
+    "now-ending" date window, not a forward-looking one, or it returns zero
+    results even while live matches exist.
+  - SportsCardOrResultedEvent + MarketGroupings/{id}/Markets round-trip
+    verified end-to-end against a genuinely live (in-play) match, including the
+    id -1 "Other Markets" grouping.
+
+
+9. LOSSY EVENT-LIST FEED + BACKSTOPS (added 2026-07-23)
+----------------------------------------
+The aggregate Events list (sportsId=13, the ONLY place fetch_tennis_events
+discovers matches) is eventually-consistent: it intermittently omits events
+that are live and fully PRICED. Reported live by a user (a match visible on
+sportsbet.com.au but absent from our board), then reproduced:
+
+  - Event 10735615 (Badosa v Udvardy, WTA Hamburg) and 10738025
+    (Kovackova/Kovackova doubles, WTA Prague) were each absent from the
+    sportsId=13 list under EVERY param combo tried (primaryMarketOnly
+    true/false/omitted; upcoming and live windows) while their own per-event
+    SportsCardOrResultedEvent returned statusCode "A" / bettingStatus
+    "PRICED" / hasBIRStarted false the whole time.
+  - Sibling events in the same competition came through the list fine, and
+    the list returns well under numEventsPerClass, so it is NOT competition
+    filtering, window bounds, or a truncation cap -- it's per-event feed lag,
+    self-healing over a poll or two.
+  - Measured scale: at a random moment the unscoped list returned 120 events
+    while a competitionId-scoped sweep of those same competitions surfaced
+    142 -- i.e. ~15% of the board was being dropped at once, including ATP
+    250 / ATP Challenger matches, not just obscure ITF futures.
+  - Reliability ranking of the three endpoints, worst to best: unscoped list
+    < competitionId-scoped Events query < per-event SportsCard. The
+    per-event card returned an event even when BOTH the list and the
+    competition query had dropped it.
+
+fetch_tennis_events now backstops this (tennis only; MLB path untouched until
+the same gap is seen there). Both backstops inject only ids the list lacked,
+and every injected event is re-fetched FRESH this cycle (never a cached price):
+
+  1. Throttled per-competition sweep (discovery of never-seen events):
+     once per _COMP_SWEEP_INTERVAL_SECONDS, query each currently-active
+     competition's Events (parallel) and union in anything the unscoped list
+     dropped. Costs one request per active competition, hence throttled.
+  2. Sticky resurrection (reliability between sweeps): any event seen in a
+     recent poll but missing now is re-fetched by id from its SportsCard (the
+     most reliable endpoint), capped at _STICKY_MAX_REFETCH per poll,
+     soonest-starting first. A resulted/suspended card (statusCode != "A")
+     yields nothing, so settled events are never resurrected.
+
+
+SAME-GAME MULTI PRICING
+-----------------------
+See docs/sgm_pricing.txt (endpoint, payload, ids; verified 2026-11-12).

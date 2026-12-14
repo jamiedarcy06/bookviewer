@@ -1,0 +1,652 @@
+PickTheOdds implementation handoff
+=================================
+Updated: 2026-11-08, Australia/Sydney. All times below are Sydney unless UTC is explicit.
+Read this file before making another live request.
+
+PRODUCTION IMPLEMENTATION (2026-11-08; supersedes historical blockers below)
+-------------------------------------------------------------------------
+User authorised production integration for NBA AND NFL, only inside 24h,
+nearest kickoff first, equal-time ties by Kalshi moneyline volume descending.
+They explicitly authorised adding previously unrepresented sportsbooks.
+
+backend/internal/feeds/picktheodds.go / picktheodds_parse.go implement it.
+Enabled by BOOKVIEWER_PTO_CREDENTIALS (or -pto-credentials), pointing to the
+EXISTING private native identity directory; profile is firefox-profile.json
+inside it. The ignored root .env configures the existing authorised identity.
+Do not regenerate keys, import HAR account tokens or open a browser.
+
+ROTATION (2026-12-01, user's call: "rotate, prioritise games occurring
+soon"; backend/internal/feeds/picktheodds_rotation.go). The paragraph below is
+the original whole-game scope. Now: every mapped category (core + the period /
+team-total / 1st-half and 1st-quarter player extras, ptoNBAExtra/ptoNFLExtra)
+of the soonest games is pinned up to half the 120 topics; the rest rotate by
+weighted wait (start <=2h x4, <=6h x2; core x2), each held 90s. A topic
+rotated out is PARKED: its last book keeps being delivered with Observed = the
+last moment its socket was live, for at most 4 min, so prices age out under
+fair MaxAge instead of being withdrawn. Health: pinned_topics,
+rotating_topics, rotation_pool, parked_topics.
+
+Scope: NBA 3 main markets + 12 full-game prop categories = 15 topics/game;
+NFL 3 main markets + 15 full-game prop categories = 18 topics/game. No period
+markets or first/last/most scorer lists. Actual priced category sets are read
+from betCacheCategories; the 24h horizon is applied before subscribing AND
+again before delivery. Entire games are admitted under a shared 120-topic
+budget: three sockets, maximum 40 each. No fourth/fifth-socket experiments.
+Ties use the cached Kalshi GAME markets' summed volume_fp (fallback volume),
+resolved by both canonical teams and start tolerance, with game ID as a final
+deterministic tie. No extra Kalshi API calls. Unknown volume = 0. Selection
+updates every 2s; catalog every 2min. Slots retain unchanged subscriptions;
+unsubscribe before replacing. Deferred games and selected priorities are in
+/api/health picktheodds_stream, including each selected game's volume.
+
+Raw listing site enum -> stable underlying book identity, using signed live
+constants metadata for names. Existing direct collectors win: their venue
+IDs are excluded from PTO delivery. Additional books have separate quotes
+and recording identities; Leg.Via = PickTheOdds. UI names use health's
+picktheodds_books registry. Ordinary known sportsbooks enter bettable config;
+unverified exchange fee models / DFS / unknown contracts stay display-only.
+SX.Bet remains excluded entirely per the user's earlier instruction.
+No mw/al liquidity is fabricated: currency/units remain unverified.
+Synthetic reference screens exclude the target's own underlying book, with
+remaining via_books used where available. Other books on the same market
+reuse an identical common fair; specific source/own-best exclusions still
+get independent Blend calls. The optimization is checked against Blend per
+target. No new independent fair vote is created for each PTO soft book.
+PTO BETR is explicitly `betrpicks` (display-only), never Australian `betr`.
+The first short deployment used the colliding name; when analysing those
+initial runs, distinguish quotes by Leg.Via=PickTheOdds. Later runs use the
+correct identity and cannot treat Betr Picks as a BetR sportsbook bet.
+
+Matching uses provider team/player IDs within each game, canonical US team
+codes, exact normalized full names, and ONLY unique punctuation/space/suffix
+variants against independently observed same-fixture player names. For
+example JaMarr Chase -> ja marr chase and Kyle Pitts Sr -> kyle pitts. No
+first-initial-to-full-name guessing; conflicting suffixes or ambiguous
+matches are not joined. Hashes, categories, player, line, OU, tie, range and
+variant fields are validated. Over/Under and every alternate rung remain
+separate. TD category contains 0.5/1.5/2.5 rungs; all retain their actual lines.
+
+ptoauth/session.go owns one persistent state and shared ticket renewal,
+signed upgrades/init/pongs, server ping payload echo, max-40 reconciliation,
+idle timeout, paced additions and bounded transport reconnection. HTTP/API/
+WS subscription rejections stop the whole PTO feed without automatic retry
+(Cloudflare 52x/530 and 502/503/504 are "origin unreachable": retried, see
+ptoauth.OriginUnanswered -- a WS 503 after a PTO restart stopped it 2026-11-13);
+the rest of the collector remains running. Windows session locks are deleted
+by the OS even on process crash. Session ticket expiry/renewals appear in
+health. Disconnect or delta epoch/base mismatch immediately invalidates
+cached prices; mismatch re-subscribes for a full snapshot, never applies a
+partial/inconsistent delta. The first frame after reconnect is full (no
+untested replay assumptions). Repeated discontinuities stop the feed.
+
+The service supports Batch.BookQuotes: actual source-book batches, partial
+complete-game withdrawals, and RetryBatch after failed apply/backpressure.
+Only changed games (plus minute freshness keyframes) are rebuilt/delivered.
+PTO coverage/fatal initialization errors are monitored by go_operations.py.
+
+Validation: bounded standalone pto-audit runs loaded 108/108 NFL topics and
+105/105 NBA topics across three sockets respectively. NBA had 0 suspect
+rows. NFL audit caught >0.5 TD ladder rungs; fixed before production, which
+reported 0 suspect rows. Public regression fixtures in
+backend/internal/feeds/testdata/picktheodds.json cover all 33 categories
+(no credentials). Tests cover continuity/removals, scheduling, source IDs,
+player variants, own-screen exclusion and state-lock restart. Full Go suite,
+odds-model JS tests, and operations Python tests passed.
+
+Initial live deployment joined 9,169 PTO markets to existing sources, added
+8,828 other markets and quoted 71 source books on six selected NFL games;
+fixture audit found ZERO split fixtures. Existing settings/data preserved.
+Initial high book count exposed repeated fair-computation cost; an optimized
+build reuses unchanged reference fairs and uses actual wall-clock cycle
+starts instead of stale queued ticker timestamps. Check live health after
+deployment; do not confuse these bounded checks with an indefinite soak.
+After the pricing optimization, live cycles measured ~0.7-0.9s rather than
+~9s, ready=true, all 108 topics loaded, 0 suspect rows and 0 resyncs. Final
+recording checkpoint at 21:36 Sydney committed 418407 with no queued batches,
+no retries and no recording error. Preserve subsequent progress; these are
+point-in-time checks, not permanent counters or an indefinite soak.
+
+Standalone audit:
+  backend/bin/pto-audit.exe --credentials PRIVATE_DIR --sports nba,nfl --seconds 45 --out .tools/UNIQUE-public-audit.json
+Never run it while the production session owns runtime.json.lock.
+Evidence: .tools/pto-production-audit.json / pto-production-nba-audit.json
+and pto-live-verification.json. These contain public odds/health only.
+
+HISTORICAL INVESTIGATION NOTES FOLLOW (not current production status)
+===================================================================
+
+BROAD-COVERAGE INVESTIGATION (2026-11-08, ~20:46-20:53)
+---------------------------------------------------
+WHOLE-GAME FOLLOW-UP (same session, after the user clarified raw odds only):
+The user rejected opportunity-feed filtering as irrelevant and explicitly
+renewed the request to test whole-game raw subscriptions. Further tests used
+the existing fresh identity/ticket, sequentially, one socket at a time:
+* --coverage legacy-game: betCache(request:{league:NBA,gameId:the SAME
+  Philadelphia/Chicago game,betMarketType:NOT_SPECIFIED}). NOT_SPECIFIED is
+  a real member of the live 1187-value market enum. Accepted, but returned
+  one EMPTY snapshot, zero raw rows, over 20s. It is not an ALL wildcard.
+* --coverage legacy-control: same request/game with PLAYER_PROP_THREE_POINTER
+  returned 152 raw market rows in 10s. Thus the empty broad request was not
+  merely an unpriced game. Listings named 58 distinct sportsbook identifiers.
+* --coverage delta-game: bcd(r:{l:NBA,g:same game,t:NOT_SPECIFIED}) likewise
+  returned a full EMPTY snapshot, zero markets, over 20s.
+* Live BasketballGameType / FootballGameType introspection: betMarkets is
+  only a list of category ENUMS, not nested raw odds. No other odds-bearing
+  field is exposed on either type, so the global game subscription cannot
+  be expanded into a raw whole-game odds stream with a selection set.
+* --coverage legacy-pair: two ordinary valid categories (threes and points)
+  in ONE subscription operation, using aliases, was rejected with
+  SINGLE_ROOT_FIELD_SUBSCRIPTIONS: "Subscription 'CoverageProbe' must have
+  exactly one root field and that field must not be an introspection field."
+  Socket closed, no data; live testing stopped at this rejection. Do not
+  retry the multi-root shape. This is GraphQL validation, not a 403/block.
+No supported whole-game raw subscription or subscription-batching trick has
+been found. A true game-wide stream requires a different provider interface
+or provider-side change, absent further evidence. Opportunity feeds do not
+satisfy the user's stated requirement and should not be proposed as a solution.
+Follow-up evidence files (.tools, ignored):
+  pto-coverage-whole-game-result.json / pto-coverage-game-types.json
+  pto-coverage-whole-game-control-result.json
+  pto-coverage-whole-game-delta-result.json / pto-coverage-pair-result.json
+
+User asked to actually try a broader subscription rather than select fewer
+categories. Work stayed in standalone probes; no collector registration or
+running-server changes. Same key/state/profile, fresh signed SSR/client flow.
+The sandbox first denied transport (HTTP status 0); network-enabled bootstrap
+then returned HTTP 200/200. No unsigned API requests or browser were used.
+
+New pto-count options: --coverage-schema and --schema-types TYPE1,TYPE2
+(1-12 types). These use the existing signed/ticketed readGraphQL flow.
+Live query-root inspection found no generic current-odds snapshot listing:
+  betMarket(league:LeagueEnum!, gameId:Guid!, betMarketHashCode:[Int]!)
+can fetch a list of already-known market hashes for ONE game. This could
+hydrate candidates discovered by a broad opportunity feed without occupying
+additional live subscriptions. That hydration has NOT been tested yet.
+completedBetMarket is the frontend's completed-game read path; do not assume
+it provides a live full-game snapshot merely because HTTP aliases can batch it.
+
+New pto-stream --coverage lowholds|expectedvalues|arbitrages|legacy-global
+opens exactly ONE socket and ONE subscription, bounded to 10-120s, retaining
+the working signed init/pongs and closing on an error. No retries/fleet.
+Lowholds was tested for 30s with filters:[{requestData:{leagues:[NBA,NFL],
+futureHours:24,take:100}}]. It authenticated, stayed open, delivered four
+snapshots (10 rows each), two distinct payloads, 11 distinct opportunity IDs
+over 10 games / 9 categories / NBA+NFL+NHL, and two signed pongs. Thus broad
+cross-game/category coverage IS possible in one subscription, but this is an
+opportunity selection, not all raw quotes. The requested league filter was
+not fully honoured, and take:100 did not yield more than 10 rows per snapshot.
+Reason unproven (e.g. account restrictions, filter semantics, server defaults);
+do not advertise it as configurable full-market coverage. No account Bearer
+was supplied. Expectedvalues/arbitrages modes have NOT been live-tested.
+
+The legacy betCache root's entire request argument is nullable in the schema,
+despite league/type/game being mandatory inside a non-null request object.
+A schema-valid test OMITTING request authenticated but returned GraphQL
+INVALID_OPERATION: "Could not resolve source stream for field 'betCache'."
+after ~0.45s, zero data. The socket closed and ALL further live requests stopped
+at that rejection. No security-status check, retry, quota test or unblock call
+followed. This was NOT a 403 or observed security block. Do not repeat the
+omitted-request test as if schema nullability proved a wildcard works.
+
+Evidence (ignored local .tools, no credentials in these result files):
+  pto-coverage-issuance-result.json / pto-coverage-run.json (paths only)
+  pto-coverage-schema.json / pto-coverage-types.json
+  pto-coverage-opportunity-types.json
+  pto-coverage-lowholds-result.json
+  pto-coverage-legacy-global-result.json
+Coverage stats count unique opportunity IDs seen during the test, not an
+assertion that every row was present simultaneously or changed in price.
+Next promising design: broad candidate discovery -> per-game batched hash
+hydration -> raw subscriptions for selected candidates. Still incomplete:
+discovery truncation/filter/account semantics, hydrated quote validation,
+freshness, selection bias and full raw tape coverage. A true complete broad
+raw stream has not been found; neither aliasing nor optional request input
+proved one exists.
+
+CURRENT RESULT / BLOCKER
+------------------------
+Authentication and native streaming work. There is NO registered PickTheOdds
+collector in Bookviewer: no production feed, normalization, EV/fair integration
+or recording integration has been implemented. Everything tested runs in
+standalone Go commands, separately from the running collector.
+
+Observed subscription limit: 40 raw market-category subscriptions PER SOCKET.
+The 41st returned GraphQL Error 4832 from bcd, twice. The same category works
+alone. Removing the global-status subscription did not change the boundary.
+
+Observed shared capacity: three simultaneous sockets successfully held
+40 + 40 + 35 = 115 DISTINCT categories for one NBA game, using the SAME signing
+key, client ticket, Firefox profile and IP. Thus 40 is not a shared total of
+40 or 100 for that identity/session. All 41 NBA player-prop categories tested
+can be covered across two sockets.
+
+MOST RECENT LIVE TEST: requested 46 connections; stopped after attempt FIVE.
+Three passed a stability observation; a fourth authenticated. The fifth
+upgraded HTTP 101 but was rejected before connection_ack:
+  code: ws_connection_cap
+  message: Too many open connections from this device. Close some tabs and reconnect.
+All test sockets closed immediately. No further live requests/status checks
+were made after that rejection. It was a WebSocket error, NOT an HTTP 403.
+The fourth was cancelled by our coordinator, not independently rejected.
+This is an observed available device quota, not proof of its configured total:
+other browser connections could share it. Four x 40 = 160 subscriptions is
+THEORETICAL; four fully loaded sockets were not tested. Only 115 simultaneous
+subscriptions across three sockets were actually verified.
+
+The full 24-hour NBA/NFL player-prop inventory needed 46 sockets under this
+API shape, so it does NOT fit the observed connection allowance. Next work
+should resolve coverage/quota/bulk-access strategy before building a fleet.
+Do not mistake initial authentication or three-socket success for unlimited
+connections or a completed production integration.
+
+USER INSTRUCTIONS / SESSION CONTEXT
+-----------------------------------
+* Do not open PickTheOdds in a browser yourself. No browser was opened in this
+  work. The user briefly discussed a genuine-browser route but never revoked
+  the no-browser instruction; successful tests stayed native.
+* Outbound tests must use signing and the actual session flows. Do not send
+  naive/unsigned probes, replay captured proofs, or use expired/missing
+  tickets on API/WS requests. The HTML SSR bootstrap is the prerequisite:
+  its GET has no prior ticket, but our native GET carries its own fresh proof.
+* The user explicitly requested a Firefox-compatible native profile and said
+  their team approves importing Firefox User-Agent/GPU/audio/etc metadata.
+  That profile is implemented and LIVE-TESTED. It is explicitly labelled as
+  captured compatibility metadata, not freshly measured browser execution.
+  Do not revert that decision or ask again solely about using this metadata.
+* The user authorised incremental capacity testing and accepted possible
+  temporary limiting. Tests nevertheless stop at the first rejection; no
+  automatic retry, unblock mutation, key/account/IP rotation or proxy was used.
+* The user prefers these experiments separate from the collector. Keep using
+  standalone commands; do not register/launch a production source silently.
+* AGENTS.md still applies to actual server/embedded-UI changes: rebuild, drain
+  gracefully, restart with the existing data/venues/sports/bind, verify health
+  and recording. This handoff edit is documentation-only; no restart needed.
+
+CRITICAL MISTAKES TO AVOID
+--------------------------
+1. Do not make a ticketless SecurityStatus query. One earlier status request
+   with a valid ticket returned HTTP 200 but its DATA reported a soft block.
+   A later check omitted the expired ticket and returned HTTP 403/request_denied.
+   These were not equivalent envelopes. We cannot prove the omission caused
+   or extended the block, but the user reports a 403 costs ~15 minutes and was
+   rightly upset. Do NOT use --security-status --without-ticket; that diagnostic
+   flag still exists in the code but is inappropriate for the next test.
+2. First client-ticket issuance MUST have a fresh SSR ticket. Two empty-ticket
+   signed attempts returned HTTP 401/MISSING_SESSION_TICKET:
+   'Missing prior session ticket (first issuance must come from SSR)'.
+   Do not use --probe-empty. An empty-ticket branch in client JS is not proof
+   the backend accepts it.
+3. Echo the server JSON ping payload in the pong, INCLUDING its Id field,
+   then add a NEW signed proof and current ticket. Do not discard that payload.
+4. Do not add a client-initiated ping cadence. Captured graphql-ws leaves
+   keepAlive at its default zero; only respond to server JSON pings.
+5. The old offline pto-auth proof/headers/ws-init commands are MINIMAL signing
+   tools. Their envelopes lack integrated runtime/PoW fields. Do not use them
+   as though they were the successful complete runtime flow.
+6. Do not overstate tests: initial snapshots are not incremental updates;
+   three minutes overall is not three minutes at the final peak; accepted
+   four connections is not four loaded/stable connections; a returned ticket
+   is not a production-ready feed. Root cause of the original block is unknown.
+
+WHERE THE WORK LIVES
+--------------------
+backend/internal/ptoauth/
+  auth.go / cli.go       Original key, signature, ticket and offline CLI helpers;
+                          issue is the explicit one-request network CLI action.
+  runtime.go             Native PoW, fresh claims, timestamps, counters, state.
+  profile.go             Explicit imported Firefox compatibility profile.
+  bootstrap.go           Signed HTML SSR bootstrap + signed ticket exchange.
+  issue.go               Ticket handling, one-shot issuance, redacted diagnostics.
+  stream.go              graphql-transport-ws probe, signed init/pongs, counters.
+  ramp.go                Paced category ramp, snapshot gates and optional hold.
+  scope.go               Shared-identity three-socket subscription-scope test.
+  connections.go         Bounded staged connection-count test, max 46.
+  inventory.go           Signed fixture/category count and schema inspection.
+  status.go              Diagnostic only; avoid the ticketless mode noted above.
+  *_test.go              Pure/mock tests; no live PickTheOdds traffic.
+
+Standalone commands:
+  backend/cmd/pto-probe   Obtain fresh SSR + client ticket; never starts collector.
+  backend/cmd/pto-stream  Bounded one-socket stream or staged category ramp.
+  backend/cmd/pto-scope   Three-socket scope test or --connections connection test.
+  backend/cmd/pto-count   Read-only 24h inventory or --schema metadata query.
+
+scripts/verify_picktheodds_wasm.cjs
+  Executes captured WASM locally and independently checks hashes/signatures.
+
+All of these source additions and docs/picktheodds.txt were UNTRACKED at last
+status check; no commit was made. The repository already has substantial
+unrelated dirty work. Do not reset/revert it. backend/bin and .tools are ignored.
+
+PRIVATE STATE / CREDENTIALS (PATHS ONLY, NEVER COPY CONTENTS TO CHAT/GIT)
+----------------------------------------------------------------------
+User-only Windows ACL directory:
+  .tools/pto-native-live-20261108-051228/
+Absolute project root:
+  <repo>
+
+That private directory contains:
+  native.pem             Persistent unencrypted PKCS#8 P-256 private key.
+  runtime.json           Same key-bound identity, clock/slot/counters/profile.
+  firefox-profile.json   Captured Firefox UA, fingerprint/score/flags, provenance.
+  *-ssr.jwt / *-client.jwt  Server-issued tickets; assume old ones have expired.
+
+Do not regenerate the key merely to retry a quota rejection. User-only ACL
+matters on Windows: a requested POSIX 0600 mode alone is insufficient.
+HAR captures also contain sensitive session data; never commit them as fixtures.
+
+Most recent ticket pointer:
+  .tools/pto-connections-run.json
+Last client file:
+  firefox-connections-20261108-092720-client.jwt (inside the private directory)
+It was issued 20:27:23 and expires 20:42:23 on 2026-11-08. Check expiry locally;
+DO NOT assume it is still usable when this handoff is read.
+Other *-run.json pointer files reference earlier tickets and may be stale.
+New credential outputs are exclusive-create; use a new --output-prefix.
+
+AUTHENTICATION FLOW THAT WORKED
+-------------------------------
+1. Load the persistent key and runtime state; acquire runtime.json.lock so no
+   second process changes that state concurrently. Select the explicit Firefox
+   profile before bootstrap. Keep profile/header/proof fields consistent.
+2. GET this exact public page from the HAR:
+   https://picktheodds.app/en/game/NBA/01a0bc95-8651-71dc-92df-a14feb18e841
+   Send the selected UA, own pto_dk public-key-thumbprint cookie and a fresh
+   signed GET proof. The captured browser GET did not have a proof; our added
+   header honours the user's signing constraint, NOT evidence the page checks it.
+3. Extract the fresh scope=ssr JWT from the inline __SESSION_TICKET script.
+   Validate format/time/scope locally. An SSR ticket is not client-key-bound.
+   Observed lifetime: 30 minutes. No credential is loaded from a HAR.
+4. POST https://picktheodds.app/api/session-ticket/refresh, empty body:
+   X-Session-Ticket = that fresh SSR ticket
+   X-PTO-Auth = NEW complete proof for POST /api/session-ticket/refresh
+   Keep UA/profile/key/cookie continuity (bootstrap+exchange share a cookie jar).
+5. Validate the returned scope=client ticket: expiry and jkt must match the
+   native signing key. Observed lifetime: 15 minutes. In the successful Firefox
+   run, its UA/hardware hash/worker ID also matched the selected profile/state.
+6. Dial wss://api.picktheodds.app/graphql with graphql-transport-ws. The native
+   upgrade carries fresh proof/ticket headers as well as normal upgrade fields.
+   Browser JS authenticates in messages, so header validation itself is unproven.
+7. Send connection_init with ANOTHER fresh GET/wss proof:
+   {type:'connection_init', payload:{pto_auth:PROOF, session_ticket:TICKET}}
+   Wait for connection_ack before subscribe. No account Bearer token was used.
+8. Respond to each server {type:'ping',payload:{Id:...}} with a pong preserving
+   that payload plus fresh pto_auth and current session_ticket. Observed cadence
+   ~10.2s. No client-generated JSON pings. Signed replies must keep reading active.
+9. Close/unsubscribe gracefully on completion or rejection. Do not auto-retry
+   security/cap errors. Current prototypes are bounded and close their sockets.
+
+Returned-ticket checks are STRUCTURAL, NOT cryptographic issuer verification.
+These tickets are HS256 and no issuer verification secret is available.
+Metadata correctly says signature_verified=false. Remote acceptance is separate.
+Automatic long-running renewal/reconnect/resume has NOT been implemented/tested.
+
+SIGNING / RUNTIME / FIREFOX DETAILS
+----------------------------------
+P-256 ECDSA; ES256 DPoP-style JWT; typ=dpop+jwt; public jwk in header; JOSE
+64-byte R||S signature; RFC 7638 key thumbprint. This is the observed PTO
+protocol, not a claim of complete standard OAuth DPoP compliance.
+
+Fresh fields include UUID jti, actual method/target, iat/iat_ms and native PoW.
+Targets are restricted to known GraphQL HTTP, refresh, WebSocket and exact
+bootstrap-page targets. Absolute target queries/fragments are stripped.
+Refresh's captured htu is RELATIVE: /api/session-ticket/refresh.
+Native state allocates unique 64ms timestamp slots and waits rather than
+issuing future-dated proofs. Server Date adjusts the saved clock offset;
+no unsigned time endpoint probe is sent. Shared-state proof generation and
+socket activity updates have a mutex so concurrent sockets cannot reuse times.
+
+The explicit Firefox profile imports ONLY captured UA, _fp measurements,
+_v score and _c flags, plus capture time/source SHA-256 provenance. It does not
+import the browser key, ticket, request ID, timestamp, IP, login or activity.
+HTTP UA and signed ua must match. Changing profile requires a fresh consistent
+bootstrap/exchange, not reuse of an old differently bound client ticket.
+
+Actual native fields remain fresh: own worker ID/tb, li=0 (no account login),
+IP from the current supplied ticket, _vel socket/ticket counts and derived
+activity flags. Known client thresholds: >15 opens, >20 page loads, >25 ticket
+creations in a 15-minute window. Counts are not suppressed for testing.
+The native default (without profile) reports WORKER_ENV,GPU_UNMEASURED and no
+hardware/audio/GPU measurements. It initially obtained tickets/data but had
+an unstable ~20-second stream. Firefox profile and heartbeat handling changed
+before the successful rerun; we cannot isolate which fixed the early failure.
+The WASM bot-scoring/hardware/audio functions have NOT been ported to Go.
+
+HAR / WASM EVIDENCE
+-------------------
+Newest capture used:
+  hars/picktheodds.app_Archive [26-11-08 15-41-30].har
+It contains JS wrapper code AND the full WASM binary. The successful captured
+refresh used an earlier page's SSR ticket, not the identical token in the later
+HTML entry. Its returned client ticket binds to the captured signing key.
+All 11 captured signed HTTP requests have verified ES256 signatures and
+exactly reproducible PoW. The HAR had WebSocket 101 upgrades but NO message
+frames; our later live probes established WS authentication/data separately.
+Captured HTTP GraphQL requests also carried an account Bearer token; our native
+read-only inventory, schema and stream tests succeeded without one.
+
+Relevant modules in captured JS:
+  694818 / chunk 2437: createClientProof, key handling, PoW seed, clock/slots.
+  28182 + 151328 / chunk 8182: WASM exports and JS bindings.
+  800029: fingerprint/scoring, including no-window worker fallback.
+  528219: activity counts / device flags.
+  654954: persisted fingerprint/hardware hash.
+  912814: session tickets, refresh and recovery.
+  568554 / chunk 382: shared per-request bcd cache, apply frames, resume.
+  chunk 1557: WS init/ping/pong auth and error handling.
+
+WASM decoded size: 102990 bytes.
+SHA-256: eb12b01eaa141152fed2a40647240df95006df734de0ae231c37d03f022b74dc
+PoW = first nonce >=0 such that SHA256(UTF8(challenge + ':' + decimal_nonce))
+has four leading HEX zeroes. Challenge joins with colons:
+  floor(adjusted_time_ms/30000), request target,
+  first 32 chars of JSON.stringify({x:publicJwk.x,y:publicJwk.y}).
+The Node verifier runs the real captured WASM in a context without exposed
+Node filesystem/network APIs, then independently checks Node SHA-256 and the
+first-valid-nonce property. Four extra vectors cover repeatability/Unicode/
+zero difficulty. The native Go solver matches those independently checked vectors.
+
+RAW SUBSCRIPTION SHAPE / EFFICIENCY
+----------------------------------
+A signed, ticketed schema introspection succeeded. bcd takes:
+  r: InputBetCacheDeltasRequestType!
+    l: LeagueEnum!                    single required league
+    t: BetMarketTypeEnumTypeTwo!       single required market category
+    g: Guid!                          single REQUIRED game
+    bs: [BetMarketSiteEnumTypeTwo]     optional bookmaker filter
+    s: InputBetCacheResumeType         optional epoch/version resume
+Legacy betCache likewise requires single league/betMarketType/gameId.
+No game/category arrays or optional game scope are exposed. No missing-game
+wildcard request was sent. No ALL type was found in the captured market enum.
+
+All players, lines/rungs and bookmaker listings within one game/category are
+already bundled into one subscription. The frontend shares identical requests
+by (league,type,game,book filter); dedup/resume saves duplicate work/bandwidth,
+not the number of distinct game/category subscriptions. The global game feed
+contains fixture/score metadata, not the complete raw odds. Other subscription
+roots include arbitrage/middle/low-hold/freebet/expected-value opportunity feeds
+and their delta variants; those are not equivalent to our full raw quote tape.
+No broader raw-quote subscription root appeared in this schema. A separate
+private/provider bulk API has NOT been ruled out or investigated with the team.
+
+Operation used:
+  subscription BetCacheDeltasSubscription($r: InputBetCacheDeltasRequestType!) {
+    bcd(r:$r) {
+      e v b f r
+      m { h c {t tm pl ou bv bx it ig v1 v2} l {s o mw al {o lq}} }
+      u { h l {s o mw al {o lq}} x }
+    }
+  }
+Variables: {r:{l:'NBA',t:'PLAYER_PROP_POINTS',g:GAME_ID}}
+No bs filter means all bookmaker listings exposed for that category.
+
+Decoder essentials for future production work:
+  e = epoch; v = new version; b = base version; f = full snapshot.
+  m = full/new markets; h = market hash; c = conditions; l = listings.
+  r = removed market hashes. u = listing updates; u.x = removed site IDs.
+  c: t market type, tm team ID, pl player ID, ou over/under, bv bet value,
+     bx max bet value, it tie, ig game bet, v1/v2 namespaced values.
+  l: s site ID, o American odds, mw max wager, al extra {o,lq} levels.
+Preserve identities/provenance, convert American prices, and validate depth
+units/currency/settlement semantics rather than guessing. Maintain full+delta
+state per game/category/hash, enforce base-version/epoch continuity and resync
+on mismatch. Source JS supports resume {e,v}; our probes only count frames and
+have NOT implemented a production quote store/resume/reconnect pipeline.
+
+VERIFIED LIVE RESULTS
+---------------------
+* Initial native no-DOM bootstrap/exchange at ~16:19: both HTTP 200, key-bound
+  client ticket. Initial WS delivered status + two moneyline markets but EOF
+  after 20.25s. First probe discarded ping payload and sent extra 15s pings.
+* A soft request_denied block was later reported; user's browser also showed
+  'Invalid response from server: Missing access token'. These can be related
+  via denied token refresh, but causal attribution to any particular probe is
+  NOT established. Do not turn that correlation into a claimed root cause.
+* Firefox-profile rerun ~17:26: fresh SSR/client HTTP 200; 60s WS success,
+  19 data frames, two moneyline markets, five signed pongs echoing Id. No
+  incremental price change in THAT minute; later ramps did receive changes.
+* First prop ramp: 3/8/16/24/32 categories each held 30s. Base three stats
+  returned 1160 market entries / 10645 listings. Forty categories delivered
+  3992 markets / 25818 listings / 14 player IDs. Nineteen delta frames carried
+  1174 listing updates. Category 41 returned Error 4832; stop at 161.54s.
+* Category isolation: PLAYER_PROP_FIRST_TWO_POINTER worked alone, 10 markets /
+  20 listings. Repeat without status held 40 props for 20s, 4007 markets /
+  25992 listings; adding 41 again returned Error 4832, error path bcd.
+* Shared scope: A=40, B=1/8/20/40, C=1/20/35; earlier sockets stayed open.
+  SAME identity/ticket, all 115 distinct categories succeeded. Whole run
+  196.75s; final 115 peak held 20s (not the whole run). Totals: 5703 markets,
+  35573 listings, 90 delta frames / 3914 listing updates, 40 signed pongs.
+* Connection-count test ~20:27: one small category per socket, planned cohorts
+  3/6/10/15/20/30/46, opening at most once a second. Three stable at 18.90s,
+  fourth acked, fifth ws_connection_cap before ack. Stop at 21.41s. Own opens
+  in 15m: initially 0, finally 5, BELOW the client >15 threshold. Thus this
+  rejection was not simply our declared high-open-velocity flag. No HTTP 403.
+  No retries, subsequent status checks or lingering sockets.
+
+24-HOUR INVENTORY / SOCKET MATH (SNAPSHOT, NOT A PERMANENT REQUIREMENT)
+--------------------------------------------------------------------
+Read at 18:16 Sydney via three signed/ticketed metadata requests. Window:
+2026-11-08T07:16:18Z through 2026-11-09T07:16:18Z, pre-match only.
+  NBA: 7 games; 277 priced player-prop categories; 910 all-market categories.
+  NFL: 13 games; 1530 player-prop categories; 4230 all-market categories.
+  Total props: 1807 / 40 -> 46 sockets; at 32 each -> 57 sockets.
+  Every market: 5140 / 40 -> 129 sockets; at 32 each -> 161 sockets.
+NBA games had 18-44 priced prop categories; NFL games 113-130. This includes
+period/first/most/scorer and other display-only variants, not only mapped EV
+keys. Per-league union counts were NBA 44 prop / 140 total types, NFL 130 prop /
+342 total types; those UNION counts cannot replace per-game subscription counts.
+Counts change with the slate. Fixtures' betMarkets lists include possible
+unpriced types: the counter correctly fetched actual betCacheCategories per
+fixture instead of multiplying a global enum or possible-type list.
+
+COMMANDS / VALIDATION
+---------------------
+Run builds/tests from backend. Bundled Go is ../.tools/go/bin/go.exe (1.27.3).
+Use workspace GOCACHE=../.tools/gocache and GOPATH=../.tools/gopath; default
+sandbox/cache/socket restrictions caused earlier tool runs to stall/fail.
+Network-enabled tool approval was needed for local health and live requests.
+
+  go test ./internal/ptoauth ./cmd/pto-probe ./cmd/pto-stream ./cmd/pto-scope ./cmd/pto-count
+  go build -trimpath -o bin/pto-probe.exe ./cmd/pto-probe
+  go build -trimpath -o bin/pto-stream.exe ./cmd/pto-stream
+  go build -trimpath -o bin/pto-scope.exe ./cmd/pto-scope
+  go build -trimpath -o bin/pto-count.exe ./cmd/pto-count
+From repo root: node scripts/verify_picktheodds_wasm.cjs
+Tests passed repeatedly for the auth package and relevant standalone commands;
+the complete repository test suite was NOT run for this work.
+
+Obtain fresh tickets (same existing key/state/profile; new output prefix):
+  backend/bin/pto-probe.exe --credentials PRIVATE_DIR --profile-file PRIVATE_DIR/firefox-profile.json --output-prefix UNIQUE_PREFIX
+This writes UNIQUE_PREFIX-ssr.jwt and UNIQUE_PREFIX-client.jwt exclusively.
+
+Basic bounded stream:
+  backend/bin/pto-stream.exe --credentials PRIVATE_DIR --ticket-file FRESH_CLIENT.jwt --seconds 60
+Category ramp:
+  backend/bin/pto-stream.exe --credentials PRIVATE_DIR --ticket-file FRESH_CLIENT.jwt --ramp-plan PLAN.json
+  Plan has league, game_id, categories, stages, stage_seconds, send_interval_ms,
+  skip_status. New subs are paced; every snapshot must arrive before advancing.
+  Ticket expiry is checked LOCALLY against maximum duration BEFORE dialing.
+Shared-scope test:
+  backend/bin/pto-scope.exe --credentials PRIVATE_DIR --ticket-file FRESH_CLIENT.jwt --catalogue PLAN.json
+Connection-count test (already hit a cap; do not rerun automatically):
+  backend/bin/pto-scope.exe --credentials PRIVATE_DIR --ticket-file FRESH_CLIENT.jwt --catalogue LIGHTWEIGHT_PLAN.json --connections 46
+Inventory / schema (read-only, still requires fresh valid ticket):
+  backend/bin/pto-count.exe --credentials PRIVATE_DIR --ticket-file FRESH_CLIENT.jwt
+  backend/bin/pto-count.exe --credentials PRIVATE_DIR --ticket-file FRESH_CLIENT.jwt --schema
+
+EVIDENCE FILES (.tools, LOCAL/IGNORED; NO TOKENS IN RESULT SUMMARIES)
+-----------------------------------------------------------------
+  pto-bootstrap-result.json                 initial native issuance
+  pto-stream-result.json                    first native stream + EOF
+  pto-stream-result-heartbeat.json          early Request denied
+  pto-security-result.json                  HTTP 200 but soft block in data
+  pto-security-before-firefox.json          ticketless HTTP 403 (do NOT repeat)
+  pto-firefox-issuance-result.json           successful Firefox-profile issuance
+  pto-firefox-stream-result.json             successful 60s stream
+  pto-category-ramp-result.json              first 40/41 boundary run
+  pto-isolate-category-result.json           failing category works alone
+  pto-confirm-boundary-result.json           repeat without status
+  pto-shared-scope-result.json               115 across three simultaneous sockets
+  pto-inventory-result.json                  24h fixtures / actual category lists
+  pto-subscription-schema.json               actual raw subscription input schema
+  pto-connections-issuance-result.json        latest fresh ticket metadata
+  pto-46-connections-result.json             fifth socket ws_connection_cap
+Plans:
+  pto-category-ramp-plan.json                115 captured NBA types, staged ramp
+  pto-isolate-category-plan.json             one FIRST_TWO_POINTER category
+  pto-confirm-boundary-plan.json             32/40/41, no status
+  pto-46-connections-plan.json               46 small distinct categories
+Pointer *-run.json files contain credential paths only, not credential values.
+
+RUNNING COLLECTOR CONTEXT (LAST VERIFIED, RECHECK BEFORE TOUCHING)
+---------------------------------------------------------------
+An initial auth-CLI change was rebuilt/applied with a graceful managed stop /
+start around 16:16. Health/recording verified afterward: ready=true, commits
+advanced 349703 -> 349715 in five seconds, no recording error/queue. Subsequent
+PTO work stayed in standalone experiments; do not assume the running managed
+binary contains the latest probe code.
+Last observed launch settings:
+  bind: 127.0.0.1:4100
+  sports: nba,nfl
+  venues: pinnacle,polymarket_us,kalshi,polymarket,novig,sportsbet,tabtouch,unibet,fourcasters,fourcodds,bestbook
+  data: %USERPROFILE%\AppData\Local\Packages\OpenAI.Codex_2p2nqsd0c76g0\LocalCache\Local\bookviewer-go\recordings
+The default operations.py data path was WRONG for this running instance and
+reported Supervisor stopped. Always use the actual active data path/settings.
+Do not hard-kill the collector; drain recordings before replacing/restarting.
+
+WHAT REMAINS / SENSIBLE NEXT WORK
+--------------------------------
+1. Resolve scale: request a legitimate higher connection allowance / provider
+   bulk interface, or choose a materially smaller simultaneous market/window
+   scope. Do not silently drop markets or assume 46 connections are permitted.
+   32 topics/socket leaves headroom, but does not solve the device connection cap.
+2. Implement durable renewal before expiry, reconnect/backoff, epoch/version
+   resume, full/delta reconstruction, removals and freshness. These are not
+   production features merely because bounded probes passed.
+3. Normalize fixtures/teams/players/markets, source site IDs and American odds.
+   Preserve underlying bookmaker provenance and avoid double-counting sources
+   already streamed directly. Decide explicitly how PTO's screen quotes enter
+   fair pricing/display; no bettable/fair-source decision was implemented.
+4. Validate liquidity units and settlement semantics before treating mw/al as
+   executable dollar depth. Then integrate recording/tape and health reporting.
+5. Add/register a real Go feed only once the quota/coverage design is viable;
+   rebuild and gracefully restart the collector per AGENTS.md, preserving active
+   settings and verifying recording progress. No production change is pending
+   from this handoff request itself.
+6. Account/paid-market authentication and its potentially different quotas were
+   not tested. Every successful native experiment used no account Bearer token.
+
+REGIONAL BOOK IDENTITIES (2026-11-08)
+LADBROKES is now ladbrokesuk (Ladbrokes UK); POINTS_BET/POINTSBET is
+pointsbetca (PointsBet CA). Regional labels are the user-requested distinction;
+these screen quotes are not verified as AU prices. Both remain display/recording
+only, outside the Australian execution allowlist. The board uses the same brand
+icons with UK/CA badges at bottom right. The direct AU collectors retain
+ladbrokes and pointsbet, and TAB retains tab. Direct registration cannot suppress
+the separate overseas PTO identities. All AU execution prices must come from our
+direct collectors; PTO's existing Direct exclusion prevents replacement by its
+same-ID screen quotes.
+PointsBet AU now has a native Go collector (pointsbet.go), ported from the Python
+reference: competition listing, bounded/paced card rotation, native decimal odds,
+verified game/player mappings. Live NBA and NFL fetches passed. Unknown markets
+remain unaligned. Defaults include pointsbet alongside Ladbrokes and TAB.

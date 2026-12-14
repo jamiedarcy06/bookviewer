@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Bookviewer bet365 bridge",
+  "version": "0.1.0",
+  "description": "Reads bet365 tennis odds from your own browser session and forwards them to the local Bookviewer app. No spoofing: the page fetches the data as usual, this just relays the response.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "bet365-bridge@bookviewer",
+      "strict_min_version": "115.0"
+    }
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "*://www.bet365.com.au/*",
+    "http://127.0.0.1:4000/*"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  }
+}

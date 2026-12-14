@@ -1,0 +1,70 @@
+KALSHI TRADE-API — NOTES FOR THE NFL BOOKIE CLIENT
+============================================================
+Live probing of https://api.elections.kalshi.com/trade-api/v2 on 2026-07-26. See kalshi.txt
+for the general API shape (no auth needed for market-data reads, dollars-as-probability
+pricing) and kalshi_mlb.txt for the MLB path this mirrors -- this file only covers what's
+different for NFL.
+
+NFL is MONEYLINE-ONLY for this rollout. Only one NFL series has open events this far out
+ahead of the season; the spread/total series carry no open markets and their ladder wording
+is unverified, so nothing but the moneyline is wired up.
+
+1. SERIES
+---------
+  KXNFLGAME   "Professional Football Game" -- the per-game moneyline. SAME shape as the MLB
+              (KXMLBGAME) and tennis tour series: mutually_exclusive=True, exactly 2 binary
+              markets, one per team, each already yes-framed via yes_sub_title (full-ish team
+              name -- verified live: "Arizona"/"Carolina", "Cincinnati"/"Detroit",
+              "Pittsburgh"/"Green Bay"). Reuses _to_normalized + _build_line/_mid_odds
+              verbatim (only sport="nfl" differs). 33 open events on 2026-07-26.
+
+  KXNFLSPREAD / KXNFLTOTAL / KXNFLTEAMTOTAL -- NOT wired up. ZERO open markets when probed;
+              their ladder yes_sub_title wording has not been verified live (and the reused
+              MLB ladder regexes are baseball-worded "runs", not football "points"). There is
+              deliberately NO NFL_PROP_SERIES sibling list -- adding one would only 404 on
+              non-existent series or, worse, mis-parse an unverified football label. Any NFL
+              market other than KXNFLGAME therefore stays namespaced via kalshi_nfl_align_key
+              (props.py), which maps only KXNFLGAME -> match_winner and everything else to a
+              kalshi_only: key. Add the prop series here per-series only once each is confirmed
+              live against real football markets -- never guessed ahead of the sweep.
+
+Endpoints are identical to MLB: list
+  GET /events?series_ticker=KXNFLGAME&status=open&with_nested_markets=true  (paginate on
+      cursor -- reuse _fetch_series_events)
+  GET /events/{event_ticker}?with_nested_markets=true                       (detail)
+
+2. NO TIME IN THE TICKER (the one real divergence from MLB)
+-----------------------------------------------------------
+MLB tickers embed the game's scheduled local time, e.g. "KXMLBGAME-26JUL251310KCDET" (1310 =
+13:10), and Kalshi's own occurrence_datetime is wrong for MLB, so the MLB path recovers the
+start time from the ticker (_mlb_start_time_from_ticker).
+
+NFL tickers embed NO time -- only a date and the two team codes, e.g.
+"KXNFLGAME-26AUG06CARARI" (verified live across the whole 33-event slate). So the MLB
+ticker-time correction must NOT run for NFL. It doesn't: _to_normalized gates that correction
+on sport=="mlb", so calling _to_normalized(sport="nfl") skips it entirely and NFL uses
+occurrence_datetime directly (confirmed live: KXNFLGAME-26AUG06CARARI -> 2026-08-07 03:00Z).
+No NFL-specific ticker parsing runs. If Kalshi's occurrence_datetime later proves wrong for
+NFL the way it was for MLB, that's a separate correction to add then -- not assumed now.
+
+3. PRICING / EXECUTABLE PRICE
+-----------------------------
+Unchanged from MLB/tennis. Each side's own binary market carries a real yes_bid/yes_ask; the
+headline odds are the bid/ask midpoint (non-tradeable) and the executable back price is
+1/ask, both produced by the shared _price_and_display / _mid_odds. Verified live: e.g.
+Arizona 2.105 (exec 2.083) vs Carolina 1.980. Thin books can leave a side's odds None -- same
+tolerance as MLB (that game/side simply drops out).
+
+4. CLIENT METHODS
+-----------------
+  fetch_nfl_events        mirror of fetch_mlb_events (series KXNFLGAME, sport="nfl")
+  fetch_nfl_match_props   moneyline-only: fetch the KXNFLGAME event, build the one
+                          match_winner category (no prop-series loop -> no 404s)
+  fetch_nfl_board /       bulk twins: one paged listing of KXNFLGAME serves both the overview
+  fetch_nfl_all_props     and every game's (moneyline-only) props in a single download
+  _nfl_categories_for     the single-category (match_winner) builder, mirroring
+                          _mlb_categories_for's moneyline block
+
+match_url: _SERIES_SLUG gains "KXNFLGAME": "professional-football-game" (slug UNVERIFIED
+against a live page, added by analogy with the MLB slug; if it 404s, drop it and match_url
+returns None rather than a wrong link).

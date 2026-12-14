@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- Racing History</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <h1>Bookviewer &mdash; Racing History</h1>
+    <nav class="sport-nav">
+      <a href="{{ url_for('racing_overview') }}">Racing</a>
+      <a href="{{ url_for('racing_history') }}" class="active">History</a>
+      <a href="{{ url_for('racing_close_lag') }}" title="How long each book keeps taking bets after the off">Close lag</a>
+      <a href="{{ url_for('racing_arb_durations') }}" title="How long arbs stay open">Arb durations</a>
+    </nav>
+    <nav class="sport-nav">
+      <a href="{{ url_for('analytics') }}" title="Every request the server makes, live">Requests</a>
+      <a href="{{ url_for('bet_logs') }}" title="Deposits, withdrawals and bets placed">Logs</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="history-filters">
+      <input type="search" id="filter" placeholder="filter track&hellip;" autocomplete="off">
+      <label><input type="checkbox" id="arbs-only"> Only races with an arb</label>
+      <label><input type="checkbox" id="code-T" checked> T</label>
+      <label><input type="checkbox" id="code-H" checked> H</label>
+      <label><input type="checkbox" id="code-G" checked> G</label>
+    </span>
+    <span class="racing-note">{{ ('Last %d days' % days) if days else 'Kept forever' }} &middot; survives restarts</span>
+  </header>
+
+  <div class="table-wrap">
+    <table id="grid">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Race</th>
+          <th>Country</th>
+          <th>Jump (Sydney)</th>
+          <th class="center">Books</th>
+          <th>Result</th>
+          <th class="center" title="Best closing fixed win price for the winner at any book">Winner fixed</th>
+          <th class="center" title="The winner's closing tote win estimate (before the jump)">Winner tote (closing)</th>
+          <th class="center" title="What the winner's tote actually paid -- TAB's declared win dividend (one national pool, so every Australian tote settles on it)">Winner tote paid</th>
+          <th class="center" title="The winner's Betfair Starting Price (blank until Betfair settles the race, a few minutes after the off)">Winner BSP</th>
+          <th class="center">Arbs seen</th>
+          <th>Best arb</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td class="empty" colspan="12">Loading&hellip;</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="statusbar"></div>
+
+  <script src="{{ url_for('static', filename='racing_history.js') }}"></script>
+</body>
+</html>

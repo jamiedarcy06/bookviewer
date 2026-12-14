@@ -1,0 +1,44 @@
+PlayUp — AFL (Australian Rules)
+Verified live 2026-07-24 (Melbourne Demons v Geelong Cats, 8 fixtures). Rich (~19 groups).
+
+wg-api.nextbet.com.au JSON:API (see docs/playup.txt). Board via _fetch_events (sport-generic,
+participants positional); props via _fetch_footy_match_props (group walk). Per-match tier.
+Rate-limits HARD (shared _Pacer).
+
+IDs:
+  sport id 5 "Australian Rules", competition "AFL" id 136 (exclude AFL Futures/Brownlow/AFLW)
+  Head To Head type.id 447   (2-way, no Draw -> match_winner; VERIFIED)
+
+CRITICAL — align by market NAME, not type.id: PlayUp assigns a DIFFERENT type.id to every
+ladder rung, so playup_afl_align_key keys off the (stable, descriptive) market name. No
+collision with the tennis/MLB numeric maps since a separate function is used.
+
+Market name -> align_key  [playup_afl_align_key]:
+  Head To Head                                 -> match_winner
+  Match Line / Alternate Line                  -> afl_line
+  Total Points Over/Under / Alternate ...       -> afl_total_points
+  To Have N+ Disposals                         -> afl_player_disposals  (bare players, thr in name)
+  Player kicks/Marks/Tackles {Player}          -> afl_player_{stat}     (thr in SELECTION "{P} N+ Kicks")
+  Player handballs {Player}                     -> afl_player_handballs
+  To Score N+ Goals / Any Time Goal Scorer      -> afl_player_goals      (thr in name; Anytime=1)
+  To Have N+ AFL Fantasy Points                 -> afl_player_fantasy
+  Most Disposals / First Goal Scorer / margins / 3-way halves / team+total-goals -> playup_only:...
+
+Shapes (_footy_market_lines):
+  Line: bare team selections, each carries its OWN signed `line` string field ("1.5"/"-1.5")
+        -> "Melbourne Demons +1.5" / "Geelong Cats -1.5".  (no home/away resolution needed)
+  Total O/U: bare Over/Under, market `line` rebuilt via _selection_label.
+  win-only player: threshold from NAME (bare-player sels) OR from SELECTION (playup_footy_
+        selection_split) -> split per player. Pick-the-player exotics guarded by requiring
+        "Player " prefix or a name threshold. No Clearances offered on PlayUp AFL.
+
+DISPLAY-ONLY ALIGNMENTS (aligned, not arbed): "First Goal Scorer"->afl_first_goal,
+"Last Goalscorer"->afl_last_goal (bare players). "First Goalscorer Insurance",
+"First, Second or Third Goalscorer", "Second Goal Scorer", "Second Half - First
+Goal Scorer" and PlayUp's margin markets (12pt bands / 40+ / 25+ / half-scoped)
+stay playup_only -- no other book shares those exact partitions.
+
+NOT ALIGNED (2nd pass, deliberate): PlayUp's "Total Goals Over/Under" selections are
+named "Total Goals Over"/"Total Goals Under" with no bare Over/Under and no market
+line the shared total builder can read -- routing it produced a lineless,
+non-clustering total, so it's left namespaced rather than shipped malformed.

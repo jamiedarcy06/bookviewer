@@ -1,0 +1,184 @@
+PICKLEBET (Skrilla) — NOTES FOR THE HORSE-RACING BOOKIE CLIENT
+===============================================================
+Live probing of the Skrilla Firestore backend on 2026-07-26 (evening AU
+vantage). See picklebet.txt for the sports (bettingEvents) Firestore paths.
+This file is the source-of-truth record for PicklebetClient.fetch_racing_board /
+_build_race_event -- every field below was read off a real 200 response, not
+guessed. The repo's HAR is a sports-only session with no racing traffic, so the
+collection was discovered live (see section 1).
+
+This is an UNOFFICIAL, traffic-derived reference; shapes may change.
+
+
+1. FINDING THE ENDPOINT
+------------------------
+Racing is NOT in the `bettingEvents` collection the sports paths query
+(a runQuery on bettingEvents for sport=="HORSE_RACING"/"RACING"/... returns 0).
+It lives in a PARALLEL Firestore collection, `racingEvents`, in the SAME public
+read-only database (project skrilla-c517f, database skrilla-sydney) with NO key/
+cookie/auth -- so this reuses the exact Firestore REST machinery the tennis
+client already uses (runQuery + document GETs, _fields / _firestore_value).
+
+The collection + subcollections were recovered from picklebet.com's racing JS
+bundle, which references `/racingEvents`, `/racingEvents/{id}/competitors`, and
+markets with `outcomes` keyed by `attributes.runnerNumber` -- and the sport set
+`["HORSE_RACING","HARNESS_RACING","GREYHOUNDS"]`.
+
+  runQuery on `racingEvents`  -- every open AU thoroughbred race in ONE request,
+      filtered sport==HORSE_RACING AND status==OPEN AND venueCountry==AU (three
+      equality filters served by Firestore's zigzag merge over the default
+      single-field indexes -- no composite index, same trick tennis uses).
+  GET racingEvents/{id}/competitors  -- the field (one doc per runner).
+  GET racingEvents/{id}/markets      -- the priced markets (win/place/exotics).
+
+Note: `racingEvents/{id}:listCollectionIds` is 403 (PERMISSION_DENIED), but the
+`competitors` and `markets` subcollections GET fine by their known names.
+
+
+2. EVENT DOC (racingEvents/{id})  ->  the race header
+------------------------------------------------------
+Fields the client reads (unwrapped by _fields):
+
+    { "sport": "HORSE_RACING",                    # thoroughbred filter
+      "status": "OPEN",                           # "OPEN" bettable, "FINAL" resulted
+      "venue": "Ballarat ",                       # track name (note trailing space) -> venue
+      "venueState": "VIC",
+      "venueCountry": "AU",                        # AU filter -> RaceEvent.country
+      "number": "3",                               # race number (STRING) -> race_number
+      "meetingId": "5c98...", "meetingDate": "2026-07-27",
+      "scheduledStartTimeTs": "2026-07-27T03:00:00Z",   # UTC -> start_time (primary)
+      "scheduledStartTime": "2026-07-27T03:00Z",        # minute-precision fallback
+      "name": "AAC Temp Fencing Maiden Plate",
+      "distance": "1500m", "surface": "All Weather", ... }
+
+  The doc id (name's last segment) is the event id used to fetch the
+  subcollections and as RaceEvent.event_id.
+
+
+3. COMPETITORS SUBCOLLECTION  ->  the field
+--------------------------------------------
+    GET racingEvents/{id}/competitors?pageSize=300
+
+One doc per runner:
+
+    { "number": 13,                     # SADDLECLOTH number (INT) -> RaceRunner.number
+      "name": "Corretto",               # horse name              -> RaceRunner.name
+      "scratched": false,               # scratched flag          -> RaceRunner.scratched
+      "startingPosition": "3",          # barrier draw (STRING)   -> RaceRunner.barrier
+      "jockey": "...", "trainer": "...", "weight": "57kg", "age": "2", ... }
+
+  The competitors list is the AUTHORITY for which runners exist (number/name/
+  scratched/barrier); prices attach to it by number (section 4). A doc without a
+  `number` is dropped (no usable cross-book key -- never invented).
+
+  (Observed: Picklebet's startingPosition and TabTouch's Barrier for the same
+  horse can differ by 1 on some cards. Barrier is display-only in this app --
+  never a match/identity key (models.py) -- and the SADDLECLOTH numbers, which
+  ARE the key, agree exactly across the two books, so this is immaterial.)
+
+
+4. MARKETS SUBCOLLECTION  ->  FIXED win/place odds
+---------------------------------------------------
+    GET racingEvents/{id}/markets?pageSize=300
+
+Each race ships several markets by `marketType`:
+
+    RACING_WINNER      -- FIXED win, REAL decimal odds.            USED
+    RACING_PLACE       -- FIXED place, REAL decimal odds.          USED
+    RACING_WINNER_SP   -- Starting Price: every outcome odds==1 placeholder.  IGNORED
+    RACING_PLACE_SP    -- Starting Price place, same flat 1.       IGNORED
+    RACING_TOP_2/3/4_SP, FIRST_4, QUINELLA, EXACTA, TRIFECTA -- exotics. IGNORED
+
+  *** THE KEY TRAP ***: the win market ships TWICE. "RACING_WINNER" is the FIXED
+  market with real decimal prices; "RACING_WINNER_SP" is the tote/Starting-Price
+  copy whose every outcome carries a flat odds==1 (no price until the race is
+  run). Reading SP as a price would fabricate a dutch on unpriceable legs, so
+  ONLY the fixed RACING_WINNER / RACING_PLACE markets are read. The client also
+  requires "SingleOutcome" in the market's allowedSelectionTypes (the fixed
+  markets are ['SingleOutcome','SameEventMulti']) so an SGM-only leg is never
+  mistaken for a backable price.
+
+  A fixed market's `outcomes` is a map of outcome-id -> outcome:
+
+    { "name": "7. Ohrid Incisi (7)",
+      "odds": 5.75,                       # FIXED decimal (already decimal, no conv)
+      "active": true,
+      "competitorId": "6206b0e6-...",
+      "attributes": { "runnerNumber": 7, "startingPosition": 7 },   # -> join key
+      "type": "RUNNER_WIN",               # RACING_PLACE outcomes are "RUNNER_TOP_3"
+      "openingOdds": 5.5, "recentOdds": [5.5, 5.75] }
+
+  win/place attach to the field by attributes.runnerNumber == competitor.number
+  (verified: the two number sets match exactly). The price is read via the
+  client's _outcome_price (active AND odds a positive number), so a suspended/
+  inactive outcome yields None.
+
+    RaceRunner.win_odds   = RACING_WINNER outcome.odds  by runnerNumber (else None)
+    RaceRunner.place_odds = RACING_PLACE  outcome.odds  by runnerNumber (else None)
+
+
+5. FIXED-ODDS TIMING (why a far-out race shows win_odds None)
+--------------------------------------------------------------
+The FIXED markets (RACING_WINNER/RACING_PLACE) open as a race NEARS its jump;
+well before that, a race is OPEN with only the SP markets. Live-verified: the
+soonest international races (jumping within ~1h) all carried RACING_WINNER with
+real decimals, while AU races 12+ hours out (AU night) had only SP markets. So a
+far-out AU race legitimately returns runners with win_odds None (no fixed price
+from this book yet -- correct, not a parse failure), firming up as it approaches
+-- the same tote/fixed timing every AU racing book has. The dutch only fires on
+a fully-priced field (racing.py), so an unpriced far race simply doesn't arb.
+
+
+6. SWEEP BOUNDING (shared with tab.py / sportsbet.py)
+------------------------------------------------------
+One runQuery returns every open AU thoroughbred race (today + tomorrow are both
+already in the collection, so no per-date loop is needed); the client filters to
+the soonest RACING_MAX_RACES within RACING_BOARD_HORIZON, then spends two
+subcollection calls (competitors + markets) per surviving race. A race whose
+detail fetch fails is skipped, never aborting the sweep.
+
+
+7. LIVE VERIFICATION (2026-07-26 evening AU)
+---------------------------------------------
+fetch_racing_board() returned 18 AU thoroughbred races with full fields
+(saddlecloth number, name, scratched, barrier) -- e.g. Ballarat R2 correctly
+flagged runner #1 "Begonia" scratched=True. win_odds were None on all (AU night:
+every race was 11+ h out, so only SP markets were open -- see section 5).
+
+The FIXED-odds mapping (section 4) was verified against currently-priced races
+via _build_race_event, which produced real decimal win/place odds and left
+scratched runners unpriced:
+
+    'Greyville' (ZA) R5  in 12min  17 runners, 14 fixed-priced
+       #1  Tudor Rose        win=13    place=3.25  scratched=False barrier=1
+       #4  Secretary Bird    win=6.5   place=1.95  scratched=False barrier=4
+    'Mont-De-Marsan' (FR) R3  in 22min  16 runners, 15 fixed-priced
+       #1  Human Evolution   win=None  place=None  scratched=True  barrier=16
+       #3  Magellan          win=3.75  place=1.3   scratched=False barrier=13
+
+(fetch_racing_board itself stays AU-only; these overseas races were used solely
+to exercise the fixed-odds parser while AU fixed markets were closed at AU
+night.)
+
+EXTRAS -- TOTE / TOP-N (RaceRunner.extras, display-only; verified live 2026-10-15)
+------------------------------------------------------------------------------
+TOP-N: markets marketType RACING_TOP_2 / RACING_TOP_3 / RACING_TOP_4 (real
+  decimal prices, allowedSelectionTypes includes "SingleOutcome") -> top2/3/4,
+  top_n_product = "Fixed". Their _SP twins are flat-1 placeholders, ignored.
+  QUINELLA/EXACTA/TRIFECTA/FIRST_4 markets carry odds 1 placeholders (tote
+  products, no approximates) -- not read. No tote win/place.
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  markets subcollection -> the RACING_WINNER market's status, every poll:
+  ACTIVE while taking bets; anything else reads closed. The racingEvents query
+  only lists status==OPEN races, so a race whose own status flips first simply
+  drops off (its last open poll is what history keeps).
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://picklebet.com/en-au/racing/betting/race/{meetingId}/{raceId}/win-place/ -- meetingId from
+  the race doc; the tab must be named (anything else, even /win/, redirects to Top 4).
+  Built at fetch time into RaceEvent.page_url.
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

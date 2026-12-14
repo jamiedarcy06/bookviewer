@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- +EV</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .ev-pos { color: #1a7f37; font-weight: 600; }
+    .ev-big { background: #dafbe1; }
+    .muted { color: #888; }
+    .src { font-size: 0.85em; color: #555; }
+    .others { font-size: 0.85em; color: #666; }
+    #ev-status .bad { color: #c00; font-weight: 600; }
+    #ev-status .ok { color: #1a7f37; }
+    #ev-status .idle { color: #999; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <h1>Bookviewer &mdash; +EV</h1>
+    <nav class="sport-nav">
+      <a href="{{ url_for('ev_board') }}" class="active">+EV</a>
+      <a href="{{ url_for('ev_history_page') }}">History</a>
+      <a href="{{ url_for('ev_archive_page') }}">Archive</a>
+      {% for s in ev_sports %}
+        <a href="{{ url_for('overview', sport=s) }}">{{ s|upper }}</a>
+      {% endfor %}
+    </nav>
+    <nav class="sport-nav">
+      {% for s in sports if s not in ev_sports %}
+        <a href="{{ url_for('overview', sport=s) }}">{{ s|upper if s in ('mlb', 'afl', 'nrl') else s|capitalize }}</a>
+      {% endfor %}
+      <a href="{{ url_for('racing_overview') }}">Racing</a>
+    </nav>
+    <div class="spacer"></div>
+    {% for s in ev_sports %}
+      <label><input type="checkbox" class="ev-sport" value="{{ s }}" checked> {{ s|upper }}</label>
+    {% endfor %}
+    <label title="Only show prices at least this far above fair (after Polymarket fee / Betfair commission)">
+      Min EV <input type="number" id="min-ev" value="1" step="0.25" style="width:4em">%
+    </label>
+    <label title="Only events starting within this many hours (blank = any). Saved.">
+      Starts &le; <input type="number" class="ev-setting" data-key="max_hours" min="0" step="1" placeholder="any" style="width:4em">h
+    </label>
+    <label title="Only prices at or below these decimal odds (blank = any). Saved.">
+      Odds &le; <input type="number" class="ev-setting" data-key="max_odds" min="1" step="0.1" placeholder="any" style="width:4em">
+    </label>
+    <label title="Fair hold cutoff: a fair source whose spread (exchange / 4codds) or margin (Pinnacle) is above this many cents is left out of the fair. Blank = default 10c. Saved; also applies to EV history and match sheets.">
+      Fair hold &le; <input type="number" class="ev-setting" data-key="fair_max_spread_c" min="0.5" step="0.5" placeholder="10" style="width:4em">c
+    </label>
+  </header>
+
+  <div class="table-wrap">
+    <table id="grid">
+      <thead>
+        <tr>
+          <th class="center">EV</th>
+          <th>Sport</th>
+          <th>Match</th>
+          <th>Starts (Sydney)</th>
+          <th>Market</th>
+          <th>Bet</th>
+          <th>Book</th>
+          <th class="center">Price</th>
+          <th class="center">Fair</th>
+          <th>Fair from</th>
+          <th>Other books</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td class="empty" colspan="11">Starting&hellip; (books take ~15-30s to fill on a cold start)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="ev-status">Starting&hellip;</div>
+  <script src="{{ url_for('static', filename='ev_detail.js') }}"></script>
+  <script src="{{ url_for('static', filename='ev.js') }}"></script>
+</body>
+</html>

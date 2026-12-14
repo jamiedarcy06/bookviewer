@@ -1,0 +1,26 @@
+Betfair Exchange — NRL (Rugby League)
+Verified live 2026-07-24 (Newcastle Knights v Sydney Roosters + others).
+
+Same code path as AFL/MLB (betfair_nrl_align_key, sport="nrl").
+
+IDs / filter:
+  eventTypeId = "1477"  (listEventTypes name "Rugby League")
+  competition.name == "NRL"
+  CRITICAL — exclude siblings "Super League" and "NRLW". Super League's MATCH_ODDS is
+  3-WAY (has a "Draw" runner); filtering to comp "NRL" keeps match_winner 2-way, and
+  _to_normalized's len(runners)!=2 guard is a second backstop.
+
+Moneyline: MATCH_ODDS ("Head To Head") = 2 runners, no Draw -> match_winner. VERIFIED 2-way.
+
+Market (marketType, marketName) -> align_key  [betfair_nrl_align_key]:
+  MATCH_ODDS "Head To Head"        -> match_winner
+  HANDICAP "Handicap"              -> nrl_line  (alt ladder)
+  COMBINED_TOTAL "Total Points"    -> nrl_total_points (alt ladder)
+  TO_SCORE "To Score A Try"        -> nrl_player_tries  (anytime tryscorer; many players in one
+                                       win-only market -> split per player, threshold 1)
+  SPECIAL "Regular Time Match Odds" (3-way, has Draw) -> betfair_only:nrl:...  (MUST stay namespaced)
+  Winning Margin / Tri Bet / Half Time-Full Time / First Try Scorer -> betfair_only:nrl:...
+
+No team-totals, half-totals, total-tries or player points/tackles/run-metres markets live —
+those NRL keys stay defined-but-unused on Betfair. Arbable set: match_winner, nrl_line,
+nrl_total_points, nrl_player_tries.

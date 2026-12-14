@@ -1,0 +1,202 @@
+TABTOUCH (WA TAB) — NOTES FOR THE HORSE-RACING BOOKIE CLIENT
+=============================================================
+Live probing of www.tabtouch.mobi on 2026-07-26 (evening AU vantage). See
+tabtouch.txt for the SPORTS (Kambi) API. Racing is a WHOLLY SEPARATE stack and
+this file is the source-of-truth record for TabtouchClient.fetch_racing_board /
+_to_race_event -- every field below was read off a real 200 response, not
+guessed. The repo's HAR is a sports-only session and carries NO racing traffic,
+so the endpoints were discovered live (see section 1).
+
+This is an UNOFFICIAL, traffic-derived reference; shapes may change.
+
+
+1. FINDING THE ENDPOINT
+------------------------
+TabTouch is the WA TAB -- a racing-first tote/fixed-odds book -- but its odds
+API is NOT the Kambi "offering" host the sports paths use. Racing runs on the
+tabtouch.mobi site's OWN ASP.NET Web API (same-origin /api/..., a "No HTTP
+resource was found" 404 body gives the framework away). The racing routes were
+recovered from the site's JS bundle (main_*.bundle.js), which builds them as:
+
+    `/api/meetings?date=${date}`
+    `/api/races?date=${t}&meetingId=${id}`
+    `/api/meetings/${id}/${date}/race/${n}`          (also `.../race/${n}?includeSrm`)
+    `/api/fobracing/GetRaceEvents/${product}/${code}/${date}`   (fixed-odds, unused)
+    `/api/fobracing/eventDetails/${product}/${code}/${n}`       (fixed-odds, unused)
+
+The client uses the three /api/meetings + /api/races routes -- they carry the
+FIXED win/place dividends inline (section 3), so the separate /api/fobracing/*
+family wasn't needed.
+
+Headers/auth: none. A plain requests.Session with the client's existing
+tabtouch.mobi HEADERS (Accept/Origin/Referer) gets a normal 200 -- verified the
+same call also 200s with NO headers at all. The Kambi PARAMS
+(lang/market/client_id/channel_id) are NOT sent on racing calls (they're for the
+ap.offering-api host); the client passes an empty param dict (_RACING_PARAMS).
+
+
+2. MEETINGS INDEX  ->  the day's meetings, NO per-race times or odds
+--------------------------------------------------------------------
+    GET /api/meetings?date={YYYY-MM-DD}
+
+The date is required (query param). Response is keyed by that date string:
+
+    { "2026-07-26": {
+        "dates": { "Races":[...], "Trots":[...], "Dogs":[...] },   # schedule, unused
+        "meetings": {
+          "SR": {                              # keyed by meeting id
+            "id": "SR",
+            "name": "ALBURY",                  # venue/meeting name -> RaceEvent.venue
+            "code": "Races",                   # "Races"|"Trots"|"Dogs"
+            "isoCountryCode": "AU",            # jurisdiction -> AU filter
+            "geoLocationCode": "NSW",          # state -> RaceEvent.country
+            "status": "Open",                  # "Open"|"Finished"|...
+            "nextRaceNumber": 1,               # null once the card is done
+            "nextRaceAst": "2026-07-27T00:00:00+08:00",
+            "fixed": {...},                    # non-null when fixed odds offered
+            "date": "2026-07-27T00:00:00"
+          }, ... } } }
+
+  meeting.code split (clean and explicit -- no inference needed):
+    "Races" -> THOROUGHBRED (galloping).  KEPT.
+    "Trots" -> harness.                   EXCLUDED.
+    "Dogs"  -> greyhound.                 EXCLUDED.
+  meeting.isoCountryCode: the client keeps only "AU" (the domestic card the
+  other AU books also price). geoLocationCode is the AU state (NSW/VIC/...).
+
+  This index carries NO per-race start times and NO odds. To skip pointless
+  work the client fetches the per-meeting race list (section 3) only for AU
+  "Races" meetings that still have an upcoming race -- status != "Finished" and
+  nextRaceNumber != null (a finished card has nextRaceNumber null).
+
+
+3. RACE LIST (per meeting)  ->  race times + fixed-odds flags, still NO odds
+----------------------------------------------------------------------------
+    GET /api/races?date={YYYY-MM-DD}&meetingId={id}
+
+    { "meetingId": "SR", "meetingCode": "Races", "courseName": "ALBURY",
+      "races": [
+        { "raceNumber": 1,
+          "advertisedStartTime": "2026-07-27T10:40:00+08:00",   # WA offset; -> UTC
+          "raceName": "...", "distance": 2000,
+          "isFixedOddsRace": true,
+          "isFixedOddsRaceClosed": false,
+          "isFixedOddsRaceResulted": false,
+          "isFixedOddsRaceSuspended": false,
+          "raceKey": "2257365", "raceStatus": "Open" }, ... ] }
+
+  The client keeps a race only if isFixedOddsRace is true and it is neither
+  Resulted nor Closed, then filters by the shared horizon (advertisedStartTime,
+  parsed with its +08:00 offset and normalised to UTC).
+
+
+4. RACE DETAIL  ->  the field + FIXED win/place dividends
+----------------------------------------------------------
+    GET /api/meetings/{id}/{YYYY-MM-DD}/race/{raceNumber}
+
+    { "RaceStarters": [                       # one element for the win/place race
+        { "RaceKey": {
+            "RaceNumber": 1,
+            "StartTime": "2026-07-27T02:40:00+00:00",   # ALREADY UTC -> start_time
+            "Name": "...", "Distance": "2000m" },
+          "Starters": [ {
+            "Number": 1,                       # SADDLECLOTH number -> RaceRunner.number
+            "Name": "LORD CHAPEL",             # horse name        -> RaceRunner.name
+            "Barrier": 5,                      # barrier draw       -> RaceRunner.barrier
+            "IsScratched": false,              # tote-level scratched
+            "HasFixedOdds": true,
+            "FixedOddsInfo": {                 # the FIXED-odds view (== FixedOddsStarterInfo)
+              "IsScratched": false,
+              "IsSuspended": false,
+              "HasWinDividend": true,
+              "HasPlaceDividend": true,
+              "DisplayWinDividend": "91.00",   # FIXED win, ALREADY DECIMAL
+              "DisplayPlaceDividend": "7.00",  # FIXED place, ALREADY DECIMAL
+              "FixedFlucs": {...} },
+            "DisplayWinDividend": "0.00",      # top-level = TOTE dividend, IGNORED
+            "JockeyWeight": "59kg", "TrainerName": "...", ... }, ... ] } ] }
+
+
+5. ODDS MAPPING (no conversion needed)
+---------------------------------------
+  RaceRunner.number     = Starter.Number             (saddlecloth; drop if absent)
+  RaceRunner.name       = Starter.Name
+  RaceRunner.barrier    = Starter.Barrier
+  RaceRunner.win_odds   = FixedOddsInfo.DisplayWinDividend   (float; None unless
+                          HasWinDividend and the value parses to > 1.0)
+  RaceRunner.place_odds = FixedOddsInfo.DisplayPlaceDividend (same rule)
+  RaceRunner.scratched  = Starter.IsScratched OR FixedOddsInfo.IsScratched
+
+  DisplayWin/PlaceDividend are FIXED-odds decimal strings ("91.00", "7.00"), so
+  NO odds-format conversion is done. The "-" placeholder (and any value <= 1.0)
+  means no price -> None. The top-level (non-FixedOddsInfo) DisplayWinDividend is
+  the TOTE dividend and is deliberately ignored -- fixed odds only.
+
+  RaceEvent.start_time  = RaceKey.StartTime (already UTC)
+  RaceEvent.race_number = RaceKey.RaceNumber
+  RaceEvent.venue       = meeting.name        (from the index)
+  RaceEvent.country     = meeting.geoLocationCode (AU state)
+  RaceEvent.event_id    = "{meetingId}-{raceNumber}-{startDateUTC}"
+
+
+6. SCRATCHINGS
+---------------
+FixedOddsInfo.IsScratched is the fixed-odds scratched flag (ScratchedTime set,
+HasWinDividend false, DisplayWinDividend "-"). Live-verified 2026-07-26: a
+runner (8 MANZOBEEL (NZ)) was scratched from FIXED odds
+(FixedOddsInfo.IsScratched true) while its tote-level IsScratched was still
+false -- so the client ORs the two flags rather than trusting the tote-level one
+alone. A scratched runner carries win/place None and is excluded from the dutch
+by racing.py.
+
+
+7. SWEEP BOUNDING (shared with tab.py / sportsbet.py)
+------------------------------------------------------
+Each race costs its own detail call, so fetch_racing_board bounds the sweep to
+the soonest RACING_MAX_RACES races within RACING_BOARD_HORIZON across today AND
+tomorrow (board_dates), skipping any failed meeting/race rather than aborting
+the sweep. One meetings-index call per date, one race-list call per upcoming AU
+thoroughbred meeting, then one detail call per surviving race.
+
+
+8. LIVE VERIFICATION (2026-07-26 evening AU)
+---------------------------------------------
+fetch_racing_board() returned 2 AU thoroughbred races (the AU-night window --
+today's card had finished, only tomorrow's earliest races fell within the 18h
+horizon), both with real FIXED win/place odds:
+
+    tabtouch 'BALLARAT' R1  country=VIC  2026-07-27T02:00:00+00:00  14 runners
+       #1  DEPUTY JOHN STONE   win=23.0  place=4.5   scratched=False barrier=6
+       #2  PULL MY FINGER      win=2.75  place=1.26  scratched=False barrier=9
+       #3  STRUM               win=23.0  place=4.4   scratched=False barrier=7
+    tabtouch 'ALBURY' R1     country=NSW  2026-07-27T02:40:00+00:00   9 runners
+       #1  LORD CHAPEL         win=91.0  place=7.0   scratched=False barrier=5
+       #2  PROPHET'S PROMISE   win=2.9   place=1.2   scratched=False barrier=9
+       #3  SPIETATA (NZ)       win=3.2   place=1.22  scratched=False barrier=2
+
+(These two races cross-match Picklebet's Ballarat R1 / Albury R1 by
+venue+race_number+start_time with identical saddlecloth fields -- the intended
+cross-bookie dutch setup.)
+
+EXTRAS -- TOTE / TOP-N (RaceRunner.extras, display-only; verified live 2026-10-15)
+------------------------------------------------------------------------------
+TOTE: the TOP-LEVEL Starter.DisplayWinDividend / DisplayPlaceDividend
+  (strings, "8.40") are TabTouch's own tote approximate -> tote_win /
+  tote_place (only while IsToteEnabled and not IsScratched). Close to TAB's
+  pool but not identical (TabTouch's own deductions). The FixedOddsInfo copies
+  remain the fixed win/place. tote_product = "TabTouch tote". No Top-N.
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  races list isFixedOddsRaceClosed / isFixedOddsRaceSuspended /
+  isFixedOddsRaceResulted, and the detail's
+  MeetingInformation.SelectedRace.FixedOddsInfo IsClosed / IsSuspended /
+  IsResulted (+ RaceStatus "Open"). Open unless one of the flags is set. A
+  closed-not-resulted race is kept from its last open detail, marked closed.
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.tabtouch.mobi/tote/meetings/{meetingCode, lowercase}/{n}?date={date} -- from the
+  event id "{meetingCode}-{n}-{date}".
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

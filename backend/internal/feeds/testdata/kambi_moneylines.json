@@ -1,0 +1,1402 @@
+[
+  {
+    "sport": "nba",
+    "event": {
+      "id": 1028754119,
+      "homeName": "Chicago Bulls",
+      "awayName": "Philadelphia 76ers",
+      "start": "2026-11-08T20:30:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2714408570,
+        "criterion": {
+          "id": 1001159732,
+          "label": "Head To Head - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028754119,
+        "outcomes": [
+          {
+            "id": 4408147977,
+            "label": "Chicago Bulls",
+            "englishLabel": "Chicago Bulls",
+            "odds": 3900,
+            "participant": "Chicago Bulls",
+            "type": "OT_ONE",
+            "betOfferId": 2714408570,
+            "changedDate": "2026-11-08T07:58:20Z",
+            "participantId": 1000000215,
+            "oddsFractional": "29/10",
+            "oddsAmerican": "290",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4408147978,
+            "label": "Philadelphia 76ers",
+            "englishLabel": "Philadelphia 76ers",
+            "odds": 1250,
+            "participant": "Philadelphia 76ers",
+            "type": "OT_TWO",
+            "betOfferId": 2714408570,
+            "changedDate": "2026-11-08T07:58:20Z",
+            "participantId": 1000058061,
+            "oddsFractional": "1/4",
+            "oddsAmerican": "-400",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "OFFERED_LIVE",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nba",
+    "event": {
+      "id": 1028754130,
+      "homeName": "Detroit Pistons",
+      "awayName": "Los Angeles Lakers",
+      "start": "2026-11-08T23:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2714411568,
+        "criterion": {
+          "id": 1001159732,
+          "label": "Head To Head - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028754130,
+        "outcomes": [
+          {
+            "id": 4408182855,
+            "label": "Detroit Pistons",
+            "englishLabel": "Detroit Pistons",
+            "odds": 1550,
+            "participant": "Detroit Pistons",
+            "type": "OT_ONE",
+            "betOfferId": 2714411568,
+            "changedDate": "2026-11-08T11:03:25Z",
+            "participantId": 1000000217,
+            "oddsFractional": "11/20",
+            "oddsAmerican": "-182",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4408182856,
+            "label": "Los Angeles Lakers",
+            "englishLabel": "Los Angeles Lakers",
+            "odds": 2450,
+            "participant": "Los Angeles Lakers",
+            "type": "OT_TWO",
+            "betOfferId": 2714411568,
+            "changedDate": "2026-11-08T11:03:25Z",
+            "participantId": 1000000226,
+            "oddsFractional": "29/20",
+            "oddsAmerican": "145",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "OFFERED_LIVE",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nba",
+    "event": {
+      "id": 1028754127,
+      "homeName": "Minnesota Timberwolves",
+      "awayName": "Utah Jazz",
+      "start": "2026-11-09T00:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2714442818,
+        "criterion": {
+          "id": 1001159732,
+          "label": "Head To Head - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028754127,
+        "outcomes": [
+          {
+            "id": 4408166347,
+            "label": "Minnesota Timberwolves",
+            "englishLabel": "Minnesota Timberwolves",
+            "odds": 1140,
+            "participant": "Minnesota Timberwolves",
+            "type": "OT_ONE",
+            "betOfferId": 2714442818,
+            "changedDate": "2026-11-08T05:49:02Z",
+            "participantId": 1000027507,
+            "oddsFractional": "2/15",
+            "oddsAmerican": "-715",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4408166348,
+            "label": "Utah Jazz",
+            "englishLabel": "Utah Jazz",
+            "odds": 5600,
+            "participant": "Utah Jazz",
+            "type": "OT_TWO",
+            "betOfferId": 2714442818,
+            "changedDate": "2026-11-08T05:49:02Z",
+            "participantId": 1000052893,
+            "oddsFractional": "23/5",
+            "oddsAmerican": "460",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "OFFERED_LIVE",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nba",
+    "event": {
+      "id": 1028754124,
+      "homeName": "Dallas Mavericks",
+      "awayName": "Brooklyn Nets",
+      "start": "2026-11-09T00:30:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2714524466,
+        "criterion": {
+          "id": 1001159732,
+          "label": "Head To Head - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028754124,
+        "outcomes": [
+          {
+            "id": 4408444267,
+            "label": "Dallas Mavericks",
+            "englishLabel": "Dallas Mavericks",
+            "odds": 1230,
+            "participant": "Dallas Mavericks",
+            "type": "OT_ONE",
+            "betOfferId": 2714524466,
+            "changedDate": "2026-11-08T06:38:41Z",
+            "participantId": 1000000221,
+            "oddsFractional": "2/9",
+            "oddsAmerican": "-435",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4408444268,
+            "label": "Brooklyn Nets",
+            "englishLabel": "Brooklyn Nets",
+            "odds": 4200,
+            "participant": "Brooklyn Nets",
+            "type": "OT_TWO",
+            "betOfferId": 2714524466,
+            "changedDate": "2026-11-08T06:38:41Z",
+            "participantId": 1000000213,
+            "oddsFractional": "16/5",
+            "oddsAmerican": "320",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "OFFERED_LIVE",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nba",
+    "event": {
+      "id": 1028754112,
+      "homeName": "Milwaukee Bucks",
+      "awayName": "Boston Celtics",
+      "start": "2026-11-09T01:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2714430390,
+        "criterion": {
+          "id": 1001159732,
+          "label": "Head To Head - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028754112,
+        "outcomes": [
+          {
+            "id": 4408289900,
+            "label": "Milwaukee Bucks",
+            "englishLabel": "Milwaukee Bucks",
+            "odds": 5500,
+            "participant": "Milwaukee Bucks",
+            "type": "OT_ONE",
+            "betOfferId": 2714430390,
+            "changedDate": "2026-11-08T04:47:18Z",
+            "participantId": 1000000219,
+            "oddsFractional": "9/2",
+            "oddsAmerican": "450",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4408289901,
+            "label": "Boston Celtics",
+            "englishLabel": "Boston Celtics",
+            "odds": 1150,
+            "participant": "Boston Celtics",
+            "type": "OT_TWO",
+            "betOfferId": 2714430390,
+            "changedDate": "2026-11-08T04:47:18Z",
+            "participantId": 1000031335,
+            "oddsFractional": "1/7",
+            "oddsAmerican": "-670",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "OFFERED_LIVE",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nba",
+    "event": {
+      "id": 1028754109,
+      "homeName": "Sacramento Kings",
+      "awayName": "Miami Heat",
+      "start": "2026-11-09T02:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2714470967,
+        "criterion": {
+          "id": 1001159732,
+          "label": "Head To Head - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028754109,
+        "outcomes": [
+          {
+            "id": 4408305769,
+            "label": "Sacramento Kings",
+            "englishLabel": "Sacramento Kings",
+            "odds": 3650,
+            "participant": "Sacramento Kings",
+            "type": "OT_ONE",
+            "betOfferId": 2714470967,
+            "changedDate": "2026-11-08T05:47:57Z",
+            "participantId": 1000000228,
+            "oddsFractional": "13/5",
+            "oddsAmerican": "265",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4408305770,
+            "label": "Miami Heat",
+            "englishLabel": "Miami Heat",
+            "odds": 1290,
+            "participant": "Miami Heat",
+            "type": "OT_TWO",
+            "betOfferId": 2714470967,
+            "changedDate": "2026-11-08T05:47:57Z",
+            "participantId": 1000000212,
+            "oddsFractional": "2/7",
+            "oddsAmerican": "-345",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "OFFERED_LIVE",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nba",
+    "event": {
+      "id": 1028754111,
+      "homeName": "LA Clippers",
+      "awayName": "New Orleans Pelicans",
+      "start": "2026-11-09T02:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2714459846,
+        "criterion": {
+          "id": 1001159732,
+          "label": "Head To Head - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028754111,
+        "outcomes": [
+          {
+            "id": 4408311911,
+            "label": "LA Clippers",
+            "englishLabel": "LA Clippers",
+            "odds": 1970,
+            "participant": "LA Clippers",
+            "type": "OT_ONE",
+            "betOfferId": 2714459846,
+            "changedDate": "2026-11-08T04:51:01Z",
+            "participantId": 1000000225,
+            "oddsFractional": "19/20",
+            "oddsAmerican": "-104",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4408311912,
+            "label": "New Orleans Pelicans",
+            "englishLabel": "New Orleans Pelicans",
+            "odds": 1830,
+            "participant": "New Orleans Pelicans",
+            "type": "OT_TWO",
+            "betOfferId": 2714459846,
+            "changedDate": "2026-11-08T04:51:01Z",
+            "participantId": 1000090614,
+            "oddsFractional": "41/50",
+            "oddsAmerican": "-121",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "OFFERED_LIVE",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823920,
+      "homeName": "Atlanta Falcons",
+      "awayName": "Cincinnati Bengals",
+      "start": "2026-11-08T14:30:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709391401,
+        "closed": "2026-11-08T14:30:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823920,
+        "outcomes": [
+          {
+            "id": 4392434087,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 2480,
+            "participant": "Atlanta Falcons",
+            "type": "OT_ONE",
+            "betOfferId": 2709391401,
+            "changedDate": "2026-11-08T08:26:15Z",
+            "participantId": 1000068767,
+            "oddsFractional": "29/20",
+            "oddsAmerican": "148",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392434088,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 1540,
+            "participant": "Cincinnati Bengals",
+            "type": "OT_TWO",
+            "betOfferId": 2709391401,
+            "changedDate": "2026-11-08T08:26:15Z",
+            "participantId": 1000056258,
+            "oddsFractional": "8/15",
+            "oddsAmerican": "-186",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823922,
+      "homeName": "Carolina Panthers",
+      "awayName": "Denver Broncos",
+      "start": "2026-11-08T18:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709394081,
+        "closed": "2026-11-08T18:00:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823922,
+        "outcomes": [
+          {
+            "id": 4392436973,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 2200,
+            "participant": "Carolina Panthers",
+            "type": "OT_ONE",
+            "betOfferId": 2709394081,
+            "changedDate": "2026-11-06T14:15:33Z",
+            "participantId": 1000000638,
+            "oddsFractional": "6/5",
+            "oddsAmerican": "120",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392436974,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 1670,
+            "participant": "Denver Broncos",
+            "type": "OT_TWO",
+            "betOfferId": 2709394081,
+            "changedDate": "2026-11-06T14:15:33Z",
+            "participantId": 1000000177,
+            "oddsFractional": "4/6",
+            "oddsAmerican": "-150",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823923,
+      "homeName": "Kansas City Chiefs",
+      "awayName": "New York Jets",
+      "start": "2026-11-08T18:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709363235,
+        "closed": "2026-11-08T18:00:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823923,
+        "outcomes": [
+          {
+            "id": 4392440351,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 1190,
+            "participant": "Kansas City Chiefs",
+            "type": "OT_ONE",
+            "betOfferId": 2709363235,
+            "changedDate": "2026-11-08T05:52:11Z",
+            "participantId": 1000091850,
+            "oddsFractional": "2/11",
+            "oddsAmerican": "-530",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392440352,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 4700,
+            "participant": "New York Jets",
+            "type": "OT_TWO",
+            "betOfferId": 2709363235,
+            "changedDate": "2026-11-08T05:52:11Z",
+            "participantId": 1000019658,
+            "oddsFractional": "18/5",
+            "oddsAmerican": "370",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823921,
+      "homeName": "Miami Dolphins",
+      "awayName": "Detroit Lions",
+      "start": "2026-11-08T18:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709411853,
+        "closed": "2026-11-08T18:00:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823921,
+        "outcomes": [
+          {
+            "id": 4392464327,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 3550,
+            "participant": "Miami Dolphins",
+            "type": "OT_ONE",
+            "betOfferId": 2709411853,
+            "changedDate": "2026-11-06T21:08:32Z",
+            "participantId": 1000074777,
+            "oddsFractional": "5/2",
+            "oddsAmerican": "255",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392464328,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 1300,
+            "participant": "Detroit Lions",
+            "type": "OT_TWO",
+            "betOfferId": 2709411853,
+            "changedDate": "2026-11-06T21:08:32Z",
+            "participantId": 1000047062,
+            "oddsFractional": "3/10",
+            "oddsAmerican": "-335",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823926,
+      "homeName": "Washington Commanders",
+      "awayName": "Los Angeles Rams",
+      "start": "2026-11-08T18:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709374134,
+        "closed": "2026-11-08T18:00:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823926,
+        "outcomes": [
+          {
+            "id": 4392469834,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 2850,
+            "participant": "Washington Commanders",
+            "type": "OT_ONE",
+            "betOfferId": 2709374134,
+            "changedDate": "2026-11-06T13:38:21Z",
+            "participantId": 1000000334,
+            "oddsFractional": "37/20",
+            "oddsAmerican": "185",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392469835,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 1430,
+            "participant": "Los Angeles Rams",
+            "type": "OT_TWO",
+            "betOfferId": 2709374134,
+            "changedDate": "2026-11-06T13:38:21Z",
+            "participantId": 1000083544,
+            "oddsFractional": "21/50",
+            "oddsAmerican": "-235",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823925,
+      "homeName": "New Orleans Saints",
+      "awayName": "Cleveland Browns",
+      "start": "2026-11-08T18:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709382841,
+        "closed": "2026-11-08T18:00:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823925,
+        "outcomes": [
+          {
+            "id": 4392423487,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 1550,
+            "participant": "New Orleans Saints",
+            "type": "OT_ONE",
+            "betOfferId": 2709382841,
+            "changedDate": "2026-11-08T09:40:40Z",
+            "participantId": 1000062103,
+            "oddsFractional": "11/20",
+            "oddsAmerican": "-182",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392423488,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 2450,
+            "participant": "Cleveland Browns",
+            "type": "OT_TWO",
+            "betOfferId": 2709382841,
+            "changedDate": "2026-11-08T09:40:40Z",
+            "participantId": 1000031301,
+            "oddsFractional": "29/20",
+            "oddsAmerican": "145",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823928,
+      "homeName": "Philadelphia Eagles",
+      "awayName": "New York Giants",
+      "start": "2026-11-08T18:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709377065,
+        "closed": "2026-11-08T18:00:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823928,
+        "outcomes": [
+          {
+            "id": 4392432549,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 2400,
+            "participant": "Philadelphia Eagles",
+            "type": "OT_ONE",
+            "betOfferId": 2709377065,
+            "changedDate": "2026-11-05T13:08:51Z",
+            "participantId": 1000065021,
+            "oddsFractional": "7/5",
+            "oddsAmerican": "140",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392432550,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 1580,
+            "participant": "New York Giants",
+            "type": "OT_TWO",
+            "betOfferId": 2709377065,
+            "changedDate": "2026-11-05T13:08:51Z",
+            "participantId": 1000070038,
+            "oddsFractional": "4/7",
+            "oddsAmerican": "-175",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823933,
+      "homeName": "Indianapolis Colts",
+      "awayName": "Dallas Cowboys",
+      "start": "2026-11-08T18:00:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709371432,
+        "closed": "2026-11-08T18:00:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823933,
+        "outcomes": [
+          {
+            "id": 4392451906,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 2800,
+            "participant": "Indianapolis Colts",
+            "type": "OT_ONE",
+            "betOfferId": 2709371432,
+            "changedDate": "2026-11-08T03:47:15Z",
+            "participantId": 1000000174,
+            "oddsFractional": "9/5",
+            "oddsAmerican": "180",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392451907,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 1440,
+            "participant": "Dallas Cowboys",
+            "type": "OT_TWO",
+            "betOfferId": 2709371432,
+            "changedDate": "2026-11-08T03:47:15Z",
+            "participantId": 1000020068,
+            "oddsFractional": "11/25",
+            "oddsAmerican": "-230",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823930,
+      "homeName": "Los Angeles Chargers",
+      "awayName": "Houston Texans",
+      "start": "2026-11-08T21:05:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709386629,
+        "closed": "2026-11-08T21:05:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823930,
+        "outcomes": [
+          {
+            "id": 4392459083,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 3000,
+            "participant": "Los Angeles Chargers",
+            "type": "OT_ONE",
+            "betOfferId": 2709386629,
+            "changedDate": "2026-11-06T12:47:41Z",
+            "participantId": 1000037375,
+            "oddsFractional": "2/1",
+            "oddsAmerican": "200",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392459084,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 1380,
+            "participant": "Houston Texans",
+            "type": "OT_TWO",
+            "betOfferId": 2709386629,
+            "changedDate": "2026-11-06T12:47:41Z",
+            "participantId": 1000080350,
+            "oddsFractional": "4/11",
+            "oddsAmerican": "-265",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823924,
+      "homeName": "San Francisco 49ers",
+      "awayName": "Las Vegas Raiders",
+      "start": "2026-11-08T21:25:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709380718,
+        "closed": "2026-11-08T21:25:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823924,
+        "outcomes": [
+          {
+            "id": 4392472922,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 1180,
+            "participant": "San Francisco 49ers",
+            "type": "OT_ONE",
+            "betOfferId": 2709380718,
+            "changedDate": "2026-11-02T22:08:42Z",
+            "participantId": 1000030413,
+            "oddsFractional": "1/6",
+            "oddsAmerican": "-560",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392472923,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 4800,
+            "participant": "Las Vegas Raiders",
+            "type": "OT_TWO",
+            "betOfferId": 2709380718,
+            "changedDate": "2026-11-02T22:08:42Z",
+            "participantId": 1000085238,
+            "oddsFractional": "19/5",
+            "oddsAmerican": "380",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823929,
+      "homeName": "Seattle Seahawks",
+      "awayName": "Arizona Cardinals",
+      "start": "2026-11-08T21:25:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709371849,
+        "closed": "2026-11-08T21:25:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823929,
+        "outcomes": [
+          {
+            "id": 4392453151,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 1230,
+            "participant": "Seattle Seahawks",
+            "type": "OT_ONE",
+            "betOfferId": 2709371849,
+            "changedDate": "2026-11-07T20:50:58Z",
+            "participantId": 1000000333,
+            "oddsFractional": "2/9",
+            "oddsAmerican": "-435",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392453152,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 4250,
+            "participant": "Arizona Cardinals",
+            "type": "OT_TWO",
+            "betOfferId": 2709371849,
+            "changedDate": "2026-11-07T20:50:58Z",
+            "participantId": 1000043092,
+            "oddsFractional": "13/4",
+            "oddsAmerican": "325",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823934,
+      "homeName": "New England Patriots",
+      "awayName": "Green Bay Packers",
+      "start": "2026-11-08T21:25:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709400614,
+        "closed": "2026-11-08T21:25:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823934,
+        "outcomes": [
+          {
+            "id": 4392430318,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 1570,
+            "participant": "New England Patriots",
+            "type": "OT_ONE",
+            "betOfferId": 2709400614,
+            "changedDate": "2026-11-03T18:38:51Z",
+            "participantId": 1000000175,
+            "oddsFractional": "11/20",
+            "oddsAmerican": "-177",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392430319,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 2400,
+            "participant": "Green Bay Packers",
+            "type": "OT_TWO",
+            "betOfferId": 2709400614,
+            "changedDate": "2026-11-03T18:38:51Z",
+            "participantId": 1000055908,
+            "oddsFractional": "7/5",
+            "oddsAmerican": "140",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  },
+  {
+    "sport": "nfl",
+    "event": {
+      "id": 1028823927,
+      "homeName": "Chicago Bears",
+      "awayName": "Tampa Bay Buccaneers",
+      "start": "2026-11-09T01:20:00Z"
+    },
+    "betOffers": [
+      {
+        "id": 2709403460,
+        "closed": "2026-11-09T01:20:00Z",
+        "criterion": {
+          "id": 1004709447,
+          "label": "Moneyline - Including Overtime",
+          "englishLabel": "Moneyline - Including Overtime",
+          "order": [],
+          "occurrenceType": "POINTS",
+          "lifetime": "FULL_TIME_OVERTIME"
+        },
+        "betOfferType": {
+          "id": 2,
+          "name": "Head to Head",
+          "englishName": "Match"
+        },
+        "eventId": 1028823927,
+        "outcomes": [
+          {
+            "id": 4392418450,
+            "label": "1",
+            "englishLabel": "1",
+            "odds": 1370,
+            "participant": "Chicago Bears",
+            "type": "OT_ONE",
+            "betOfferId": 2709403460,
+            "changedDate": "2026-11-03T12:52:16Z",
+            "participantId": 1000000178,
+            "oddsFractional": "4/11",
+            "oddsAmerican": "-275",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 0
+          },
+          {
+            "id": 4392418451,
+            "label": "2",
+            "englishLabel": "2",
+            "odds": 3150,
+            "participant": "Tampa Bay Buccaneers",
+            "type": "OT_TWO",
+            "betOfferId": 2709403460,
+            "changedDate": "2026-11-03T12:52:16Z",
+            "participantId": 1000086605,
+            "oddsFractional": "43/20",
+            "oddsAmerican": "215",
+            "status": "OPEN",
+            "cashOutStatus": "ENABLED",
+            "displayOrder": 1
+          }
+        ],
+        "tags": [
+          "OFFERED_PREMATCH",
+          "BET_BUILDER",
+          "MAIN"
+        ],
+        "sortOrder": 1,
+        "cashOutStatus": "ENABLED"
+      }
+    ]
+  }
+]

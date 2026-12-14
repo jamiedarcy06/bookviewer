@@ -1,0 +1,75 @@
+Ladbrokes NFL: IN-SEASON RE-VERIFICATION
+=========================================
+Re-checked 2026-08-07 (first day of the 2026 season). The client is CORRECT --
+the mappings below all still hold -- but Ladbrokes' own board has shrunk from the
+33 games seen at rollout to effectively TWO, so the NFL column is near-empty.
+
+SportingCategoryScreen for AMERICAN_FOOTBALL, upcomingEventsGroupBy=LEAGUE,
+upcomingEventsCount=250 (not truncating -- 133 events came back in total):
+
+    league ""       ->  1 event   Jacksonville Jaguars vs Cleveland Browns
+    league "NFL"    ->  1 event   Seattle Seahawks vs New England Patriots
+    league "NCAAF"  -> 65 events
+    league "NCAAF Multi Builder" -> 63 events
+    league "CFL"    ->  3 events
+
+upcomingEventsStatuses only accepts OPEN/LIVE (SUSPENDED/CLOSED are rejected by
+the schema), so there is no wider status filter that would surface more.
+
+THE UNNAMED-LEAGUE FIXTURE. The Jaguars/Browns game is a real NFL fixture, but
+Ladbrokes files it under a competition with an EMPTY name and url
+"/sports/american-football/" instead of "/sports/american-football/nfl" -- a
+data-entry gap on their side. fetch_nfl_events filters on
+`league.name != NFL_LEAGUE_NAME` and therefore DROPS it.
+
+That drop is deliberate and is being LEFT AS IS. The unnamed competition is a
+catch-all: nothing distinguishes an unnamed NFL fixture in it from an unnamed
+NCAAF or CFL one, and this app's standing rule is that a wrongly-included
+fixture (which puts two different games' prices on one row for the arb detector
+to read across) is far worse than a missing one. Recovering it would require
+whitelisting NFL team names, which NCAAF's city-sharing programs make unsafe for
+one fixture's worth of gain.
+
+WHAT TO CHECK NEXT TIME: if the "NFL" league's event count is still ~1-2 once
+Week 1 is close, that is Ladbrokes, not this client -- confirm by checking
+whether the unnamed-league bucket has grown. If Ladbrokes ever starts filing
+most of the slate unnamed, revisit the filter.
+
+--------------------------------------------------------------------------------
+ORIGINAL ROLLOUT NOTES (2026-07-26)
+
+Ladbrokes NFL -- reverse-engineering notes (verified live 2026-07-26).
+
+NFL: GraphQL category "AMERICAN_FOOTBALL", league "NFL" (the category also
+carries College Football/CFL/etc. -> filtered by name, same as MLB's BASEBALL
+-> "MLB" filter). Same SportingCategoryScreen overview + SportingInPlayEvents
+in-play + /v2/sport/EventCard detail path (identical persisted-query hashes) as
+tennis/MLB/AFL/NRL. `event.url` already carries "/sports/american-football/nfl/
+..." so match_url needs no change. 33 games observed live, full team names
+("Arizona Cardinals" etc.).
+
+CRITICAL: moneyline market name is "Head To Head" -- the MLB spelling, NOT the
+"Match Betting" AFL/NRL use. So fetch_nfl_events is modelled on
+fetch_mlb_events (passes money_line_market_name="Head To Head", sport="nfl"),
+NOT on _fetch_footy_events (which hardcodes "Match Betting"). Verified a clean
+2-way HOME/AWAY, no draw.
+
+Uses ladbrokes_nfl_align_key (props.py); market detail goes through the shared
+_fetch_footy_props path (fetch_nfl_match_props delegates to it):
+  Head To Head -> match_winner (generic entrant-name passthrough).
+  Line -> nfl_line: market-wide SIGNED `handicap` scalar (AWAY-perspective,
+    same as MLB run line / AFL-NRL "Line" -> _signed_handicap_label, via the
+    align_key.endswith("_line") branch). Live: "Arizona Cardinals +1.5" /
+    "Carolina Panthers -1.5".
+  Total -> nfl_total_points: bare Over/Under entrants + handicap MAGNITUDE, via
+    the endswith("_total_points") else branch -> "Over 35.5" / "Under 35.5".
+    (Ladbrokes names it "Total", the MLB spelling, not AFL/NRL's "Total
+    Points"; align maps both the same way. No "Alternate Total ..." split
+    branch was needed for the markets seen live, but the shared branch handles
+    it if one appears.)
+NAMESPACED: "Winning Margin 1-13" (and any other unrecognised market) falls to
+  ladbrokes_only:{name} -- rendered under its own label, never aligned/arbed.
+
+fetch_nfl_board / fetch_nfl_all_props: not overridden -- the base defaults
+compose fetch_nfl_events + per-match fetch_nfl_match_props, exactly as
+Ladbrokes' MLB/AFL/NRL paths do (no bulk EventCard dump available).

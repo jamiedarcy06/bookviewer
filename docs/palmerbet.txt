@@ -1,0 +1,198 @@
+PALMERBET.COM API — REVERSE-ENGINEERED NOTES
+=============================================
+Source: hars/www.palmerbet.com_Archive [26-07-22 12-03-36].har
+  (707 total entries; the load-bearing ones are to fixture.palmerbet.online.
+   An earlier capture [26-07-22 11-59-40].har caught only the Firebase/SignalR
+   background handshakes — the fixture REST calls fired before that window.)
+Captured: 2026-07-22, Sydney/AU vantage point.
+Plus a full live sweep of the tennis board done the same day while writing the
+client (341 head-to-head fixtures across every open tournament; the market
+vocabulary below is from every market of a spread of ~60 of them).
+Host under test: fixture.palmerbet.online
+This is an UNOFFICIAL, traffic-derived reference. No official docs were consulted;
+field meanings are inferred from observed values. Endpoints/shapes may change.
+
+
+1. OVERVIEW
+-----------
+www.palmerbet.com is a Firebase-hosted SPA. Odds data comes from:
+
+    fixture.palmerbet.online   -- the sports fixture/odds REST API (all match/market data)
+    live-hub.palmerbet.online  -- SignalR websocket hub (live price push; /api/markets/negotiate
+                                  hands back an Azure signalr.net URL + access token)
+    *.firebaseio / firebase*   -- app config, remote config, install tokens (irrelevant here)
+
+Only fixture.palmerbet.online is used by this client. It is a plain, unversioned
+camelCase REST API. No auth, no cookies, no bot-mitigation gate on these
+read-only GETs — a bare requests.Session with just an Origin/Referer header gets
+a normal 200 with full data. Every call takes ?sportType=tennis&channel=website
+(sportType is case-insensitive; the site sends "tennis" lowercase).
+
+The SignalR hub is how the real site keeps prices live after the initial REST
+load; this client ignores it and re-polls the REST endpoints each cycle, same as
+every other bookie here. The REST responses already carry current prices, which
+is all the poller needs.
+
+
+2. THE ENDPOINTS THIS CLIENT USES (all under https://fixture.palmerbet.online)
+------------------------------------------------------------------------------
+Tennis sport root id (a constant): 9d6bbedd-0b09-4031-9884-e264499a2aa5.
+The whole fixture tree is UUID-keyed; the same /fixtures/sports/{id} endpoint
+serves the sport root, a tournament (isEventGroup), and (via /matches) a match.
+
+(a) /fixtures/sports/{TENNIS_SPORT_ID}                 -- the tennis tree summary:
+      { sportItem:{ numberOfMatches, ... }, subItems:[ {id, title:"ATP Kitzbuhel",
+        isEventGroup:true, ...} ] }  -- subItems are the tournaments. Not needed
+      by the client (the /matches endpoint below already spans the whole board),
+      but this is where a per-tournament id would come from.
+
+(b) /fixtures/sports/{TENNIS_SPORT_ID}/matches?pageSize=100  -- the WHOLE tennis
+      board, one page at a time. Response:
+        { matches:[ {...} ], _links:[ {rel:"self"}, {rel:"nextPage", href} ] }
+      Paging is a CURSOR: follow _links[rel="nextPage"].href until it's absent.
+      IMPORTANT: that href carries only pageSize+page (an opaque base64 cursor),
+      NOT sportType/channel — re-supply them or the follow-up 404s. ~4 pages
+      cover a ~340-match board.
+
+      Each match inlines everything the overview + scanner need:
+        { eventId (UUID — the stable match id), startTime (ISO Z), status,
+          homeTeam:{ competitorId, title:"Yi Zhou",
+                     win:{ marketId, outcomeId, price:1.65, title:"Match Result",
+                           type:"Win" } },
+          awayTeam:{ ... win:{ price:2.16 } },
+          paths:[ {title:"Sports",isEventGroup:false}, {title:"Tennis",...},
+                  {title:"ATP Kitzbuhel",isEventGroup:true,sportType:"Tennis"},
+                  {title:"2026",isEventGroup:true}, {title:"Round 1",...} ],
+          additionalMarkets:[ {marketId, title:"Games Handicap", type,
+                               isHandicap, handicap, outcomes:[ {title, price, type} ]} ] }
+      homeTeam/awayTeam .win.price IS decimal odds. additionalMarkets carries the
+      Games Handicap and Total Games ladders WITH outcomes+prices inline (a subset
+      — the whole-match "main" markets; set-level markets are not here). This one
+      paged sweep builds the overview (moneyline only) AND the background scanner's
+      per-match props (moneyline + those two ladders), see section 4's bulk tier.
+
+(c) /fixtures/sports/matches/{eventId}/markets?pageSize=1000  -- ONE match's full
+      market LIST, but metadata only:
+        { markets:[ {id, title, type, isHandicap, handicap, status, tags, ...} ] }
+      NO outcomes here (and ?expand=true does not add them — checked live). Each
+      market's outcomes come from its own price call (d).
+
+(d) /fixtures/sports/markets/{marketId}                -- ONE market's outcomes:
+        { market:{ title, type, handicap, outcomes:[
+            {id, title, status:"Active",
+             prices:[ {name:"Fixed", priceSnapshot:{opening, top, current:1.78}} ]} ] } }
+      The live price is prices[].priceSnapshot.current (decimal). The detail tab
+      (fetch_match_props) is one (c) list call + one (d) price call per market,
+      run concurrently — this is the ONLY source of the set-level and scoreline
+      markets. There is no bulk detail endpoint, so the scanner uses (b) instead.
+
+The stable per-match id used everywhere in this app is `eventId` (a UUID);
+NormalizedEvent.event_id carries it and fetch_match_props reads it straight back.
+
+
+3. NAMES
+--------
+The moneyline (homeTeam/awayTeam .title) and the Match Result / Games Handicap /
+Set/Total-Games markets use natural order "First Last" ("Yi Zhou",
+"Valentin Vacherot"). BUT the two SCORELINE markets (Set Betting, Correct Score)
+and the SET HANDICAP market label the player in abbreviated "Surname, Initial"
+form ("Zhou, Y 2-0", "Halys, Q -1.50"). Doubles home/away titles come through as
+"Surname, First/Surname, First" ("Sarritzu, Boris/Stella, Giulio"). All of these
+are handled by text_normalize's permissive comparison. The abbreviated form is
+why the scoreline keys are aligned-for-display only (see section 4).
+
+
+4. MARKET VOCABULARY (verified by sweeping ~60 fixtures board-wide)
+-------------------------------------------------------------------
+Only 20 distinct market-title shapes on the whole board. The machine `type` is
+"UNKNOWN" for everything except Match Result ("Win"), Games Handicap
+("GamesHandicap") and Total Games ("TotalGames"), so props.palmerbet_align_key
+reads the human `title`. Where a line applies it is spelled into the title
+("Set Handicap +1.5", "Total Sets Over/Under +2.5", "First Set Total Games
+Over/Under +9.5"). Set number is an ORDINAL WORD in the title ("First Set ...").
+
+Outcome labels split two ways:
+  * ALREADY self-describing (pass straight through): Match Result ("Yi Zhou"),
+    Games Handicap ("Yi Zhou -2.5" / "Luka Pavlovic 2.5" — favourite side is
+    UNSIGNED, but extract_point reads it fine and it buckets with a signed +2.5),
+    Set Handicap ("Halys, Q -1.50"), whole-match Total Games ("Over 22.5").
+  * BARE "Over"/"Under" with the line only on the market (Total Sets, per-set
+    Total Games) — palmerbet.py re-attaches the market `handicap` before
+    clustering ("Over" + 2.5 -> "Over 2.5"), the same job betfair/unibet do.
+
+MAPPED — arb-verified (clean two-way / per-line ladder):
+  "Match Result"                         -> match_winner          "Yi Zhou" / "Luka Pavlovic"
+  "Games Handicap"                       -> match_games_handicap  ladder, line in outcome
+  "Total Games"                          -> match_total_games     "Over 22.5"/"Under 22.5"
+  "Set Handicap +/-1.5"                  -> match_set_handicap    "Halys, Q -1.50" (one market per side)
+  "Total Sets Over/Under +2.5"           -> match_total_sets      bare Over/Under, line reattached
+  "First/Second/... Set Winner"          -> set{n}_winner         player names
+  "First/... Set Total Games Over/Under" -> set{n}_total_games    bare Over/Under, line reattached (a ladder)
+
+MAPPED — aligned for display only (NOT arb-verified; scoreline in the label):
+  "Set Betting"                          -> match_set_betting     "Zhou, Y 2-0", "Zhou, Y 2-1"
+  "First/... Set Correct Score"          -> set{n}_correct_score  "Zhou, Y 6-3" (per-player scoreline)
+  "{digit-ordinal} Set Score after {m} games" -> set{n}_score_after_{m}  "Zhou, Y 4-2" + bare "3-3"
+  NB the score-after checkpoints spell the set as a DIGIT ordinal ("1st Set
+  Score after 6 games"), unlike every OTHER Palmerbet set market which uses a
+  WORD ordinal ("First Set ..."), so they need their own regex and miss the
+  word-based one. Aligns with Ladbrokes/Sportsbet/PlayUp; set + checkpoint both
+  in the key so after-2/4/6 never collapse. Palmerbet words the tie as a bare
+  "3-3" (Ladbrokes "Draw 3-3", PlayUp "Tie 3-3"); all three collapse into one
+  tie row via props._TIE_LABEL_RE, and every player scoreline pairs cleanly.
+  These still map (unlike TAB's namespaced correct-score) because the real
+  surname is retained, so they cluster on it + the scoreline point. The kept
+  surname here IS the name other bookies show — TAB's problem was that it kept a
+  DIFFERENT surname ("Aguilar" for a player others call "Daniel Merida"). Both
+  keys are non-arb, so a stray initial match can at worst misplace a reference
+  price, never fabricate an edge.
+
+NAMESPACED (palmerbet_only:{title}, render unpaired, never arb):
+  "Total Games Odd Or Even"              -- Even/Odd; a different proposition from
+                                            the O/U total it shares a prefix with,
+                                            so it's tested BEFORE the bare
+                                            "Total Games" prefix.
+  A set-prefixed remainder that isn't a mapped market ("First Set Score Double
+  Chance" would be the shape) falls through to the namespaced fallback rather
+  than being forced into a set{n}_ key.
+
+NOT OFFERED anywhere on the board (so those canonical keys never arise, and were
+NOT guessed at an unobserved name): per-set games handicap (set{n}_games_handicap),
+per-player whole-match games total (player_games_won), player_sets_won. All
+current fixtures are best-of-3, so only First/Second Set markets appear; the
+ordinal parser covers Third..Fifth for the Grand Slam best-of-5 case that wasn't
+in this capture.
+
+
+5. is_live
+----------
+No live/in-play boolean in these responses (the SignalR hub, not the REST feed,
+is where the site learns a match is in-play; every match on the capture-day board
+read status "NotStarted"). So the client derives it: is_live = start_time <=
+now(UTC), using startTime. A heuristic, but is_live is only a display flag here,
+not a matching input.
+
+
+6. region / match_url
+---------------------
+region: Palmerbet's `paths` breadcrumb is Sports > Tennis > {tournament} >
+{year} > {round} — there is NO country/region level, so NormalizedEvent.region
+stays None and competition is the first isEventGroup path title ("ATP Kitzbuhel",
+"ITF M15 Bali").
+
+match_url: deep link to the match page, e.g. (a real URL the user supplied,
+reproduced exactly):
+
+    https://www.palmerbet.com/sports/tennis/ITF-M15-Bali/Yuttana-Charoenphon-v-Yuya-Hirose/e7a010d3-fb9d-4d80-9d5f-33fc966cbda3
+
+Schema: /sports/tennis/{competition}/{sideA-v-sideB}/{eventId}. The competition
+and the two player names joined by " v " are each slugified — each run of
+non-alphanumerics collapsed to a single hyphen, case PRESERVED ("ITF M15 Bali"
+-> "ITF-M15-Bali", "Yuttana Charoenphon v Yuya Hirose" ->
+"Yuttana-Charoenphon-v-Yuya-Hirose"). Collapsing every non-alphanumeric (not
+just whitespace) keeps a doubles subject's "/" and "," from splitting the slug
+into extra path segments. The trailing eventId is what actually resolves the
+match — the site is a client-side-routed SPA that returns the same shell for
+every path, so the slugs are cosmetic — which is why this always builds
+(event_id and competition are always present). Same event_id-as-resolver shape
+betright's match_url uses.

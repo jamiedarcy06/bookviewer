@@ -1,0 +1,74 @@
+BETFAIR (api.betfair.com, official Sports AP(ING) API) — NOTES FOR THE MLB
+BOOKIE CLIENT
+============================================================================
+Live probing via the authenticated JSON-RPC API on 2026-07-23 (credentials
+from the project's .env, per CLAUDE.md). See betfair.txt for the general
+tennis shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT AND COMPETITION
+--------------------------------------
+`listEventTypes` returns Baseball as its own eventTypeId (7511, alongside
+Tennis's 2). Its MATCH_ODDS catalogue covers every baseball league Betfair
+lists under it in one sweep (verified live: 14 markets across Korean
+Baseball, Japanese Baseball and "Major League Baseball") -- filtered to
+competition name == "Major League Baseball" in _fetch_events, the same
+exclude-other-leagues-up-front pattern every other MLB-carrying bookie this
+rollout added applies to its own board.
+
+2. THE COLLISION THIS ROLLOUT CAUGHT BEFORE SHIPPING
+--------------------------------------------------------
+Betfair's MLB board (verified live across all 5 fixtures, exactly 3 markets
+per event) is:
+
+  MATCH_ODDS      "Moneyline"   -> match_winner    (shared directly with
+                                                     tennis -- genuinely
+                                                     two-way, no draw)
+  COMBINED_TOTAL  "Total Runs"  -> game_total_runs  (full alternate ladder,
+                                                     0.5 through 20.5)
+  HANDICAP        "Handicap"    -> game_run_line    (full alternate ladder,
+                                                     -10.5 through +10.5)
+
+COMBINED_TOTAL and HANDICAP are the SAME marketType codes tennis's own
+match_total_games/match_games_handicap markets use -- but for baseball they
+quote RUNS, not games, a completely different unit. Naively sharing
+betfair_align_key would have silently relabelled MLB's run totals as
+tennis's game totals and its run line as a games handicap: both would still
+"look" like a clean two-way ladder and pass is_verified_market, so nothing
+about the mistake would have been visually obvious -- it would just line
+Betfair's run prices up against every other bookie's GAMES markets and
+corrupt arb detection outright. Caught before shipping by checking what
+COMBINED_TOTAL/HANDICAP actually meant for baseball, not assuming a shared
+marketType code implies a shared meaning (the same lesson Betright's/
+Tradiebet's string-keyed "Match Result" collision taught, but here for a
+different bookie's numeric-ish type code instead of a market name). Fixed
+with a fully separate `betfair_mlb_align_key()` function -- not a branch
+inside betfair_align_key -- dispatched from _build_categories by `sport`.
+
+3. WHAT NEEDED NO CHANGES
+----------------------------
+_combined_total_lines/_handicap_lines (the ladder-building helpers, keyed
+off market_type not align_key) needed zero changes -- MLB's Total Runs/
+Handicap markets are shaped identically to tennis's own COMBINED_TOTAL/
+HANDICAP ladders (one runner+handicap-value pair per line, read straight off
+listMarketBook), so the existing grouping/pairing logic just works.
+_to_normalized needed only a `sport` param (MLB's MATCH_ODDS market is a
+clean two-way runner pair exactly like tennis's). No first-5-innings,
+per-team-total, NRFI or extra-innings market exists on this board at all --
+confirmed by sweeping every market across all 5 live fixtures, not just one.
+
+4. match_url
+---------------
+"baseball" was checked live as the sport-slug segment
+(https://www.betfair.com/exchange/plus/baseball/market/{marketId}) against a
+real MLB marketId -- 200, the same verification bar the existing tennis
+slug was held to (this is a client-side-routed SPA, so a 200 is what
+"resolves" means here, same caveat the existing docstring already notes).
+
+5. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Betfair + Polymarket + Kalshi +
+Sportsbet + TAB + TabTouch + Ladbrokes + Betr + Betright + PointsBet +
+Unibet + Tradiebet + Picklebet + Palmerbet + PlayUp + CrownBet + Pinnacle
+MLB boards: all 5 of Betfair's live games matched correctly against all
+sixteen other bookies (17/17 present in every group -- the full rollout, all
+17 bookies this session added MLB support to), 0 false positives.

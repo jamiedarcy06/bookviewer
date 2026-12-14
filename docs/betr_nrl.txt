@@ -1,0 +1,33 @@
+Betr (BlueBet) AFL + NRL -- reverse-engineering notes (verified live 2026-07-24).
+
+EventTypeId: AFL = 101, category "AFL Premiership" (NOT "AFL"). NRL = 102,
+category "NRL" (rugby league also carries NRLW/Super League). Side separator
+" v " (like tennis), positional WIN OutcomeId 1/2 moneyline -- a clean 2-way
+WIN market on the board (no draw). Same MasterCategory (board) + MasterEvent +
+GroupLinks (props) shape as MLB. curl_cffi (Cloudflare gate).
+
+UNUSUAL: the moneyline (WIN) AND the point-spread line (HCWEST) are BOTH
+outcomes of the ONE "Draw No Bet" event (NRL: "Match Result (Draw No Bet Inc.
+Overtime)"), split by MarketTypeCode -- WIN -> match_winner, HCWEST -> {sport}_
+line (Points signed per side, "Melbourne -1.5"). Betr's separate 3-way "Match
+Winner" event is deliberately NOT mapped (stays betr_only). So footy alignment
+keys on (EventClass, MarketTypeCode), not EventClass alone.
+
+Other event classes (betr_afl_align_key / betr_nrl_align_key):
+  AFL: "Total Match Points"->afl_total_points (Over/Under ladder in the outcome
+    name, paired by magnitude); "Player Totals - Disposals"->afl_player_disposals,
+    "Player Totals - Goals"->afl_player_goals (player in the outcome's
+    GroupByHeader "Total Disposals - {Player}", threshold in OutcomeName "15+");
+    "Player marks"->afl_player_marks, "Player tackles"->afl_player_tackles
+    (player+threshold both in OutcomeName "Bailey Laurie 2+ Marks").
+  NRL: "Total Match Points Over/Under"->nrl_total_points; "Total Match Tries
+    Over/Under"->nrl_total_tries; "Home/Away Team Total Match Points Over/Under"
+    ->nrl_team_total_points and "Home/Away Team Total Tries Over/Under"->
+    nrl_team_total_tries (bare "Over 18.5" outcomes -> Home team = side_a, Away =
+    side_b, parsed from the "(Home v Away)" EventName suffix); "1st Half Total
+    Points Over/Under"->nrl_first_half_total_points; "Match player points"->
+    nrl_player_points (OutcomeName "Sam Walker 4+"); "Anytime Tryscorer"(1)/
+    "Player to Score 2 Tries"(2)/"Hat-trick (Players)"(3)->nrl_player_tries
+    (bare player names, threshold from the class).
+All win-only "N+" ladders become per-player single-outcome Over N-0.5 lines.
+NAMESPACED: margins, bands, doubles, quarter/half results, grouped/combo tries.

@@ -1,0 +1,65 @@
+PICKLEBET (SKRILLA FIRESTORE) — NOTES FOR THE NFL BOOKIE CLIENT
+============================================================
+Live probing of the public skrilla-c517f Firestore project on 2026-07-26. See picklebet.txt
+for the general shape and picklebet_mlb.txt for the sibling second-sport path -- this file only
+covers what's different (and what's shared) for NFL.
+
+NFL RIDES THE MLB PATH, NOT THE FOOTY (AFL/NRL) PATH
+------------------------------------------------------
+The load-bearing decision. Picklebet carries three families of secondary-sport markets:
+  * MLB: spread/total ship ONE DOC PER LINE, outcomes already fully self-labelled
+    ("Detroit Tigers (-2.5)", "Over 41.5"), alt lines as separate market docs.
+  * AFL/NRL: the Line and Total Match Points each ship as a SINGLE market carrying a whole
+    ladder in the outcomes, needing the _footy_line_ladder / _footy_total_ladder splitters.
+NFL's HANDICAP_INC_OT / TOTAL_INC_OT are the MLB shape -- one market doc per line, self-
+labelled outcomes -- so they go through _build_props' generic else-branch (label = outcome
+name, one PropLine per market doc), NOT the footy ladder-splitters. Confirmed live: each alt
+spread/total line is its own market doc, and DEACTIVATED alt lines are dropped by the existing
+status == "ACTIVE" filter.
+
+1. FINDING THE SPORT
+---------------------
+sport==AMERICAN_FOOTBALL (same runQuery shape as sport==BASEBALL/TENNIS) returns Picklebet's
+American-football events as one flat list, distinguished only by tournamentId. Filtered to the
+tournament named "NFL" (id c7f2b0a6-652c-4528-b7c0-07b6373153c4), resolved via the existing
+sport-agnostic _tournament_names() lookup against the whole `tournaments` collection. 33 games
+returned live 2026-07-26.
+
+2. MONEYLINE
+--------------
+The event doc's mainMarket, marketType == "WINNER_INC_OT", outcomes typed
+FRANCHISE_HOME/FRANCHISE_AWAY -- the same _HOME/_AWAY suffix _moneyline_sides already keys on
+(the MLB FRANCHISE_* case, verified live for NFL too). Hardcoded to "match_winner" in the
+client (like tennis/MLB), NOT routed through the align map. Full team names ship in the outcome
+`name` ("New Orleans Saints", "Pittsburgh Steelers"); both LA franchises are disambiguated in
+the source, so no rebuild-from-abbreviation is needed or done.
+
+3. MARKET SHAPE (per-match `markets` subcollection, SingleOutcome/Exotic only)
+------------------------------------------------------------------------------
+  HANDICAP_INC_OT   -> nfl_line          (multiple alt lines, one doc each; outcomes already
+                                          self-labelled "New Orleans Saints (+2.5)" /
+                                          "Pittsburgh Steelers (-2.5)")
+  TOTAL_INC_OT      -> nfl_total_points  (multiple thresholds, one doc each; "Over 41.5" /
+                                          "Under 41.5")
+
+Mapped by picklebet_nfl_align_key(market_type) in props.py, passed to _build_props as its
+align_fn (the MLB path reuses the shared picklebet_align_key instead -- NFL needs its own fn
+because "_INC_OT" is a distinct marketType vocabulary). Anything unmapped falls back to the
+namespaced picklebet_only:{marketType}, so it renders under its own label but never lines up
+with -- or arbs against -- another market. WINNER_INC_OT is handled outside the align map (the
+hardcoded match_winner, section 2), so it needs no entry.
+
+The "_INC_OT" ("including overtime") naming has zero collision with the tennis or MLB
+marketType vocabularies. match_url is NOT overridden for NFL (stays the base None, same as
+tennis/MLB -- only AFL's page URL shape has been verified).
+
+4. VERIFIED LIVE (2026-07-26)
+------------------------------
+fetch_nfl_events() -> 33 games, all with moneyline odds, e.g.:
+  New Orleans Saints 2.05 vs Pittsburgh Steelers 1.7
+  Detroit Lions 1.28 vs New Orleans Saints 3.5
+  San Francisco 49ers 1.44 vs Minnesota Vikings 2.6
+fetch_nfl_match_props(first event) -> match_winner, nfl_line, nfl_total_points, e.g.:
+  match_winner:      New Orleans Saints 2.05 / Pittsburgh Steelers 1.7
+  nfl_line:          Pittsburgh Steelers (-2.5) 1.83 / New Orleans Saints (+2.5) 1.88
+  nfl_total_points:  Under 41.5 1.83 / Over 41.5 1.87

@@ -1,0 +1,71 @@
+BETRIGHT NEXT-API — NOTES FOR THE NFL BOOKIE CLIENT
+============================================================
+Live probing of next-api.betright.com.au on 2026-07-26. See betright.txt for the general API
+shape and betright_mlb.txt for the baseball path this one mirrors -- this file only covers
+what's different for NFL.
+
+NFL follows betright's MLB (baseball) path, NOT the AFL/NRL footy Draw-No-Bet path. The one
+thing to keep straight: the moneyline is MLB-shaped ("Money Line", a clean 2-way), so nothing
+here reuses _to_normalized_footy or BETRIGHT_FOOTY_MONEYLINE_CLASSES.
+
+1. FINDING THE SPORT
+---------------------
+eventTypeId 108 ("American Football"). MasterCategory?eventTypeId=108 lists NFL (categoryId
+1751, region USA on this sweep) alongside CFL, so results are filtered to categoryName == "NFL"
+-- same filter shape as MLB filtering baseball to "MLB". Constants:
+AMERICAN_FOOTBALL_EVENT_TYPE_ID = 108, NFL_CATEGORY_NAME = "NFL". 16 games on this sweep.
+
+Discovery reuses _footy_category_ids(108, "NFL") verbatim: the tree-level masterEventClassName
+for a genuine fixture is "Match" (singular) -- same as tennis/MLB/AFL/NRL -- so the existing
+_footy_category_ids filter (categoryName match + masterEventClassName == "Match") already does
+exactly the right thing. (fetch_nfl_events otherwise mirrors fetch_mlb_events, not _footy_events,
+because the moneyline read differs -- see section 2.)
+
+2. THE MONEYLINE IS MLB-SHAPED, NOT FOOTY-SHAPED — THE CRITICAL DIFFERENCE
+--------------------------------------------------------------------------------
+CRITICAL: NFL's moneyline on the Category feed has eventName == "Money Line" (the MLB name),
+NOT footy's "Match Result". The Category feed contains ONLY the moneyline -- a clean 2-way,
+outcomeId 1 = home / 2 = away -- with NO bundled handicap/margin/pick-your-own-line ladder the
+way AFL/NRL's "Match Result" event does. So _to_normalized_nfl is a straight copy of
+_to_normalized_mlb (reading the same MLB_MONEYLINE_EVENT_NAME "Money Line"), just sport="nfl".
+Same "read name+price off the SAME outcome object" shape as tennis/MLB, so it's immune to
+whichever team Betright calls outcomeId 1.
+
+masterEventName uses "Away @ Home" ("New England Patriots @ Seattle Seahawks"), same convention
+as MLB. Full team names (no truncation).
+
+3. MARKET SHAPE (MasterEventEvents)
+-------------------------------------
+betright_nfl_align_key keys purely on eventClass (see props.py). Verified live:
+
+  Win Match Including Overtime  -> match_winner  (clean 2-way, NO groupByHeader -- so it is NOT
+                                                  added to BETRIGHT_FOOTY_MONEYLINE_CLASSES and
+                                                  NOT routed through _build_categories' footy
+                                                  moneyline-class header-less extraction; it maps
+                                                  straight to match_winner like any other market)
+  Point Spread                  -> nfl_line      (outcomes self-labelled "Seattle Seahawks -4.5"
+                                                  / "New England Patriots +4.5" -- no team
+                                                  reattach needed, same as tennis/MLB handicaps)
+
+The total isn't open this far out -- its eventClass hasn't appeared yet -- so it stays
+namespaced (betright_only:...) until a live sweep confirms the class name, per the project's
+"never guess a mapping ahead of the sweep that confirms it" rule. No player-prop or team-total
+reattach markets mapped yet either, so fetch_nfl_match_props passes no player_keys/team_prefixes.
+
+4. match_url: LEFT UNVERIFIED (RETURNS None FOR NFL)
+----------------------------------------------------------
+Same reasoning as every other sport's rollout on this client: NFL is deliberately left out of
+_URL_SPORT, so match_url returns None for an NFL event rather than building a wrong-sport URL
+off tennis's "/sport/tennis/..." template. No NFL page URL confirmed against a real page yet.
+
+5. VERIFIED LIVE 2026-07-26
+-----------------------------
+fetch_nfl_events() -> 16 games with odds, e.g.:
+  Seattle Seahawks 1.48 vs New England Patriots 2.65
+  Los Angeles Rams 1.51 vs San Francisco 49ers 2.58
+  Pittsburgh Steelers 1.62 vs Atlanta Falcons 2.3
+fetch_nfl_match_props(first game) -> align_keys ['match_winner', 'nfl_line'], e.g.
+  match_winner [('Seattle Seahawks', 1.48), ('New England Patriots', 2.65)]
+  nfl_line     [('Seattle Seahawks -4.5', 1.9), ('New England Patriots +4.5', 1.9)]
+supports_nfl(BetrightClient()) is True. Full test suite (1060 passed, 1 skipped) still green,
+including the existing betright MLB/footy tests.

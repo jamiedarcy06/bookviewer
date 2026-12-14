@@ -1,0 +1,31 @@
+Tradiebet — NRL (Rugby League)
+Verified live 2026-07-24 (Newcastle Knights v Sydney Roosters, 8 fixtures).
+
+Same master-events + quick-markets + per-match /markets path as AFL. Uses
+_build_footy_categories (team-total reattach + tryscorer split), not the plain builder.
+
+Endpoint / filter:
+  GET /api-events/public/master-events/rugby-league
+  Master.Name contains "Australia National Rugby League" AND does NOT contain "Women"
+  (that slug also carries NRLW + England Super League / Championship).
+  EventType/SubType = rugby-league / australia-national-rugby-league
+
+Moneyline: Description "Match Winner (2 Way Including Overtime)", 2-way -> match_winner.
+VERIFIED. (3-way "1st Half Result (3 Way)", "2nd Half Result", "Half-time Result" etc stay
+tradiebet_only.)
+
+Market Description -> align_key  [tradiebet_nrl_align_key] (order matters — team/tries
+checked before the generic total):
+  Match Winner (2 Way Including Overtime)        -> match_winner
+  Match Handicap {+/-N}                          -> nrl_line
+  Total Match Points Over/Under {N}              -> nrl_total_points
+  Total Match Tries Over/Under {N}               -> nrl_total_tries
+  1st Half Total Points Over/Under {N}           -> nrl_first_half_total_points
+  Home/Away Team Total Match Points Over/Under   -> nrl_team_total_points  (bare Over/Under ->
+                                                    REATTACH names[0]/names[1] team)
+  Home/Away Team Total Tries Over/Under          -> nrl_team_total_tries   (REATTACH team)
+  Anytime Tryscorer                              -> nrl_player_tries (thr 1, split per player)
+  Player to Score 2/3 Tries                      -> nrl_player_tries (thr 2/3, split)
+  everything else -> tradiebet_only:...
+Player names abbreviated "Best, B" (not among the 2 competitors, pass through). No
+2nd-half-total, player-points/tackles/run-metres.

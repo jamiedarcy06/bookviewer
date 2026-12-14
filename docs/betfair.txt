@@ -1,0 +1,210 @@
+BETFAIR EXCHANGE (api.betfair.com) API -- NOTES
+=======================================================
+Source: official docs (https://docs.developer.betfair.com) plus live calls
+against the production Sports AP(ING) API, 2026-07-19, using a real
+Application Key + account login (see .env / bookviewer/bookies/betfair.py).
+Unlike every other bookie in this app, this is NOT a public/guest endpoint
+reverse-engineered from browser traffic -- it's Betfair's official
+authenticated Betting API, and needs real credentials to call at all.
+
+
+1. AUTHENTICATION
+------------------
+Two things are required, both already provisioned in .env:
+  - An Application Key (X-Application header on every call) -- issued by
+    Betfair's developer program against a real account.
+  - A logged-in session token -- obtained via "interactive" login (no TLS
+    client certificate needed, unlike the "non-interactive"/bot login flow
+    Betfair also offers, which requires a cert and is not used here):
+
+    POST https://identitysso.betfair.com/api/login
+      Headers: X-Application: {appKey}
+               Content-Type: application/x-www-form-urlencoded
+               Accept: application/json
+      Body:    username={username}&password={password}
+      -> {"token": "...", "product": "{appKey}", "status": "SUCCESS", "error": ""}
+
+  Every subsequent Betting API call then carries:
+    X-Application: {appKey}
+    X-Authentication: {token}
+
+  Session tokens aren't indefinite; this client re-logs-in lazily whenever
+  a call's error data.APINGException.errorCode is one of
+  INVALID_SESSION_INFORMATION / NO_SESSION / INVALID_APP_KEY, rather than
+  proactively refreshing on a timer.
+
+
+2. THE BETTING API IS JSON-RPC, NOT REST
+-------------------------------------------
+  POST https://api.betfair.com/exchange/betting/json-rpc/v1
+  Body: a JSON array of {"jsonrpc":"2.0","method":"SportsAPING/v1.0/{Method}","params":{...},"id":1}
+  Response: a JSON array of {"jsonrpc":"2.0","result":...,"id":1} (or
+  {"error":{...}} in the same slot) -- this client always sends a single-
+  element batch and reads response[0].
+
+
+3. TENNIS EVENT TYPE
+---------------------
+GET-equivalent SportsAPING/v1.0/listEventTypes confirms live:
+  {"eventType": {"id": "2", "name": "Tennis"}, "marketCount": 7255}
+
+
+4. MONEYLINE ("Match Odds") -- the overview grid's column
+------------------------------------------------------------
+SportsAPING/v1.0/listMarketCatalogue
+  params: {"filter": {"eventTypeIds": ["2"], "marketTypeCodes": ["MATCH_ODDS"]},
+           "sort": "FIRST_TO_START", "maxResults": "1000",
+           "marketProjection": ["EVENT", "COMPETITION", "MARKET_START_TIME", "RUNNER_DESCRIPTION"]}
+  -> list of markets, each exactly one match:
+       marketId       "1.260178561"  -- used as this client's event_id
+       marketName     "Match Odds"
+       event.id       Betfair's own per-MATCH grouping id (distinct from
+                       marketId!) -- every other market type for the same
+                       match (Set Betting, etc.) shares this event.id, not
+                       the marketId. Needed by fetch_match_props to sweep
+                       the full market list for one match.
+       event.openDate ISO 8601 with trailing "Z" -- match start estimate
+       competition.name   "ATP Estoril 2026" / "WTA Prague 2026" / "Granby
+                       Challenger 2026" / "ITF Darmstadt" -- Betfair mixes
+                       tour level, Challenger and ITF under one
+                       eventTypeId/marketType with no separate series the
+                       way Kalshi has, so (deliberately, unlike Kalshi)
+                       this client doesn't filter any of it out.
+       runners        exactly 2 for a completed singles/doubles matchup:
+                       [{"selectionId": 8979695, "runnerName": "Aleksandar Vukic", ...}, ...]
+                       (selectionId is this market's own per-runner id,
+                       stable within the market, used to line runners up
+                       with their prices from listMarketBook)
+
+This call returns metadata only, no prices. maxResults=1000 comfortably
+covers currently-open tennis Match Odds markets (262 live when checked);
+there's no documented pagination cursor on this endpoint, so a real day
+with >1000 concurrently open tennis matches (never observed) would
+silently truncate -- not handled, since it's never happened in practice.
+
+
+5. PRICES -- listMarketBook, batched
+----------------------------------------
+SportsAPING/v1.0/listMarketBook
+  params: {"marketIds": [...up to 40...], "priceProjection": {"priceData": ["EX_BEST_OFFERS"]}}
+  -> per market: {"marketId", "status" ("OPEN" while tradeable), "inplay"
+     (bool -- whether the match has started), "runners": [{"selectionId",
+     "status", "ex": {"availableToBack": [{"price", "size"}, ...],
+     "availableToLay": [...]}}]}
+
+  availableToBack[0].price is the best price CURRENTLY BACKABLE for that
+  runner -- already true decimal odds you could transact at this instant,
+  unlike Polymarket/Kalshi's probability order books. No bid/ask-midpoint
+  math needed; odds_a/odds_b are themselves executable (see models.py).
+
+  Batch size limit verified live by binary search: 40 marketIds per call
+  with EX_BEST_OFFERS succeeds; 50 fails with error code TOO_MUCH_DATA.
+  (Betfair's docs mention a lower cap for richer projections like
+  EX_ALL_OFFERS/EX_TRADED -- not used here, so not verified.)
+
+
+6. FULL MARKET SWEEP FOR ONE MATCH (fetch_match_props)
+-----------------------------------------------------------
+Given a MATCH_ODDS marketId, first resolve its event.id (one
+listMarketCatalogue call filtered by marketIds=[that id]), then:
+  SportsAPING/v1.0/listMarketCatalogue
+    params: {"filter": {"eventIds": [event.id]}, "maxResults": "100",
+             "marketProjection": ["MARKET_DESCRIPTION", "RUNNER_DESCRIPTION"]}
+  returns every market Betfair currently lists for that match. Verified
+  live against an ATP 250 match: just "Match Odds" (MATCH_ODDS) and "Set
+  Betting" (SET_BETTING, 4 runners -- "{Player} {set score}" per
+  combination, e.g. "Pellegrino 2-0"). A later WTA match also exposed
+  "Set {n} - Correct Score" (SET_CORRECT_SCORE) -- see below.
+
+  A WTA main-tour match (Kawa v Badosa, Hamburg 2026-07-20) exposed a
+  fuller book -- its 10 markets, with the marketType code each carries:
+       "Match Odds"           MATCH_ODDS        -> match_winner
+       "Set 1 Winner"         SET_WINNER        -> set1_winner
+       "Set 2 Winner"         SET_WINNER        -> set2_winner
+       "Set 1 - Correct Score" SET_CORRECT_SCORE -> set1_correct_score
+       "Total Games"          COMBINED_TOTAL    -> match_total_games
+       "Handicap"             HANDICAP          -> match_games_handicap
+       "Number of Sets"       NUMBER_OF_SETS    -> match_total_sets
+       "Set Betting"          SET_BETTING       -> match_set_betting
+       "Kawa To Win A Set?"   PLAYER_A_WIN_A_SET -> betfair_only:
+       "P Badosa To Win A Set?" PLAYER_B_WIN_A_SET -> betfair_only:
+
+  SET_WINNER is the per-set match-winner market. Like SET_CORRECT_SCORE it
+  reuses one marketType code for every set, so the set number is parsed
+  from the marketName ("Set 2 Winner") in betfair_align_key. Its two
+  runners are the full player names, so they cluster directly with the
+  other bookies' set{n}_winner outcomes.
+
+  COMBINED_TOTAL / HANDICAP are LADDER markets, and the one structural
+  wrinkle in Betfair's whole book: unlike every other market, the SAME
+  selectionId recurs once per alternate line, and the line value lives on
+  the runner's `handicap` field in listMarketBook, NOT in its name. So the
+  join can't be selectionId-only (it collides) -- the runner NAME is stable
+  per selectionId (taken from the catalogue), while the line + price come
+  from each book runner. betfair.py rebuilds one PropLine per line:
+    - COMBINED_TOTAL: runners "Over"/"Under" share a line value -> label
+      "Over 21.5"/"Under 21.5", grouped by that value.
+    - HANDICAP (whole-match GAMES handicap; line values are game-scale,
+      ~+/-0.5..11.5): one player at +h, the other at -h -- complementary,
+      so grouped into one line by keying on the handicap from a single
+      reference player's perspective. Labels keep each runner's own signed
+      value, with the player name recovered to the full contestant form
+      ("Veronika Podrez -1.5") -- see ABBREVIATED NAMES below.
+  NUMBER_OF_SETS ("Two Sets"/"Three Sets") is translated to an Over/Under
+  threshold ("Under 2.5"/"Over 2.5") exactly like ladbrokes.py's own
+  set-count market, and re-namespaced to betfair_only: if the two-counts-
+  differ-by-one shape doesn't hold (a Bo5 book, never observed live).
+  Verified live with real prices across several matches (A Muller v Navone,
+  El Seidel v Snigur, 2026-07-20): each ladder pairs and clusters against a
+  canonical Over/Under form with no false arb off the back/lay spread.
+
+  SET_BETTING (whole-match set scoreline, "M Sherif 2-0") -> match_set_betting,
+  the shared key TAB/Sportsbet/Ladbrokes/Betr all reach from their own "Set
+  Betting" market and Kalshi from its "Exact Match Score" series. Aligned for
+  comparison only, NOT arb-verified (see props.is_verified_market).
+
+  So MATCH_ODDS, SET_WINNER, SET_CORRECT_SCORE, COMBINED_TOTAL, HANDICAP,
+  NUMBER_OF_SETS and SET_BETTING map to a shared align_key
+  (props.betfair_align_key); everything else (To Win A Set) renders under its
+  own betfair_only: namespaced key rather than being guessed into the vocabulary.
+
+  ABBREVIATED NAMES -- the single biggest cross-bookie alignment hazard here.
+  Betfair does NOT quote a player consistently: the same match yields "Marie
+  Bouzkova" (MATCH_ODDS), "M Bouzkova" (an initial), "Je Bouzas Maneiro" (a
+  two-letter stub), and "Vero Podrez"/"Domi Salkova" (a TRUNCATED given name).
+  The truncated form is the dangerous one -- it isn't a single-letter initial,
+  so text_normalize's initial matching can't unify "Vero" with "Veronika", and
+  the outcome silently renders as a SECOND row beside the other bookies'
+  full-name row at the same line (caught live on Podrez v Suh Lee and Ruzic v
+  Salkova, in match_games_handicap). betfair.py therefore recovers every
+  player-named label against the match's two MATCH_ODDS contestants
+  (_best_contestant / _recover_player_name): a shared surname token is enough
+  to pick the right one uniquely, and anything that doesn't resolve to a
+  strict single winner is left verbatim rather than guessed. Applied to
+  HANDICAP, SET_BETTING and SET_CORRECT_SCORE.
+
+  SET_CORRECT_SCORE (per-player set scoreline) -> set{n}_correct_score,
+  aligning with Betr/Ladbrokes/Sportsbet's own set correct-score markets.
+  Two Betfair-specific quirks handled in the client (see betfair.py):
+    - The set number is NOT in the marketType code (same code for every
+      set) -- it's only in the human marketName "Set 1 - Correct Score",
+      so betfair_align_key parses it from there.
+    - Runner names are "M Bouzkova 6 - 0": a spaced-dash scoreline (every
+      other bookie is a bare "6-0") and an inconsistently abbreviated
+      player -- one side a single initial ("M Bouzkova"), the other a
+      two-letter stub ("Je Bouzas Maneiro"). _recover_correct_score_label
+      collapses the dash and swaps the fragment for the full contestant
+      name (matched off the MATCH_ODDS runners) so both players cluster.
+  Aligned for side-by-side comparison only, NOT arb-verified (see
+  props.is_verified_market).
+
+
+7. MATCH DEEP LINK
+--------------------
+https://www.betfair.com/exchange/plus/tennis/market/{marketId}
+  -- Betfair Exchange's standard per-sport market URL (same shape across
+  every sport, e.g. .../football/market/..., .../horse-racing/market/...);
+  confirmed live to return 200 for a real tennis marketId (the page is a
+  client-rendered SPA, so a 200 doesn't by itself prove the specific
+  market loads, but this URL scheme is Betfair's well-established public
+  convention, not a guess).

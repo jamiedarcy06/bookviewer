@@ -1,0 +1,86 @@
+CROWNBET (sports.crownbet.bmapollo.com) — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================================
+Live probing of the Apollo GraphQL endpoint on 2026-07-23. See crownbet.txt
+for the general tennis/GraphQL shape -- this file only covers what's
+different for MLB.
+
+1. FINDING THE SPORT AND COMPETITION
+--------------------------------------
+`query { sports { id name } }` lists Baseball as its own sport id
+(BASEBALL_SPORT_ID = 7f24c88b-33be-5637-9a9e-f2556b703c38, same pinned-with-
+re-resolve-on-miss contract as TENNIS_SPORT_ID). Its baseCompetitions tree
+carries 5 leagues: "Major League Baseball" (the one we want), "Baseball
+Futures" (MLB 2026 Futures), "Korean Baseball Organization", "Nippon
+Professional Baseball", "Taiwan Baseball League". Unlike tennis (every
+competition under the sport is swept, since an outrights-only tournament
+just drops out in _to_normalized for lacking a head-to-head market),
+baseball's siblings are genuinely different leagues -- _competitions' new
+`name_filter` param restricts the sweep to exactly "Major League Baseball",
+same reasoning palmerbet.py/playup.py already apply to their own boards.
+
+2. MARKET SHAPE -- SPARTAN, VERIFIED ACROSS ALL 5 LIVE FIXTURES
+--------------------------------------------------------------------
+Full sweep of every market on all 5 live MLB fixtures (Atlanta Braves v San
+Diego Padres and 4 others) found only three market shapes beyond per-player
+props:
+
+  "head to head"           -> match_winner    (shared with tennis directly --
+                                                verified genuinely two-way for
+                                                baseball too, e.g. Atlanta
+                                                Braves/San Diego Padres, no
+                                                Draw)
+  "handicap +1.5"/"-1.5"   -> game_run_line   (self-labelled both sides, e.g.
+                                                "Atlanta Braves -1.5"/"San
+                                                Diego Padres +1.5" -- no
+                                                reattachment needed, same as
+                                                this bookie's tennis ladders)
+  "total runs 7.5"/"8.5"   -> game_total_runs (self-labelled, "Over +7.5"/
+                                                "Under +7.5")
+
+Neither new prefix ("handicap ", "total runs") collides with tennis's own
+"set handicap"/"match handicap games"/"match total games" prefixes -- checked
+both directions before shipping.
+
+No first-5-innings market, no per-team total, no NRFI, no extra-innings
+market exists on this board at all -- confirmed by sweeping every market
+name across all 5 live fixtures, not just one. Left unmapped rather than
+guessed at a shape never observed, the same discipline picklebet.py's MLB
+rollout applied when it found no first-5-innings market either.
+
+The overwhelming majority of the board (~80 markets on the Atlanta Braves
+fixture alone) is per-player "runs batted in"/"hits" props (one market per
+player, ladder-shaped: 1+/2+/3+/4+). As of 2026-07-23's second sweep these ARE
+aligned -- "player runs batted in {Player}" -> player_rbis on every fixture,
+"player hits {Player}" -> player_hits (seen only on Tigers v Royals). Each
+market's selections are the player's own win-only "N+" ladder ("Player runs
+batted in - Michael Harris 1+ (Match)"); _build_categories splits these into
+one PropLine per (player, threshold) via mlb_player_over_label rather than one
+shared PropLine, since a shared line would make unrelated players' bets look
+like complementary legs of one market to build_outcome_rows' clustering. No
+other per-player stat (hits allowed, walks, stolen bases, home runs, total
+bases, strikeouts) was found on this board across the 5 fixtures swept --
+left unmapped rather than guessed.
+
+3. WHAT NEEDED NO CHANGES
+----------------------------
+_to_normalized needed only a `sport` param: MLB event names are ALSO joined
+with " vs " ("Atlanta Braves vs San Diego Padres", verified live), so the
+existing name-split logic works unchanged; its "head to head" market lookup
+is an exact lowercase string match already shared with tennis, and the
+doubles "&"->"/"  conversion is a harmless no-op for team names (never
+contain "&"). _build_categories, _trading_price, _parse_odds, and
+_events_for_competitions (the aliased-batch GraphQL walk) are entirely
+name/count-driven, never sport-specific, and needed zero changes.
+`events(competition_id)` already returns each event's markets inline (see
+the module docstring) for MLB too, so fetch_mlb_board/fetch_mlb_all_props/
+fetch_mlb_match_props mirror their tennis counterparts exactly, just walking
+the MLB competition list instead. match_url was never overridden for either
+sport (returns the base None), so nothing needed fixing there.
+
+4. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live CrownBet + Polymarket + Kalshi +
+Sportsbet + TAB + TabTouch + Ladbrokes + Betr + Betright + PointsBet +
+Unibet + Tradiebet + Picklebet + Palmerbet + PlayUp MLB boards: all 5 of
+CrownBet's live games matched correctly against all fourteen other bookies
+(15/15 present in every group), 0 false positives.

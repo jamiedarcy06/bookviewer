@@ -1,0 +1,74 @@
+Sportsbet AFL (Australian Rules) -- reverse-engineering notes
+Verified live 2026-07-24 against a full market sweep of Melbourne v Geelong
+Cats (eventId 10703162) and the AFL round slate.
+
+ENDPOINTS
+Same host/gateway as tennis and MLB (www.sportsbet.com.au/apigw/...). AFL is
+sportsId=50. The "AFL" competition is filtered by competitionName=="AFL"
+(the sportsId can carry pre-season/other comps, same reason MLB filters
+baseball to "Major League Baseball"). Events + SportsCardOrResultedEvent +
+MarketGroupings/{id}/Markets, identical shape to the tennis/MLB paths -- the
+footy fetch reuses _get_events / _footy_card_markets / _get_group_markets.
+
+MONEYLINE (overview)
+Primary market is "Head to Head", 2 selections = the two teams, no draw
+selection offered (a drawn game refunds, so a 2-way arb across both teams is
+safe). participant1/participant2 == the two team names, so _to_normalized
+maps odds by selection name unchanged.
+
+CORE ARBABLE MARKETS  (align_key)
+  "Head to Head"                    -> match_winner
+  "Line"                            -> afl_line
+       selections are the two team names, each carrying its own SIGNED
+       handicap in displayHandicap ("Melbourne" -1.5 / "Geelong Cats" +1.5).
+       Built as "{team} {displayHandicap}" -- same as MLB run line. Clean
+       complementary 2-way.
+  "Total Game Points - Over/Under"  -> afl_total_points
+       selections "Over"/"Under", line in unformattedHandicap (176.5).
+       Built as "Over 176.5"/"Under 176.5".
+
+PLAYER PROPS  (all per-player Over/Under count-stats)
+  "{Player} - Disposals"            -> afl_player_disposals  (O/U)
+       selections "{Player} Over"/"{Player} Under", line in
+       unformattedHandicap -> "Tom Sparrow Over 25.5". This is the VERIFIED
+       2-way that lets the win-only ladder rungs arb.
+  "N+ Disposals" / "N+ Goals"/"1+ Goal" / "N+ Marks" / "N+ Tackles" /
+  "N+ Kicks" / "N+ Handballs" / "N+ Clearances" / "N+ Fantasy Points"
+                                    -> afl_player_{stat}  (win-only ladder)
+       one market lists MANY players; each selection is one player's rung.
+       Split into per-selection single-outcome PropLines converted to
+       "{Player} Over N-0.5" (n_plus_over_label) -- so unrelated players in
+       one market never look like complementary legs. A rung arbs only once
+       some bookie's own O/U line proves that (player, threshold) is 2-way.
+       Stat word map in props.py::_AFL_STAT_KEYS.
+
+DELIBERATELY NAMESPACED (sportsbet_only:, displayed but never arbed)
+  "Big Win Little Win", "Pick Your Line"/"Pick Your Own Total" (interactive
+  ladders), "1st/2nd/3rd Goal", "Most Disposals/Marks/Tackles/..." (multiway
+  first/most markets), quarter/half-scoped goal markets ("1+ Goal - 2nd
+  Quarter"), "N+ Hitouts" (no O/U counterpart keyed), "Either Player ..."
+  and "... Combined" combos, "Total Match Points" (exact points-bucket
+  multiway, NOT the O/U total). These are narrower or multiway propositions
+  that must not be read as the whole-match two-way markets.
+
+GOTCHAS
+- "Total Game Points - Over/Under" is the O/U total; "Total Match Points"
+  (points bucket, "150 Points or less"/"151-160"/...) is a DIFFERENT multiway
+  market -- kept namespaced.
+- Line's displayHandicap is already correctly signed per side; do not derive
+  the opposite side's sign from the other -- read each selection's own field.
+
+DISPLAY-ONLY ALIGNMENTS (2026-07-24, aligned side-by-side but NOT arbed):
+  "1st Goal"->afl_first_goal, "Last Goal"->afl_last_goal (bare players).
+  "Winning Margin" (1-24/25+ +Draw)->afl_margin_25;
+  "Winning Margin Spread" (1-19/20-39/40-59/60+ +Draw)->afl_margin_20band.
+Scoped/other goal markets ("1st Goal - Melbourne", "1st Goal - 2nd Quarter",
+"2nd Goal", "First Goal Scorer Quaddie") and other margin schemes ("Super Margin",
+"Exact Winning Margin", "2-Point Winning Margin Spread") stay sportsbet_only.
+
+MORE ALIGNMENTS (2nd pass): "Exact Winning Margin" (per-point 1..59/60+ +Draw)->
+afl_margin_exact [display-only]. "Total Goals - Over/Under"->afl_total_goals,
+"{Team} - Total Goals O/U"->afl_team_total_goals (ARB-verified clean O/U, built via
+_footy_total_outcomes like the points total). NB "Super Margin" here is 10pt bands
+capped at 90-99 (21 outcomes) -- a DIFFERENT partition from Betright/Ladbrokes'
+100+-capped bands -> stays namespaced (must not fabricate a cross-book arb).

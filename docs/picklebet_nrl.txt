@@ -1,0 +1,28 @@
+Picklebet — NRL (Rugby League)
+Verified live 2026-07-24 (North Queensland Cowboys v Brisbane Broncos, 7 fixtures).
+
+Same Firestore path / _build_footy_props as AFL. Coverage is real and richer than the old
+"NRL only, sparse" note assumed.
+
+Filter:
+  sport == "RUGBY_LEAGUE"  (NOT NRL)  — its tournaments are NRL / NRLW / Super League;
+  filter to tournament name == "NRL". ("RUGBY" is a separate sport = union, ignore.)
+
+Moneyline: mainMarket marketType DRAW_NO_BET_INC_OT (WINNER for some comps), FRANCHISE_HOME/
+_AWAY, 2-way no Draw -> match_winner. VERIFIED.
+
+marketType -> align_key  [picklebet_nrl_align_key]:
+  HANDICAP_TOTALPOINTS "Line (Inc. ET/OT)"          -> nrl_line  (LADDER — split, see AFL)
+  MATCH_OVERUNDER_TOTALPOINTS "Total Match Points"  -> nrl_total_points  (LADDER — split)
+  FIRST_HALF_TOTAL "1st half - total"               -> nrl_first_half_total_points
+                             (clean 2-way, one market per threshold; line from attributes.threshold
+                              or the outcome text -> _footy_first_half_total)
+  PLAYER_NUMBEROFEVENTS_TRY_1 "Anytime Try Scorer"  -> nrl_player_tries (thr 1, split)
+  PLAYER_NUMBEROFEVENTS_TRY_2 "2+ Try Scorer"       -> nrl_player_tries (thr 2)
+  PLAYER_NUMBEROFEVENTS_TRY_3 "3+ Try Scorer"       -> nrl_player_tries (thr 3)
+  WIN_LOSE_DRAW / 1x2 / FIRST_HALF_WIN_LOSE_DRAW (3-way, has Draw — MUST NOT hit match_winner),
+    HALF_TIME_FULL_TIME, *_MARGIN_RANGES, PLAYER_SCORELAST/PARTICULARSCORE*, MULTI_PLAYER_*,
+    PERIOD_* -> picklebet_only:...
+
+No total-tries, team-total, 2nd-half-total, player-points/tackles/run-metres single markets
+(SGM-only or absent) — those NRL keys stay unpaired on Picklebet.

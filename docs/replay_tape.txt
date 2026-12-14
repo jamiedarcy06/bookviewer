@@ -1,0 +1,144 @@
+REPLAY TAPE: FAST FAIR-MODEL EXPERIMENTS
+Date: 2026-11-18 (Australia/Sydney)
+Code: backend/internal/tape, backend/cmd/tape, research/experiment.py
+
+WHY
+
+The archive is the journal replayed through the whole model: the engine's view
+of every market at every frame (which books are fresh, depth overlays, kickoff),
+then fair.Evaluate/Blend on every market whose books changed, then the archive
+builder's positions/stretches/closing. Any edit to the model sources is a new
+profile and a full replay from the start of the journal (~27 h for 8 days at
+~66 frames/s, 2026-11-18), because the replay is strictly in order and the
+archive keeps only its outputs (EV >= floor), not the model's inputs.
+
+Most of that work does not depend on the fair model. The replay is now two
+halves (research/replay.go, 2026-11-18):
+
+  View   (engine + dirty tracking + market hash): which markets' economic
+         inputs changed at each frame, and how each looked. Depends on the fair
+         config only through MaxAge (quote freshness).
+  Pricer (fair.Evaluate + Blend + row bookkeeping): what the model makes of
+         each changed market. research.PriceMarket is pure, so markets can be
+         priced in parallel across frames; Pricer.Apply applies them in order.
+
+The tape records the View once. A run prices it under any model and feeds the
+archive builder (archive.NewBuilder + Ingest + Consume) exactly as the journal
+replay does.
+
+GUARANTEES (live_test.go TestLiveEquivalence, against the journal itself)
+
+- Every frame's research.Update priced off the tape equals the journal
+  replay's, compared as JSON.
+- tape run with the recorded configs writes the same archive files, byte for
+  byte, as `research build` over the same frames in one pass. At scale
+  (2026-11-19): a run to frame 810000 (through 12 Nov's games finishing)
+  matched the builder on all 7 game files / 3,707 bets (all but each file's
+  flush `cutoff`, which depends on where the builder's passes ended) and on
+  the 201 MB open.json, byte for byte.
+- A run skips the fair model for markets no bettable venue quotes (63% of
+  pricings on 2026-11-11): fair.Evaluate gives them no rows, and their closing
+  detail reaches the archive builder only where the output reads it -- the
+  first detail of a game (it names the game's file) and an economic market
+  holding a position (its fair is then priced on the spot). The archive
+  files are identical with -price-all.
+- The Pricer and the archive builder run as partitions by canonical fixture
+  (everything either keeps is per market / per fixture); segments decode
+  concurrently; each batch of frames is priced across every core.
+
+WHAT AN EXPERIMENT MAY CHANGE
+
+- Any fair.Config field except max_age_ns, per run, as a JSON patch merged onto
+  each run record's config (encoding/json semantics: a map field gains/replaces
+  keys -- {"bettable": {"novig": true}} adds Novig).
+- The fair package's code: edit, rebuild tape-managed.exe, run.
+- NOT: MaxAge, the engine (views, depth overlays, kickoff gating), market
+  identity/alignment, feeds. Those change the views: rebuild the tape.
+
+LAYOUT
+
+DATA/research/tape/state.json.zst   builder checkpoint (replay working set)
+DATA/research/tape/<seq>.tape.zst   sealed segments (~18000 frames each)
+DATA/research/experiments/NAME/     cache/ (archive files), archive.json +
+                                    archive.parts/ (published), settlements.json
+                                    (seeded from the live one; the live file is
+                                    never written), experiment.json
+
+A segment is self-contained (its own string/fixture tables and quote
+baselines). A quote is stored as its body (times zeroed) only when that
+changed, and its times as integers relative to the frame plus a location
+class each ('z' zero, 'u' UTC, 'l' time.Local -- the journal's "+11:00"
+stamps parse to Local); any other time stores the whole quote.
+
+COMMANDS
+
+  tape-managed.exe build -data DATA -dir DATA/research/tape [-budget 20m]
+      continue the tape from its checkpoint; crash-safe (segments sealed, then
+      the checkpoint; unlisted segments are leftovers and removed).
+  python research/experiment.py run baseline
+      the recorded configs, priced off the tape: what experiments compare to.
+  python research/experiment.py run wide3c --patch "{\"max_exchange_spread\": 0.05}"
+  python research/experiment.py score NAME [--rules-file rules.json]
+  python research/experiment.py list
+  tape-managed.exe backtest -manifest .../archive.json [-rules JSON] [-bets]
+      the archive page's backtest (internal/backtest) over any published
+      archive, default rules = the page's DefaultRules.
+
+SPEED (measured 2026-11-18, machine busy with three other replays)
+
+  tape build      ~75 frames/s alone (the View half of the replay: engine +
+                  market hashes), ~2 GB of tape per journal day.
+  tape run        60,000 frames (2 h of journal, 15.8M market changes) in
+                  ~1,040 CPU-seconds: ~15-20 min per journal day on 12 idle
+                  cores. Side by side on the same busy machine (2026-11-19):
+                  `research build` 1,320 s, tape run 248 s (5.3x; 4 segment
+                  decoders -- decoding is the floor -- 389 s with 2). The
+                  810,000-frame run took 75 min with 2 decoders.
+
+  Next speedups, each its own verified change: memoise fair.Blend per
+  (market, excluded venue) inside a pricing (needs a fair edit: Evaluate and
+  the closing detail compute the same blends twice); a binary segment format
+  (JSON decoding is ~20% of a run); an approximate kickoff window (price only
+  markets within W of kickoff -- not exact: a market unchanged since before
+  the window would carry the window's entry time on its closing read, and the
+  backtest's consensus close judges staleness by it).
+
+RESUMING (exact since 2026-11-19)
+
+A tape build resumes from its checkpoint (research.State) after a stop or a
+crash. Until research.State v2 a restore marked every market dirty, so the
+first frame after it re-read them all; a continuous replay re-reads a market
+only when something touches it or its next scheduled time passes. The two
+differ wherever the schedule misses a time-driven change -- engine
+ResearchMarket schedules a streamed Polymarket/Kalshi book's re-read at its
+time + 1 minute while the overlay lapses at 90 s (streamedBookFresh), so a
+continuous replay keeps a lapsed overlay until the market is touched. A
+backfill stopped at frame 28400 and resumed drifted from a continuous one by
+44 bytes of archive at frame 810000. v2 checkpoints keep the replay's own
+tracking (expires, market_fixture, last_prune) and restore without the
+re-read: a v2 build stopped at 28400 and resumed matches an uninterrupted one
+(every View to 40000, and the archive's open.json + state), and a tape paused
+and resumed at 810000 priced to 950000 matched the live archive's continuous
+build on all 10 of 12 Nov's games (5,215 bets). The archive
+builder restores the same way, so its restarts no longer perturb it either.
+
+The 60 s / 90 s mismatch itself is a model question (it changes what the
+fair sees near a lapsing book) and is left as it is: a fix is a new profile
+and a rebuild.
+
+MEMORY
+
+A run holds the archive builder's open-game state (~2-3 GB on a busy slate)
+plus a few batches of decoded frames; `tape run` defaults to a 3 GiB soft
+heap limit at the default GOGC. A first full-history run at GOGC=400 under a
+6 GiB limit (with deeper queues) was stopped for low system memory while the
+live server, the archive rebuild and the backfill shared the machine
+(2026-11-19). Run experiments when the archive builder is caught up, or pass
+-memory to trade CPU (GC) for less memory.
+
+LIMITS
+
+- The tape covers what has been built: experiments price the sealed segments
+  only. Backfilling the whole journal is one in-order replay of the View half.
+- Settlement is the archive's (Python bookviewer.ev_results.settle) against
+  the live results.json: games without a fetched result stay pending.

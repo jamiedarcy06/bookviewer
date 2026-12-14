@@ -1,0 +1,224 @@
+RECORDING AND BACKTEST STORAGE PLAN
+Date: 2026-11-09 (Australia/Sydney)
+Status: lossless part IMPLEMENTED 2026-11-11 (see the section at the end); the
+60s/15s archival sampling is deliberately NOT implemented (decide on measured data).
+
+PURPOSE
+
+Keep useful pre-match research data with much lower permanent storage usage.
+The user backtests fairly frequently and accepts some replay time, but does not
+want to unpack the archive onto disk or maintain a huge duplicate SQLite store.
+Depth, available liquidity and betting limits MUST be recorded alongside prices.
+
+AGREED RECORDING WINDOW AND CADENCE
+
+- Record fixtures only within the final 24 hours before kickoff; no in-play data.
+  The current Go engine already filters incoming fixtures to this window.
+- From 24 hours until 4 hours before kickoff: sample every 60 seconds.
+- From 4 hours before kickoff until kickoff: sample every 15 seconds.
+- A 5-second cadence in the final 20 minutes is OPTIONAL, not the initial default.
+  Add it only if comparison against detailed history justifies the extra storage.
+- These limits apply to archival recording, not acquisition or the live board.
+  Live collection and pricing may continue at their existing faster frequencies.
+- At each boundary, sample the latest state actually available by that boundary.
+  Do not average prices, retain interval maxima, or use a later observation.
+- Sample all sources and complementary outcomes consistently at the boundary.
+  Each source retains its own observation time; consistency does not imply that
+  all books were fetched simultaneously.
+- Record changed fields only between samples. Do not rewrite an unchanged market
+  just because another sampling boundary passed.
+- Retain batched freshness/coverage information for unchanged observations.
+- Sampling must not depend on live EV, thresholds, or whether a bet was selected.
+
+DATA THAT MUST SURVIVE
+
+- Fixture/sport/team identity, market identity, subject/player, line, side labels,
+  eligibility and relevant settlement semantics represented by the current model.
+- Prices on both sides for every retained source, including the bid/ask inputs
+  used to reconstruct fair value and executable prices.
+- Depth and liquidity: available price/size ladder levels supplied by the current
+  collectors, top-of-book availability, and explicit size units/currency where
+  needed. Preserve shares versus dollars and the information needed to convert.
+- Maximum stake/risk limits where supplied, including their units and meaning.
+  A sportsbook limit is distinct from an exchange's available order-book depth.
+- Depth-only, liquidity-only and limit-only changes qualify for recording at the
+  next sampling boundary even when the price did not move.
+- Source provenance, exchange references/tokens, delayed/stale flags, source
+  timestamps and depth timestamps. A sampled old ladder must not look fresh.
+- Unknown, unavailable, explicitly zero, withdrawn and unchanged values must have
+  separate meanings. Missing depth must never be interpreted as unlimited size.
+- Withdrawals, reappearances, expiry, startup/shutdown boundaries and collection
+  outages must remain distinguishable from a quiet market.
+- Model/settings versions and sufficient code/configuration to reproduce saved
+  analyses. A hash alone identifies code; it does not preserve that code.
+
+COMPACT REPRESENTATION
+
+1. Define fixture/market/venue/outcome metadata once per independently readable
+   block and reference it with compact local IDs thereafter.
+2. Store a complete starting snapshot followed by field-level changes. A change
+   to one side's odds or size must not rewrite both sides and static metadata.
+3. Separate economic changes from freshness updates. Batch refreshed market IDs
+   with shared timestamps where accurate, retaining individual times as needed.
+4. Encode numeric values and timestamp differences compactly. Do not introduce
+   price/size rounding or lose timestamp precision merely to save bytes.
+5. Preserve event ordering, checksums, schema versions and crash recovery.
+6. Use bounded, independently compressed blocks with an index mapping times and
+   fixtures to blocks. Choose block sizes and codec using actual benchmarks.
+
+COMPRESSED BACKTESTING WITHOUT DISK EXPANSION
+
+- Read the relevant compressed blocks directly, decompress into bounded RAM,
+  replay, and discard buffers. Never require a full uncompressed disk copy.
+- Use starting snapshots and the small index to seek to the needed period.
+  Include any preceding state needed to evaluate freshness and positions.
+- Apply the same recording-window/cadence rules during replay and retain the
+  recording policy version so results disclose their temporal resolution.
+- Keep original observation times separate from sample/availability times to
+  prevent look-ahead. Do not backdate an observation delivered after a boundary.
+- Avoid replacing the current SQLite duplication with another unbounded cache.
+  Any optional working cache should be bounded, disposable and user-clearable.
+
+SQLITE AND DERIVED OUTPUT
+
+- Compressed recordings become the permanent authoritative market history.
+- The large research SQLite index becomes optional temporary working storage;
+  preferably backtests replay the compressed format directly.
+- Stop the perpetual historical import/materialization design as part of the
+  eventual implementation. Deleting SQLite alone would cause it to be rebuilt.
+- Recompute fairs, EV, intervals and closing calculations on demand. A small
+  versioned live-signal audit is optional; repeated derived explanations should
+  not be required permanent data.
+- Results/box scores may be fetched from the API on demand, per user preference.
+  A small optional result cache is fine; retain fetch/version metadata when a
+  saved analysis needs reproducible settlement inputs.
+- Decide how the archive UI obtains summaries after removing the always-running
+  research builder. Published summaries may be retained or generated on demand,
+  with a bounded retention policy rather than uncontrolled output accumulation.
+
+SEMANTICS TO RESOLVE DURING IMPLEMENTATION
+
+- Preserve withdrawals/outages so replay cannot carry a pulled price forward.
+  Record availability transitions explicitly; do not fabricate a constant quote
+  through a known gap. Document how transitions between sample boundaries are
+  represented without implying that every intermediate price was retained.
+- Define startup and sampling-boundary scheduling, late deliveries, postponed
+  kickoffs and cadence changes without using future knowledge of kickoff times.
+- Retain a final pre-kickoff observation/closure when available, distinguish it
+  from an old last observation, and exclude post-kickoff information.
+- A transient entirely between samples may be absent. A sampled history cannot
+  establish exact sub-interval fillability or reaction timing. Report this limit
+  explicitly in backtests instead of claiming tick-level precision.
+
+VALIDATION BEFORE MIGRATION
+
+1. Prototype the encoder/decoder against representative existing recordings.
+2. Verify compact lossless encoding reproduces the original logical events,
+   including depth, limits, missing values, timestamps and withdrawals.
+3. Separately compare the proposed 60s/15s sampled replay with detailed history:
+   entry prices, qualifying bets, stake sizing, fills, CLV and aggregate results.
+   Sampling is deliberately lossy; do not conflate it with lossless encoding.
+4. Benchmark compressed disk size, encode/replay throughput, peak RAM and indexed
+   period access. Compare codecs, including current gzip and stronger options.
+5. Test restart recovery, damaged/partial blocks, missing source data, price
+   withdrawals/reappearances and depth-only/limit-only changes.
+6. Verify backtests work with no expanded archive or permanent research database.
+7. Keep existing recordings until a verified migration and replay comparison is
+   complete. Do not remove the old database until its dependencies are replaced.
+
+MEASUREMENTS INFORMING THIS PLAN (SNAPSHOTS, NOT FUTURE GUARANTEES)
+
+- Current recordings: approximately 14.35 GB on disk, representing roughly
+  142.7 GB of uncompressed JSON, mostly already gzip-compressed.
+- Research SQLite: approximately 54.3 GB; only one free 4 KiB page was reported.
+  Routine VACUUM is not the main saving opportunity.
+- Three 8 MiB compression samples: gzip level 9 saved another 3-10% versus level
+  6; XZ/LZMA saved 37-50%. Whole-archive savings and throughput are not established.
+- Three sampled recording sections: quote records contributed about 63% of
+  uncompressed record bytes and freshness markers about 35%.
+- In those sections, 617 of 2,134 comparable quote updates differed only in
+  timestamp fields, indicating an opportunity to separate freshness from prices.
+- These figures describe the earlier format and are not a capacity forecast.
+
+SCOPE OF THIS CHANGE
+
+This file is the deliverable. No recorder, backtest, supervisor or running server
+changes are authorized by this documentation request. No migration, deletion,
+recompression, server rebuild or restart is part of writing this plan.
+
+IMPLEMENTED 2026-11-11 (user: "do all of that")
+
+All recordings and the 149GB research index were deleted first (the user's call:
+feed dropouts and mismatches that day would have polluted backtests).
+
+- Location. Recordings moved to G:/bookviewer-go/recordings (HDD; the journal is
+  append-only). They had been inside the Codex app's package cache
+  (%LOCALAPPDATA% is redirected there), which an app reset deletes. .env sets
+  BOOKVIEWER_GO_DATA so every launcher agrees; the Kalshi key moved to
+  G:/bookviewer-go/kalshi. The research index stays on the SSD
+  (BOOKVIEWER_RESEARCH_DB, go_operations.py --research-db).
+- Codec. Sealed segments are zstd level 19, 64 MiB window (research/segments.py;
+  Go journal and Python research read .zst and legacy .gz). Measured on live
+  segments: gzip-6 8.3x, gzip-9 8.7x, xz-6 18.5x (0.25 GB/s decode), zstd-15
+  17.7x, zstd-19 22.7x (1.24 GB/s decode, ~1.3 MB/s encode = ~6x the journal's
+  rate). Expected ~0.8 GB/day for NBA+NFL instead of ~2 GB/day.
+- No duplicate store. Research index v2 keeps no record copy (v1's
+  `observations` table was 8x the compressed journal): per frame only its
+  location in the journal, plus market->fixture and run boundaries. Replay and
+  point-in-time inspection read the journal directly. Verified identical to v1
+  on 2,153 real frames (replay input, 21,727 market lookups, 81 inspections);
+  the index went 312MB -> 1.7MB on those frames, ingest 6.5x faster.
+- The derived replay (positions/intervals/closing -> archive page) still runs
+  continuously, since the archive page needs it. Its size is NOT small: native
+  replay keeps an interval for every eligible outcome x book (negative EV too).
+  See "DERIVED REPLAY SIZE" below; the index-size alert (5 GiB) covers it.
+- Results. Fetched ESPN results are kept in DATA/research/results.json (merged
+  on each fetch) so the disposable index never forces a refetch.
+- Budget alerts (ntfy, via the supervisor): >4 GiB recorded in 24h, research
+  index >5 GiB, or >20 sealed segments uncompressed.
+
+Not done, on purpose:
+- Field-level/freshness re-encoding of the live journal. Engine already writes
+  only changed quotes plus a `seen` heartbeat at most once a minute; on today's
+  data only 4.0% of quotes differed from their previous version purely in
+  timestamps (relay source_at / depth_at, which are real information). The
+  codec captures the repetition; a format change on the live write path is not
+  worth the risk for ~4%.
+- 60s/15s sampling. Lossy; only worth it if the measured zstd growth is still
+  too large. Compare it against full-resolution history first (VALIDATION 3).
+
+DERIVED REPLAY SIZE -> ARCHIVE CACHE (implemented 2026-11-11, user's call)
+
+- Measured first: the old archive kept a price-path interval for every
+  eligible outcome x book, negative EV included: ~77 KB per frame, ~30 GB/day
+  on the SSD, and its replay ran slower than the journal (before the wipe it
+  had replayed ~1% of history; each research-binary rebuild restarted it).
+- Now: a Go builder (backend/internal/archive, `research build`) replays the
+  journal in order, checkpointed, and keeps only stretches at or above the EV
+  floor (0%, user's choice) -- applied as each stretch closes, so nothing
+  below it is ever held. Finished games go to
+  DATA/research/cache/<profile>/days/<day>/<game>.<frame>.json.zst on the HDD;
+  open games to open.json.zst. research/cache.py publishes the archive page
+  from them (settling from results.json). No SQLite index; nothing on the SSD.
+- Verified identical to the old Python pipeline on 2,153 real frames: all
+  9,052 positions (metadata, price paths, closing values) and the 336 at the
+  0% floor; a build resumed across checkpoints matches one run byte for byte.
+- Replay speed: 31 -> ~100 frames/s (a cheap reflection hash instead of
+  JSON+SHA on every changed market, and markets priced in parallel; output
+  byte-identical over 4.2 GB of replay output). Builder ~70 frames/s, about
+  8x the busy live journal rate; it runs below normal CPU priority.
+- Profile = hash of the model source (archive, research, fair, engine, domain,
+  journal) + floor: changing the model rebuilds from the journal; edits to
+  feeds/UI/server do not. Superseded profiles are deleted.
+- "On demand": each day's state depends on the previous day's (quotes persist
+  across days), so the builder simply keeps up in the background instead of
+  replaying a requested range from scratch; the result is the same cache.
+- Each stretch also carries the bet book's ladder (5 levels, after-fee price
+  per level, the book's own limit) and the fair value's quality (weighted
+  sources, Pinnacle's limit, widest source spread, largest disagreement); a
+  change in either starts a new stretch. The archive page's rules read them:
+  liquidity at an EV = the ladder down to that EV; stakes fill down the
+  ladder; (EV, liquidity) tiers; Pinnacle/source/limit/spread rules. Rules
+  below the floor are refused.
+- Book depth recording: exchange books (Kalshi, Polymarket, Poly US) keep the
+  5 best levels per side (was 3), user's call 2026-11-11.

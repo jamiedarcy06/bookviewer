@@ -1,0 +1,173 @@
+PlayUp (nextbet "mono") — HORSE RACING notes
+============================================
+
+Source of truth for PlayupClient.fetch_racing_board (bookies/playup.py).
+Reverse-engineered and confirmed against LIVE responses on 2026-07-26/27
+(Sydney) by probing the API directly (the HAR only captured the board listing,
+not a race detail). Nothing here is guessed; fields not observed live are not
+mapped — a wrong runner number is far worse than a missing race.
+
+Racing rides the SAME backend as the sports feed (docs/playup.txt:
+wg-api.nextbet.com.au/v1 "mono" JSON:API, no auth — a plain requests.Session
+with Accept: application/json and an Origin/Referer of https://www.playup.com.au
+gets a 200). It is a wholly separate resource family (/v1/races, /v1/races/{id})
+and — unlike the sports feed — a single per-race detail call DOES return the
+whole field via JSON:API includes.
+
+
+1. THE TWO CALLS (both confirmed live)
+--------------------------------------
+
+(a) Board index — a ROLLING, time-filtered index of races. No runners, no odds.
+    GET https://wg-api.nextbet.com.au/v1/races
+        filter[status_id]=1            (Open)
+        filter[has_fixed_prices]=1
+        filter[is_future]=0
+        filter[race_type_id][0]=1      (thoroughbred; see §2)
+        sort=start_time
+        page[size]=100 & page[number]=N
+        filter[start_time][from]=<ISO> & filter[start_time][to]=<ISO>
+        include=meeting                <- CRUCIAL: folds the meeting's country
+                                          into each race's attributes.meeting
+    Timestamps: ISO-8601 WITH a tz offset and WITHOUT microseconds. A value with
+    microseconds 422s; "2026-07-26T12:55:30+00:00" (UTC offset) is accepted, as
+    is the site's own "+10:00" form. Response:
+        meta.pagination{total, total_pages, current_page, ...}
+        data[] races["<id>"]:
+            attributes.name ("1M HCap"), race_number (int),
+            start_time ("2026-07-26T12:55:00+00:00"), start_time_timestamp,
+            status{id,name} (1=Open), race_type{id,name} (see §2),
+            number_of_runners, number_of_active_runners, distance, ...
+            attributes.meeting = {id, name (= venue, "Albury"),
+                country{code ("AU"/"DE"/"GB"/...), flag}}   <- country ONLY when
+                                          include=meeting is asked (bare listing
+                                          gives {id,name} only)
+    This is the board: paginate, filter to thoroughbred + AU + about-to-jump.
+    An 18h horizon is ~70 gallop races → one or two pages at size 100.
+
+(b) Race detail — one race's full field, runners + fixed win/place prices:
+    GET https://wg-api.nextbet.com.au/v1/races/{id}?include=selections.prices
+    IMPORTANT: the runners are the `selections` resource, NOT "runners" (every
+    /v1/runners, /races/{id}/runners, /racecard/... route 404s — the resource is
+    named `selections`, and `include=selections` is what expands it; `runners`/
+    `entrants`/`competitors` includes expand nothing). Response:
+        data.attributes: name, race_number, start_time,
+            meeting{id, name, country{code}}     (country inline on the detail)
+        included[]:
+          selections["<id>"].attributes:
+            name ("West Man"), number (int SADDLECLOTH number),
+            barrier (int), status{id,name} (1=Active, 2=Scratched),
+            scratched_time (null / ISO), weight, jockey, ...
+            relationships.prices.data[] -> {type:"prices", id:"<sel>-<prod>-<bt>"}
+          prices["<id>"].attributes:
+            d_price (decimal, e.g. 2.7), price (int-scaled, 270),
+            product{id,name}   -> "Fixed Price" (id 2)
+            bet_type{id,name}  -> "Win" (id 2) / "Place" (id 3)
+    WIN vs PLACE is told apart by bet_type NAME, and only the "Fixed Price"
+    product is read — deliberately not a hard-coded product/bet-type id, so a
+    backend id reshuffle can't silently swap win for place (same guard as
+    ladbrokes_racing.txt). d_price is already decimal; a value <= 1 is treated
+    as no price.
+
+
+2. RACING CODE (race_type.id) — thoroughbred only
+-------------------------------------------------
+    1 = Gallop (thoroughbred)   <- carried
+    2 = Greyhound
+    3 = Harness
+Passed as the sole filter[race_type_id][0]=1 so the index returns gallops only.
+Only thoroughbred is carried; harness/greyhound never cross-match.
+
+
+3. FIELD MAPPING (JSON path -> model)
+-------------------------------------
+RaceEvent (per race, from the detail call):
+    bookie        = "playup"
+    event_id      = data.id                     (numeric race id, stringified)
+    race_type     = "thoroughbred"
+    venue         = data.attributes.meeting.name ("Albury")
+    meeting_name  = same
+    race_number   = data.attributes.race_number
+    start_time    = parse(data.attributes.start_time)   -> aware UTC
+    country       = data.attributes.meeting.country.code ("AU")
+RaceRunner (per selection):
+    number     = selection.number         (REQUIRED — runner dropped if absent)
+    name       = selection.name
+    win_odds   = prices[Fixed Price / Win].d_price    (None if <=1/absent)
+    place_odds = prices[Fixed Price / Place].d_price  (None if <=1/absent)
+    scratched  = selection.status.id == 2 OR selection.scratched_time set
+    barrier    = selection.barrier        (0 treated as absent -> None)
+Odds conversion: none — d_price is already decimal.
+
+
+4. SCOPE / BOUNDING (see the constants block in playup.py)
+----------------------------------------------------------
+- Thoroughbred only (race_type_id 1), AU only (meeting.country.code == "AU").
+- The index is a rolling feed, so it is horizon-filtered directly
+  (RACING_JUMP_GRACE .. RACING_BOARD_HORIZON, shared in racing.py) — NOT
+  board_dates (that is for the date-keyed feeds like TAB/Sportsbet). The
+  meeting-country filter runs on the index (via include=meeting) so no per-race
+  detail is wasted on the overseas night card; the soonest RACING_MAX_RACES AU
+  races then cost one detail call each.
+- A bad index page or a single race's detail failure is skipped, never aborting
+  the sweep.
+- Requests go through the client's shared adaptive _Pacer (bookie-name keyed),
+  same as the tennis/MLB/footy sweeps that share the nextbet per-IP budget.
+
+
+5. LIVE VERIFICATION (2026-07-27, ~13:00 UTC)
+---------------------------------------------
+fetch_racing_board() returned 8 AU thoroughbred races (Albury), e.g.:
+    Albury R1  2026-07-27T02:40:00+00:00  country=AU  runners=9
+      #1 Lord Chapel        win=81.0 place=7.5  scr=False barrier=4
+      #2 Prophet's Promise  win=2.9  place=1.2  scr=False barrier=8
+      #3 Spietata           win=3.1  place=1.2  scr=False barrier=2
+Numbers/names line up with Tradiebet's identical Albury field (cross-bookie
+runner alignment by saddlecloth number).
+
+
+RATE LIMIT + DETAIL CACHE (2026-10-15): PlayUp 429s at roughly 30 requests/min
+(single process, live), and a sweep is one detail call per race. fetch_racing_board
+therefore reuses a race's last detail for _racing_detail_ttl(time to jump): every
+sweep within 10 min of the jump, 60s within the hour, 300s beyond -- the request
+budget goes to the races whose prices are actually moving.
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  /v1/races index attributes.status {id,name}: 1 Open, 2 Closed (shut at the
+  jump), 3 Interim, 5 Paid. The API 422s any multi-value filter[status_id]
+  (both "1,2" and [0]/[1] forms), so the index is fetched unfiltered by status
+  and Open+Closed kept client-side; a Closed race reuses its cached last open
+  detail marked closed (no detail call -- the ~30 req/min budget).
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.playup.com.au/betting/racing/{gallop|harness|greyhound}/{venue-slug}/race-{n}/{raceId}
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.
+  Now opened on NextBet instead (the user's choice; same platform, ids and paths):
+  https://www.nextbet.com.au/betting/racing/{gallop|harness|greyhound}/{venue-slug}/race-{n}/{raceId}
+  -- verified live 2026-10-16 for all three codes.
+
+
+BULK PRICING + PER-ROUTE RATE LIMITS (2026-10-17, live)
+  PlayUp's limits are PER ROUTE, and every response says so in
+  x-ratelimit-limit / x-ratelimit-remaining:
+      /v1/races/{id}   (race detail)  limit 30/min   <- what kept 429ing
+      /v1/races        (the index)    limit 60/min
+  The index also takes filter[id]=<id>,<id>,... and include=selections.prices,
+  returning each listed race with the same selections/prices objects the
+  detail call does:
+      GET /v1/races?filter[id]=282305,282298&include=meeting,selections.prices&page[size]=100
+  Checked side by side against /v1/races/{id}?include=selections.prices: two
+  races, 21 runners, identical number/name/win/place/scratched/barrier (and a
+  race with four unpriced runners came back unpriced from both). No include
+  cap: 25 races in one call -> 295 selections, 458 prices, none missing
+  (2.2MB, 1.3s). include=meeting keeps meeting.country on each race.
+  So fetch_racing_board prices the due races in bulk, _RACING_BULK_BATCH (25)
+  per call, and only a race a reply leaves out (or returns with an unresolved
+  selection/price ref -- _bulk_race_details drops it) gets its own detail call.
+  A failed bulk call skips its races for the sweep; it never fans out into
+  per-race calls. Measured: a cold sweep of 40 races was 3 index pages + 2 bulk
+  calls (5 requests, was 43); a near-jump sweep is 3 index pages + 1 bulk call,
+  all on the 60/min route.

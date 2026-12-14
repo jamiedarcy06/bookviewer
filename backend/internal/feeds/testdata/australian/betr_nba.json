@@ -1,0 +1,2601 @@
+{
+  "at": "2026-11-07T20:57:59.5474419+11:00",
+  "card": {
+    "Events": [
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Money Line",
+        "EventClassId": 16130,
+        "EventId": 93619688,
+        "EventName": "Money Line (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16130,
+            "EventId": 93619688,
+            "EventName": "Money Line",
+            "FixedMarketId": 168191766,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619688WIN",
+            "GroupByHeader": "Money Line",
+            "GroupingId": 0,
+            "IsCashoutAllowed": true,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers",
+            "PlayerTeamName": "Indiana Pacers",
+            "Points": 0.00,
+            "Price": 3.30000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16130,
+            "EventId": 93619688,
+            "EventName": "Money Line",
+            "FixedMarketId": 168191765,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619688WIN",
+            "GroupByHeader": "Money Line",
+            "GroupingId": 0,
+            "IsCashoutAllowed": true,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets",
+            "PlayerTeamName": "Denver Nuggets",
+            "Points": 0.00,
+            "Price": 1.35000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": true
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619849,
+        "EventName": "Point Spread -10.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619849,
+            "EventName": "Point Spread -10.5",
+            "FixedMarketId": 168192173,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619849WIN",
+            "GroupByHeader": "Point Spread -10.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +10.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.58000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619849,
+            "EventName": "Point Spread -10.5",
+            "FixedMarketId": 168192169,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619849WIN",
+            "GroupByHeader": "Point Spread -10.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -10.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.35000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619862,
+        "EventName": "Point Spread -11.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619862,
+            "EventName": "Point Spread -11.5",
+            "FixedMarketId": 168192181,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619862WIN",
+            "GroupByHeader": "Point Spread -11.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +11.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.50000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619862,
+            "EventName": "Point Spread -11.5",
+            "FixedMarketId": 168192197,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619862WIN",
+            "GroupByHeader": "Point Spread -11.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -11.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.55000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93620931,
+        "EventName": "Point Spread -12.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93620931,
+            "EventName": "Point Spread -12.5",
+            "FixedMarketId": 168194740,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93620931WIN",
+            "GroupByHeader": "Point Spread -12.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +12.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.45000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93620931,
+            "EventName": "Point Spread -12.5",
+            "FixedMarketId": 168194741,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93620931WIN",
+            "GroupByHeader": "Point Spread -12.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -12.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.70000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619863,
+        "EventName": "Point Spread -2.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619863,
+            "EventName": "Point Spread -2.5",
+            "FixedMarketId": 168192196,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619863WIN",
+            "GroupByHeader": "Point Spread -2.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +2.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.80000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619863,
+            "EventName": "Point Spread -2.5",
+            "FixedMarketId": 168192190,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619863WIN",
+            "GroupByHeader": "Point Spread -2.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -2.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.42000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619864,
+        "EventName": "Point Spread -3.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619864,
+            "EventName": "Point Spread -3.5",
+            "FixedMarketId": 168192195,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619864WIN",
+            "GroupByHeader": "Point Spread -3.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +3.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.55000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619864,
+            "EventName": "Point Spread -3.5",
+            "FixedMarketId": 168192189,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619864WIN",
+            "GroupByHeader": "Point Spread -3.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -3.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.49000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619865,
+        "EventName": "Point Spread -4.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619865,
+            "EventName": "Point Spread -4.5",
+            "FixedMarketId": 168192194,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619865WIN",
+            "GroupByHeader": "Point Spread -4.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +4.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.40000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619865,
+            "EventName": "Point Spread -4.5",
+            "FixedMarketId": 168192187,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619865WIN",
+            "GroupByHeader": "Point Spread -4.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -4.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.56000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619866,
+        "EventName": "Point Spread -5.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619866,
+            "EventName": "Point Spread -5.5",
+            "FixedMarketId": 168192193,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619866WIN",
+            "GroupByHeader": "Point Spread -5.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +5.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.20000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619866,
+            "EventName": "Point Spread -5.5",
+            "FixedMarketId": 168192185,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619866WIN",
+            "GroupByHeader": "Point Spread -5.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -5.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.65000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619867,
+        "EventName": "Point Spread -6.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619867,
+            "EventName": "Point Spread -6.5",
+            "FixedMarketId": 168192182,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619867WIN",
+            "GroupByHeader": "Point Spread -6.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +6.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.05000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619867,
+            "EventName": "Point Spread -6.5",
+            "FixedMarketId": 168192199,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619867WIN",
+            "GroupByHeader": "Point Spread -6.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -6.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.76000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619868,
+        "EventName": "Point Spread -7.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619868,
+            "EventName": "Point Spread -7.5",
+            "FixedMarketId": 168192180,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619868WIN",
+            "GroupByHeader": "Point Spread -7.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +7.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.90000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619868,
+            "EventName": "Point Spread -7.5",
+            "FixedMarketId": 168192198,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619868WIN",
+            "GroupByHeader": "Point Spread -7.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -7.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.87000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619869,
+        "EventName": "Point Spread -8.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619869,
+            "EventName": "Point Spread -8.5",
+            "FixedMarketId": 168192192,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619869WIN",
+            "GroupByHeader": "Point Spread -8.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +8.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.77000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619869,
+            "EventName": "Point Spread -8.5",
+            "FixedMarketId": 168192186,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619869WIN",
+            "GroupByHeader": "Point Spread -8.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -8.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.00000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Point Spread",
+        "EventClassId": 16132,
+        "EventId": 93619870,
+        "EventName": "Point Spread -9.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619870,
+            "EventName": "Point Spread -9.5",
+            "FixedMarketId": 168192191,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619870WIN",
+            "GroupByHeader": "Point Spread -9.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Indiana Pacers +9.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.69000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16132,
+            "EventId": 93619870,
+            "EventName": "Point Spread -9.5",
+            "FixedMarketId": 168192184,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619870WIN",
+            "GroupByHeader": "Point Spread -9.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Denver Nuggets -9.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.15000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93620291,
+        "EventName": "Total Points Over/Under +223.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": false,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93620291,
+            "EventName": "Total Points Over/Under +223.5",
+            "FixedMarketId": 168193268,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93620291WIN",
+            "GroupByHeader": "Total Points Over/Under +223.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": false,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 223.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.55000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93620291,
+            "EventName": "Total Points Over/Under +223.5",
+            "FixedMarketId": 168193269,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93620291WIN",
+            "GroupByHeader": "Total Points Over/Under +223.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": false,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 223.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.40000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619850,
+        "EventName": "Total Points Over/Under +224.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619850,
+            "EventName": "Total Points Over/Under +224.5",
+            "FixedMarketId": 168192179,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619850WIN",
+            "GroupByHeader": "Total Points Over/Under +224.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 224.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.60000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619850,
+            "EventName": "Total Points Over/Under +224.5",
+            "FixedMarketId": 168192171,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619850WIN",
+            "GroupByHeader": "Total Points Over/Under +224.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 224.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.30000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619851,
+        "EventName": "Total Points Over/Under +225.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619851,
+            "EventName": "Total Points Over/Under +225.5",
+            "FixedMarketId": 168192162,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619851WIN",
+            "GroupByHeader": "Total Points Over/Under +225.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 225.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.67000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619851,
+            "EventName": "Total Points Over/Under +225.5",
+            "FixedMarketId": 168192151,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619851WIN",
+            "GroupByHeader": "Total Points Over/Under +225.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 225.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.15000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619852,
+        "EventName": "Total Points Over/Under +226.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619852,
+            "EventName": "Total Points Over/Under +226.5",
+            "FixedMarketId": 168192156,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619852WIN",
+            "GroupByHeader": "Total Points Over/Under +226.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 226.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.73000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619852,
+            "EventName": "Total Points Over/Under +226.5",
+            "FixedMarketId": 168192172,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619852WIN",
+            "GroupByHeader": "Total Points Over/Under +226.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 226.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.05000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619853,
+        "EventName": "Total Points Over/Under +227.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619853,
+            "EventName": "Total Points Over/Under +227.5",
+            "FixedMarketId": 168192150,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619853WIN",
+            "GroupByHeader": "Total Points Over/Under +227.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 227.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.81000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619853,
+            "EventName": "Total Points Over/Under +227.5",
+            "FixedMarketId": 168192177,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619853WIN",
+            "GroupByHeader": "Total Points Over/Under +227.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 227.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.97000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619854,
+        "EventName": "Total Points Over/Under +228.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619854,
+            "EventName": "Total Points Over/Under +228.5",
+            "FixedMarketId": 168192154,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619854WIN",
+            "GroupByHeader": "Total Points Over/Under +228.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 228.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.89000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619854,
+            "EventName": "Total Points Over/Under +228.5",
+            "FixedMarketId": 168192174,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619854WIN",
+            "GroupByHeader": "Total Points Over/Under +228.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 228.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.88000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619855,
+        "EventName": "Total Points Over/Under +229.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619855,
+            "EventName": "Total Points Over/Under +229.5",
+            "FixedMarketId": 168192167,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619855WIN",
+            "GroupByHeader": "Total Points Over/Under +229.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 229.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.97000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619855,
+            "EventName": "Total Points Over/Under +229.5",
+            "FixedMarketId": 168192160,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619855WIN",
+            "GroupByHeader": "Total Points Over/Under +229.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 229.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.81000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619856,
+        "EventName": "Total Points Over/Under +230.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619856,
+            "EventName": "Total Points Over/Under +230.5",
+            "FixedMarketId": 168192164,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619856WIN",
+            "GroupByHeader": "Total Points Over/Under +230.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 230.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.05000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619856,
+            "EventName": "Total Points Over/Under +230.5",
+            "FixedMarketId": 168192152,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619856WIN",
+            "GroupByHeader": "Total Points Over/Under +230.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 230.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.73000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619857,
+        "EventName": "Total Points Over/Under +231.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619857,
+            "EventName": "Total Points Over/Under +231.5",
+            "FixedMarketId": 168192163,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619857WIN",
+            "GroupByHeader": "Total Points Over/Under +231.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 231.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.15000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619857,
+            "EventName": "Total Points Over/Under +231.5",
+            "FixedMarketId": 168192158,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619857WIN",
+            "GroupByHeader": "Total Points Over/Under +231.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 231.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.67000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Total Points Over/Under",
+        "EventClassId": 16134,
+        "EventId": 93619858,
+        "EventName": "Total Points Over/Under +232.5 (Denver Nuggets @ Indiana Pacers)",
+        "EventRule": "",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619858,
+            "EventName": "Total Points Over/Under +232.5",
+            "FixedMarketId": 168192165,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619858WIN",
+            "GroupByHeader": "Total Points Over/Under +232.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Over 232.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.30000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16134,
+            "EventId": 93619858,
+            "EventName": "Total Points Over/Under +232.5",
+            "FixedMarketId": 168192159,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93619858WIN",
+            "GroupByHeader": "Total Points Over/Under +232.5",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": true,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Under 232.5",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 1.60000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      },
+      {
+        "AdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+        "EventClass": "Winning Margin",
+        "EventClassId": 16142,
+        "EventId": 93622105,
+        "EventName": "Winning Margin (Denver Nuggets @ Indiana Pacers)",
+        "EventTypeId": 107,
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true,
+        "IsFuturesEnabled": false,
+        "IsOpenForBetting": true,
+        "IsOrderedByOdds": false,
+        "IsOrderedByPoints": false,
+        "MasterEventClassId": 1790,
+        "MasterEventId": 2329463,
+        "MultiBetExceptions": {
+          "CategoryClass": {
+            "Allowed": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [
+                [
+                  1
+                ]
+              ],
+              "Wildcard": false
+            }
+          },
+          "MasterEventClass": {
+            "Allowed": {
+              "EventClasses": [],
+              "Wildcard": false
+            },
+            "Denied": {
+              "EventClasses": [],
+              "Wildcard": true
+            }
+          }
+        },
+        "Outcomes": [
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16142,
+            "EventId": 93622105,
+            "EventName": "Winning Margin",
+            "FixedMarketId": 168198560,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93622105WIN",
+            "GroupByHeader": "Winning Margin",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": false,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 1,
+            "OutcomeName": "Denver Nuggets 1-10",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 3.00000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16142,
+            "EventId": 93622105,
+            "EventName": "Winning Margin",
+            "FixedMarketId": 168198561,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93622105WIN",
+            "GroupByHeader": "Winning Margin",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": false,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 2,
+            "OutcomeName": "Indiana Pacers 1-10",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 4.20000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16142,
+            "EventId": 93622105,
+            "EventName": "Winning Margin",
+            "FixedMarketId": 168198562,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93622105WIN",
+            "GroupByHeader": "Winning Margin",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": false,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 3,
+            "OutcomeName": "Denver Nuggets 11+",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 2.30000000
+          },
+          {
+            "BetDetailTypeCode": "WIN",
+            "CategoryClassId": 0,
+            "EventClassId": 16142,
+            "EventId": 93622105,
+            "EventName": "Winning Margin",
+            "FixedMarketId": 168198563,
+            "GEventID": 0,
+            "GOutcomeID": 0,
+            "GroupByCode": "93622105WIN",
+            "GroupByHeader": "Winning Margin",
+            "GroupingId": 0,
+            "IsCashoutAllowed": false,
+            "IsOpenForBetting": true,
+            "IsWildcardEvent": false,
+            "MarketDesc": "Win",
+            "MarketTypeCode": "WIN",
+            "MasterEventClassId": 0,
+            "OutcomeId": 4,
+            "OutcomeName": "Indiana Pacers 11+",
+            "PlayerTeamName": "",
+            "Points": 0.00,
+            "Price": 7.50000000
+          }
+        ],
+        "PlayerStatsAvailable": false,
+        "PreMatchStatsAvailable": false
+      }
+    ],
+    "FeaturedGroups": [
+      {
+        "GroupName": "Points",
+        "GroupTypeCode": "C16147",
+        "HasSameGameMulti": true,
+        "IsWildcardEvent": true
+      },
+      {
+        "GroupName": "Rebounds",
+        "GroupTypeCode": "C18947",
+        "HasSameGameMulti": true,
+        "IsWildcardEvent": false
+      },
+      {
+        "GroupName": "Assists",
+        "GroupTypeCode": "C18946",
+        "HasSameGameMulti": true,
+        "IsWildcardEvent": false
+      },
+      {
+        "GroupName": "Threes",
+        "GroupTypeCode": "C18945",
+        "HasSameGameMulti": true,
+        "IsWildcardEvent": false
+      },
+      {
+        "GroupName": "Points + Assists + Rebounds",
+        "GroupTypeCode": "C18950",
+        "HasSameGameMulti": true,
+        "IsWildcardEvent": true
+      },
+      {
+        "GroupName": "Points + Rebounds",
+        "GroupTypeCode": "C18949",
+        "HasSameGameMulti": true,
+        "IsWildcardEvent": true
+      },
+      {
+        "GroupName": "Points + Assists",
+        "GroupTypeCode": "C18948",
+        "HasSameGameMulti": true,
+        "IsWildcardEvent": true
+      },
+      {
+        "GroupName": "Steals",
+        "GroupTypeCode": "C21093",
+        "HasSameGameMulti": true,
+        "IsWildcardEvent": false
+      }
+    ],
+    "GroupLinks": [
+      {
+        "GroupName": "Popular Markets",
+        "GroupTypeCode": "G50",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Quick Bets",
+        "GroupTypeCode": "G106",
+        "HasSameGameMulti": false
+      },
+      {
+        "GroupName": "Player Points",
+        "GroupTypeCode": "G199",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Assists",
+        "GroupTypeCode": "G198",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Rebounds",
+        "GroupTypeCode": "G200",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player 3 Pointers",
+        "GroupTypeCode": "G202",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Steals",
+        "GroupTypeCode": "G338",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Points + Assists",
+        "GroupTypeCode": "G341",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Points + Rebounds",
+        "GroupTypeCode": "G342",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Assists + Rebounds",
+        "GroupTypeCode": "G343",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Points + Assists + Rebounds",
+        "GroupTypeCode": "G340",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Points Props",
+        "GroupTypeCode": "G382",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Assists Props",
+        "GroupTypeCode": "G383",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Rebounds Props",
+        "GroupTypeCode": "G384",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Double Double",
+        "GroupTypeCode": "G416",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Player Triple Double",
+        "GroupTypeCode": "G417",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "1st Quarter Markets",
+        "GroupTypeCode": "G696",
+        "HasSameGameMulti": false
+      },
+      {
+        "GroupName": "2nd Quarter Markets",
+        "GroupTypeCode": "G697",
+        "HasSameGameMulti": false
+      },
+      {
+        "GroupName": "3rd Quarter Markets",
+        "GroupTypeCode": "G698",
+        "HasSameGameMulti": false
+      },
+      {
+        "GroupName": "4th Quarter Markets",
+        "GroupTypeCode": "G699",
+        "HasSameGameMulti": false
+      },
+      {
+        "GroupName": "1st Half Markets",
+        "GroupTypeCode": "G73",
+        "HasSameGameMulti": false
+      },
+      {
+        "GroupName": "Total Markets",
+        "GroupTypeCode": "G52",
+        "HasSameGameMulti": false
+      },
+      {
+        "GroupName": "Margin Markets",
+        "GroupTypeCode": "G285",
+        "HasSameGameMulti": true
+      },
+      {
+        "GroupName": "Other Markets",
+        "GroupTypeCode": "G55",
+        "HasSameGameMulti": false
+      }
+    ],
+    "MasterCategories": [
+      {
+        "Categories": [
+          {
+            "BetTypeCodesWithLiveActivity": [
+              "SGMUL"
+            ],
+            "CanTrackBet": true,
+            "CategoryId": 39251,
+            "CategoryName": "NBA",
+            "EventCount": 153,
+            "EventTypeDesc": "Basketball",
+            "EventTypeId": 107,
+            "H2HOutcomeCount": 0,
+            "HasSameGameMulti": true,
+            "HasWildcardEvents": true,
+            "IsFeatureEvent": false,
+            "IsFuturesEnabled": false,
+            "IsLive": false,
+            "IsOpenForBetting": true,
+            "MasterCategoryClassId": 0,
+            "MasterCategoryId": 18,
+            "MasterCategoryName": "United States of America",
+            "MasterEventClassId": 0,
+            "MasterEventId": 2329463,
+            "MasterEventName": "Denver Nuggets @ Indiana Pacers",
+            "MasterEventTypeId": 2,
+            "MaxAdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+            "MinAdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+            "SecondsToJump": 43343,
+            "SortOrder": 0
+          }
+        ],
+        "MasterCategory": "United States of America",
+        "MasterCategoryId": 18
+      }
+    ],
+    "MasterEvent": {
+      "BetTypeCodesWithLiveActivity": [
+        "SGMUL"
+      ],
+      "CanTrackBet": true,
+      "CategoryId": 39251,
+      "CategoryName": "NBA",
+      "EventCount": 153,
+      "EventTypeDesc": "Basketball",
+      "EventTypeId": 107,
+      "H2HOutcomeCount": 0,
+      "HasSameGameMulti": true,
+      "HasWildcardEvents": true,
+      "IsFeatureEvent": false,
+      "IsFuturesEnabled": false,
+      "IsLive": false,
+      "IsOpenForBetting": true,
+      "MasterCategoryClassId": 0,
+      "MasterCategoryId": 18,
+      "MasterCategoryName": "United States of America",
+      "MasterEventClassId": 0,
+      "MasterEventId": 2329463,
+      "MasterEventName": "Denver Nuggets @ Indiana Pacers",
+      "MasterEventTypeId": 2,
+      "MaxAdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+      "MinAdvertisedStartTime": "2026-11-07T22:00:00.0000000Z",
+      "SecondsToJump": 43343,
+      "SortOrder": 0
+    }
+  },
+  "fixture": {
+    "id": "2329463",
+    "sport": "nba",
+    "team_a": "DEN",
+    "team_b": "IND",
+    "name_a": "Denver Nuggets",
+    "name_b": "Indiana Pacers",
+    "start": "2026-11-07T22:00:00Z"
+  }
+}

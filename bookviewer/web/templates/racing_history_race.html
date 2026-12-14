@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- Race History</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <a class="back" href="{{ url_for('racing_history') }}">&larr; History</a>
+    <a class="back" href="{{ url_for('racing_overview') }}">Racing</a>
+    <div class="spacer"></div>
+    <label><input type="checkbox" id="as-percentage"> Show prices as implied probability %</label>
+  </header>
+
+  <div class="detail-head">
+    <div class="row">
+      <div>
+        <div class="title-line"><span class="title" id="race-title">Race</span></div>
+        <div class="subtitle" id="race-sub"></div>
+      </div>
+      <div class="spacer"></div>
+      <a class="button-link" id="live-link" href="{{ url_for('racing_race', key=key) }}" title="The live race sheet (while the race is still on the board)">Live sheet</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="viz-root" id="chart-root" hidden></div>
+    <div class="hist-panels" id="panels"></div>
+    <table id="sheet">
+      <thead><tr id="sheet-head"><th>Runner</th></tr></thead>
+      <tbody id="sheet-rows"></tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="statusbar"></div>
+
+  <script>
+    window.RACE_KEY = {{ key|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='racing_common.js') }}"></script>
+  <script src="{{ url_for('static', filename='racing_chart.js') }}"></script>
+  <script src="{{ url_for('static', filename='racing_history_race.js') }}"></script>
+</body>
+</html>

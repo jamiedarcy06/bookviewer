@@ -1,0 +1,47 @@
+Palmerbet — AFL (Australian Rules)
+Verified live 2026-07-24 (Melbourne v Geelong Cats, 17 fixtures). Very rich (~280 markets/match).
+
+fixture.palmerbet.online 3-tier REST (see docs/palmerbet.txt). Board sweep inlines moneyline
++ Line + Total Score; per-match detail call for the rest. Own palmerbet_afl_align_key
+("Line"/"Total Score" collide with MLB names). fetch_afl_board/all_props (bulk) +
+fetch_afl_match_props.
+
+IDs / filter:
+  sport root id = fe2b1527-89d2-417b-818a-382ed1496ded, sportType = "AustralianRules"
+  paths breadcrumb event-group title == "AFL"
+
+Moneyline: "Match Result" = 2-way [home, away], no Draw -> match_winner. VERIFIED.
+
+OUTCOME NOTATION: totals/team-totals/player-O-U outcomes use paren-plus "Over (+21.5)";
+normalise via _footy_norm -> "Over 21.5". Board Line/Total are already plain.
+
+Market title -> align_key  [palmerbet_afl_align_key]:
+  Match Result                    -> match_winner
+  Line                            -> afl_line          (board-inline)
+  Total Score                     -> afl_total_points  (board-inline)
+  {Player} - Disposals            -> afl_player_disposals  (2-way O/U; outcome already names the
+                                     player "Tanner Bruhn Over (+21.5)" -> paren-normalise only)
+  To Get N or More Disposals / Player To Get N+ Kicks/Handballs/Clearances/Tackles/Marks /
+    To Score N or More Goals / N+ Fantasy Points -> afl_player_{stat}
+                                     (win-only, threshold in TITLE, bare player outcomes ->
+                                      split per player, n_plus_over_label(player, N))
+  {Team} - Total Points           -> afl_team_total_points  (reattach team, bare Over/Under)
+  Total Match Points (bands) / N+ Hitouts (no key) / margins/quarters/scorers -> palmerbet_only:...
+
+CORRECTNESS guards (_fetch_footy_match_props): a market reaching a total key whose outcomes
+aren't all Over/Under (exact-points BANDS "76-90 Points") is bounced to palmerbet_only; a
+win-only player market with combined-"/" or Yes/No/Odd/Even outcomes is bounced too (never
+fabricate a "Yes"/"A/B" player).
+
+MORE ALIGNMENTS (2026-07-24, 2nd pass): "Last Goal Scorer"->afl_last_goal (bare
+players; no clean whole-match FIRST goalscorer market exists). "Winning Margin"
+(1-24/25+ +Draw)->afl_margin_25; "Exact Winning Margin" (per-point 1..59/60+ +Draw)
+->afl_margin_exact [display-only]. "Total Goals - Over/Under"->afl_total_goals and
+"{Team} - Total Goals O/U"->afl_team_total_goals (clean O/U, ARB-verified; built via
+the same paren-plus _footy_norm total path as afl_total_points). "Super Margin"
+band count unconfirmed -> left namespaced.
+
+COVERAGE-SWEEP ADDITION (2026-07-30): Palmerbet's OTHER margin market is titled
+bare "Margin" (not "Winning Margin") -> afl_margin_40, the 1-39/40+ +Draw
+partition -- was falling to palmerbet_only since only the "winning margin"
+string was ever checked.

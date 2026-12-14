@@ -1,0 +1,280 @@
+PINNACLE ARCADIA GUEST API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: two HAR captures of https://www.pinnacle.com/ (browser network logs)
+  - hars/www.pinnacle.com_Archive [26-07-18 20-35-28].har  (178 entries, ~64s session)
+  - hars/www.pinnacle.com_Archive [26-07-18 20-36-00].har  (22 entries, short session)
+Captured: 2026-07-18, Sydney/AU vantage point.
+Host under test: guest.api.arcadia.pinnacle.com  (subdomain of api.arcadia.pinnacle.com)
+API version prefix: /0.1/
+This is an UNOFFICIAL, traffic-derived reference. No official docs were consulted;
+field meanings are inferred from observed values. Endpoints/shapes may change without notice.
+
+
+1. OVERVIEW
+-----------
+www.pinnacle.com (the Pinnacle sportsbook web app) is a single-page app that reads all
+odds/reference/config data from a separate public data API at:
+
+    https://guest.api.arcadia.pinnacle.com/0.1/...
+
+Every page load registers a device and then polls a handful of endpoints on a fixed
+~10 second interval to keep the odds board "live" (see section 4, POLLING BEHAVIOR).
+No login occurred in either capture — this is the anonymous/guest read path only.
+Nothing indicates a private, authenticated variant of these endpoints was exercised.
+
+
+2. AUTHENTICATION / IDENTITY
+-----------------------------
+Two headers are sent on every request:
+
+  X-API-Key: CmX2KcMrXuFmNg6YFbmTxE0y9CIrOi0R
+    Static string, identical across both captures/sessions. This is a public "guest"
+    key shipped in the front-end JS bundle, not a per-user secret. No Authorization
+    header, bearer token, or session cookie was ever observed — the guest API is
+    effectively open/anonymous behind this fixed key.
+
+  X-Device-UUID: aa2fd3fe-19ddc8cf-a7a70cc2-dca83d2b
+    A per-browser/device identifier, persisted client-side (e.g. localStorage) and
+    reused across both capture sessions. Registered/refreshed via:
+
+    PUT /0.1/devices/{uuid}
+      Body (application/json):
+        {
+          "clientVersion": "8.4.1-rel",
+          "country": "AU",
+          "language": "en-US",
+          "osName": "Windows",
+          "osVersion": "10",
+          "tzOffset": 36000,
+          "uuid": "aa2fd3fe-19ddc8cf-a7a70cc2-dca83d2b",
+          "browserName": "Firefox",
+          "browserVersion": "152.0"
+        }
+      Response: {"code": "OK"}
+      Purpose: device/telemetry registration (fingerprinting, locale, client version) —
+      not authentication. Called once per session, near the start.
+
+Common request headers on every call (browser defaults, not API-specific):
+  Referer: https://www.pinnacle.com/
+  Origin: https://www.pinnacle.com
+  Content-Type: application/json
+  Accept: application/json
+  Sec-Fetch-Dest/Mode/Site: empty / cors / same-site
+
+Server: Cloudflare (cf-ray header present on all responses).
+CORS: access-control-allow-origin: * on all observed responses.
+
+
+3. ENDPOINT REFERENCE
+-----------------------
+All paths are relative to https://guest.api.arcadia.pinnacle.com
+All are GET unless noted. All responses are application/json.
+cache-control values below are as observed (server-set TTLs for the CDN/browser cache).
+
+--- Reference / configuration data (long TTL, fetched once per session) ---
+
+GET /0.1/dataVersion
+  cache-control: public, max-age=60, must-revalidate
+  Response: { "version": 1 }
+  Purpose: cheap version stamp, presumably polled/checked to know when to bust local
+  caches of the reference endpoints below.
+
+GET /0.1/enums
+  cache-control: public, max-age=960, must-revalidate  (~16 min)
+  Response: { "countries": [ {code2, code3, currencyCodes, legalAge, license:
+    {casino, coolOffDays, liveBetting, name}, loginAllowed, name, regions,
+    signupAllowed, soccerMode}, ... ] }
+  Purpose: country/jurisdiction metadata (licensing, legal age, allowed features)
+  used to drive geo/compliance logic client-side.
+
+GET /0.1/enums/occupations
+  cache-control: public, max-age=960, must-revalidate
+  Response: { experienceLevels: [...], experiences: [{id, name}, ...],
+    industries: [{id, name, occupations: [{id, name, hasExperienceLevels}, ...]}, ...] }
+  Purpose: lookup data for an occupation/experience form field — likely account
+  signup/KYC, unrelated to odds. Included here only because it's the guest endpoint.
+
+GET /0.1/labels
+  cache-control: public, max-age=1200, must-revalidate  (20 min)
+  Response: [ { labels: [ { marketLabels: [ {full, short, type, subType?} ,...],
+    period, periodLabel: {full, short, type} } , ... ] } , ... ]
+  Purpose: display strings for market types (moneyline/spread/total/team_total) and
+  match periods, per sport — used to render market names in the UI.
+
+GET /0.1/sports
+  cache-control: public, max-age=905, must-revalidate  (~15 min)
+  Response: [ { featureOrder, id, isFeatured, isHidden, isSticky, matchupCount,
+    matchupCountSE, name, primaryMarketType }, ... ]
+  Purpose: full list of sports with live matchup counts. Confirmed id 33 = "Tennis",
+  id 4 = "Basketball", id 3 = "Baseball", etc. (ids are stable across both captures).
+
+GET /0.1/teasers
+  cache-control: public, max-age=905, must-revalidate
+  Response: [ { id, description, groupId, groupName, maxLegs, minLegs, sameEventOnly,
+    payouts: [{numberOfLegs, price}, ...], leagues: [{league: {...}, marketTypes:
+    [{type, points}, ...]}, ...] }, ... ]
+  Purpose: configuration for "teaser" parlay bet types (points adjustment, payout
+  tables) per sport/league group.
+
+GET /0.1/status
+  cache-control: public, max-age=5, must-revalidate
+  Request headers add: If-Modified-Since (conditional GET, polled every ~10s)
+  Response: { code: "ONLINE", description, services: [{name, status}, ...],
+    upstream: [{name, health, status}, ...] }
+  Purpose: system health/uptime banner. services includes api/etl/search/websocket;
+  upstream includes account, bet_acceptance, betting, cashier, casino, chub,
+  em_bonus, geolocation, horseracing, leaderboard, login, lookup, notification, etc.
+  Note: "websocket" service reports ONLINE, but the captured sessions used HTTP
+  polling exclusively — no WebSocket upgrade was observed in either HAR.
+
+GET /0.1/time
+  cache-control: no-cache, no-store
+  Response: { systemTimeOffset: -25200, time: "2026-07-18T10:34:22Z" }
+  Purpose: server clock sync / drift check. Polled every ~10s alongside /status
+  (see section 4).
+
+GET /0.1/location
+  cache-control: no-cache, no-store
+  Response: { cityName, coords, countryCode, countryName, ipAddress, regionCode,
+    regionName, timezoneName }
+  Purpose: geolocates the caller (via Cloudflare edge / GeoIP) for jurisdiction and
+  local-odds-format logic. Reveals the observed public IP address of the client in
+  the response body — treat this endpoint's output as containing PII-adjacent data.
+
+
+--- Odds board data (short TTL ~15 min, but re-fetched every ~10s while page is open) ---
+
+GET /0.1/sports/{sportId}/leagues?all=false
+  cache-control: public, max-age=917, must-revalidate
+  Response: [ { ageLimit, bestOfX, featureOrder, group, id, isFeatured, isHidden,
+    isPromoted, isSticky, matchupCount, matchupCountSE, name, sequence,
+    sport: {...} }, ... ]
+  Purpose: leagues/tournaments within a sport (e.g. sport 33/Tennis → "ATP Bastad",
+  "WTA 125k Palermo", etc.), with live matchup counts. `all=false` presumably
+  filters to leagues with at least one matchup.
+
+GET /0.1/sports/{sportId}/matchups?withSpecials=false
+  cache-control: public, max-age=905, must-revalidate
+  Response: [ { ageLimit, altTeaser, bestOfX, featureOrder, hasAltSpread,
+    hasAltTotal, hasBetshare, hasLive, hasMarkets, id, isBetshareEnabled,
+    isFeatured, isHighlighted, isLive, isPromoted, league: {...}, liveMode,
+    parent, parentId, parlayRestriction, participants: [ {alignment, id, name,
+    order, rotation}, ... ] }, ... ]
+  Purpose: all matchups (events) for a sport across all its leagues. This is the
+  main "odds board" listing endpoint.
+
+GET /0.1/sports/{sportId}/matchups/future
+  cache-control: public, max-age=895, must-revalidate
+  Response: same shape as .../matchups above, filtered to not-yet-live/future events.
+
+GET /0.1/sports/{sportId}/matchups/carousel
+  cache-control: public, max-age=905, must-revalidate
+  Response: matchup objects (same base shape as .../matchups) but each entry also
+  embeds a `markets` array inline (market objects — see .../markets/straight below),
+  i.e. a denormalized feed for a homepage "featured events" carousel widget.
+
+GET /0.1/sports/{sportId}/markets/straight?primaryOnly=false&withSpecials=false
+  cache-control: public, public, max-age=905, must-revalidate
+  Response: [ { cutoffAt, isAlternate, key, limits: [{amount, type}, ...],
+    matchupId, period, prices: [ {designation, points, price}, ... ], status,
+    type, version }, ... ]
+  Purpose: all "straight" (non-parlay) market lines for every matchup in the sport —
+  moneyline/spread/total odds. `type` is "moneyline" | "spread" | "total" |
+  "team_total". `price` is American odds (e.g. -147, +309). `designation` is
+  "home"/"away" for two-way markets. `key` looks like an internal encoding of
+  period/type/line, e.g. "s;1;s;-1.5" = sport-scoped, period 1, spread, line -1.5.
+  `status` observed value: "open". `version` is a monotonically-changing integer,
+  likely used for cache invalidation / diffing between polls.
+
+GET /0.1/leagues/{leagueId}/matchups
+  cache-control: public, max-age=905, must-revalidate
+  Response: same shape as sport-level .../matchups, scoped to one league.
+  (Returned [] for leagueId=33 — that id is a sport id, not a league id; confirms
+  leagues and sports do not share an id space.)
+
+GET /0.1/leagues/{leagueId}/markets/straight
+  cache-control: public, max-age=905, must-revalidate
+  Response: same shape as sport-level .../markets/straight, scoped to one league.
+
+GET /0.1/matchups/{matchupId}/related
+  cache-control: public, max-age=905, must-revalidate
+  Response: array of matchup objects (same shape as sport .../matchups) — the given
+  matchup plus related ones (e.g. doubles/singles pairings, or same-event derived
+  matchups).
+
+GET /0.1/matchups/{matchupId}/markets/related/straight
+  cache-control: public, max-age=905, must-revalidate
+  Response: same shape as .../markets/straight, scoped to the matchup and its
+  related matchups. Includes moneyline markets with per-participant pricing, e.g.:
+    { cutoffAt, key: "s;0;m", limits: [{amount, type: "maxRiskStake"}],
+      matchupId, period: 0,
+      prices: [ {participantId, price}, ... ],   <- moneyline uses participantId
+      type: "moneyline", version }
+  Note: moneyline prices key off `participantId` (3+ way markets, e.g. doubles),
+  whereas spread/total prices key off `designation` ("home"/"away") — the `prices`
+  shape depends on market `type`.
+
+
+4. POLLING BEHAVIOR
+--------------------
+Observed in the longer capture (178 entries / ~64s): the page issues a refresh
+cycle roughly every 10 seconds, re-requesting:
+  /0.1/time, /0.1/status,
+  /0.1/sports/{id}/matchups, /0.1/sports/{id}/markets/straight,
+  /0.1/leagues/{id}/matchups, /0.1/leagues/{id}/markets/straight,
+  /0.1/matchups/{id}/related, /0.1/matchups/{id}/markets/related/straight
+
+/0.1/time was called at (local, +10:00): 20:34:21, :31, :41, :51, 20:35:01, :11, :21
+— a clean 10s cadence driving the whole odds refresh.
+
+Despite /0.1/status reporting a "websocket" service as ONLINE, no WebSocket
+connection appears in either HAR — these captures show a polling-only client path.
+(A websocket-based push path may exist for logged-in/live-betting sessions but was
+not exercised here.)
+
+
+5. DATA MODEL SUMMARY
+-----------------------
+Sport (id, name, primaryMarketType, matchupCount, matchupCountSE, isFeatured, ...)
+  -> League (id, name, group [country/region], sequence, bestOfX, matchupCount, ...)
+    -> Matchup / Event (id, participants[], league, parent/parentId, isLive,
+       hasMarkets, parlayRestriction, cutoff-adjacent flags)
+      -> Market (matchupId, type [moneyline|spread|total|team_total], period,
+         key, status, version, cutoffAt, limits[], prices[])
+
+Confirmed sport id in both captures: 33 = Tennis.
+Observed league ids under sport 33: 197219 (ATP Bastad), 197277 (ATP Gstaad),
+236780, 287969, 3288 (ATP Gstaad - Doubles), 9461, 272669, 272503, 3650.
+Prices are American odds format (e.g. -147, +119, +575).
+`period` 0 = full match; other integers = individual sets/periods.
+
+
+6. SECURITY / PRIVACY OBSERVATIONS
+-------------------------------------
+- X-API-Key is a static, non-secret guest key embedded in client-side JS; it is not
+  a leaked credential in the traditional sense (no account access, no auth scope),
+  but it is a shared static key rather than one issued per-session.
+- No cookies, bearer tokens, or Authorization headers appear in either capture —
+  confirms these captures are 100% anonymous/guest traffic, not a logged-in session.
+- GET /0.1/location returns the caller's IP address and city-level geolocation in
+  the plaintext JSON response body — this is PII and was visible in the capture
+  (IP observed: 104.28.167.19, Sydney AU). Redact this endpoint's response if
+  sharing HAR files or this doc further.
+- X-Device-UUID is a persistent client-side identifier reused across sessions/dates
+  captured here, suitable for cross-session device tracking by the server.
+
+
+7. FILE-SPECIFIC NOTES
+--------------------------
+hars/www.pinnacle.com_Archive [26-07-18 20-35-28].har
+  178 total entries, 171 to guest.api.arcadia.pinnacle.com. ~64s session. Full
+  odds-board session for Tennis (sport 33), drilling into 3 leagues (197219,
+  197277, 236780, 287969 all touched) and 3 individual matchups (1632502560,
+  1632510004, 1632507532). Shows the full ~10s polling cycle repeated ~6 times.
+
+hars/www.pinnacle.com_Archive [26-07-18 20-36-00].har
+  22 total entries, 15 to guest.api.arcadia.pinnacle.com. Short/single-shot
+  capture, same device UUID as above. Touches one matchup (1632616811) and one
+  league (3650), plus the standard reference endpoints (enums, teasers, sports,
+  labels) and a device PUT. Looks like a fresh page load that was closed quickly
+  rather than a sustained session.

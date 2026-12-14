@@ -1,0 +1,102 @@
+BETR (BLUEBET WEB20-API) — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of web20-api.bluebet.com.au (curl_cffi impersonation, see betr.py's module
+docstring for the Cloudflare bot-management context) on 2026-07-23. See betr.txt for the
+general API shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+GET /EventTypes lists every sport Betr carries by id -- Baseball is EventTypeId 103 (Tennis is
+104). GET /MasterCategory?EventTypeId=103&WithLevelledMarkets=true returns every baseball
+league in one response: MLB (5 games), MLB Futures, MLB Awards, Japan NPB, Korean Baseball
+Organization, Taiwan Baseball League -- filtered to CategoryName == "MLB".
+
+2. TEAM NAME SEPARATOR AND A REAL BUG THE OLD ASSUMPTION WOULD HAVE HIT
+------------------------------------------------------------------------------
+MasterEventName uses "Away @ Home" ("San Diego Padres @ Atlanta Braves"), not tennis's
+" v " -- confirmed live across all 5 games, consistently.
+
+More importantly: the existing tennis code reads the moneyline by POSITION --
+`odds_by_outcome[1]`/`odds_by_outcome[2]` mapped straight to side_a/side_b, trusting that
+Betr's OutcomeId 1 always corresponds to the first name in MasterEventName. Verified live this
+does NOT hold for MLB: on San Diego Padres @ Atlanta Braves, OutcomeId 1's OutcomeName was
+"Atlanta Braves" -- the HOME team, i.e. side_b in the "@" split, not side_a. Blindly reusing
+the positional read would have silently swapped the two teams' prices on this app's overview
+grid, before any actual bug report -- a much worse failure than a missing price, since a wrong
+number that looks plausible is exactly what nobody double-checks. bookies/betr.py's
+_to_normalized_mlb matches by OutcomeName text instead (odds_by_name keyed on the exact
+side_a/side_b strings), so it can't inherit whatever coincidence makes the positional read work
+for tennis (never independently confirmed there either -- just never caught).
+
+3. MARKET SHAPE
+-----------------
+Verified against a real match's full GroupLinks sweep (12 groups, ~80 EventClasses once
+player props are included):
+
+  Money Line                        -> match_winner
+  Run Line                          -> game_run_line   (14 markets -- alt lines both
+                                                          directions, e.g. -1.5/-2.5/-3.5)
+  Total Runs Over/Under             -> game_total_runs (5 alt lines)
+  1st 5 Innings Run Line            -> first5_run_line
+  1st 5 Innings Total Runs          -> first5_total_runs
+  Extra Innings                     -> extra_innings   (Yes/No)
+  Home Team Total Runs Over/Under   -> team_total_runs (see section 4 -- outcomes are bare
+  Away Team Total Runs Over/Under   -> team_total_runs  "Over 4.5"/"Under 4.5", team name
+                                                          reattached, not in the outcome label)
+
+"1st 5 Innings Money Line" (a clean two-outcome first-5-innings winner, no Tie outcome at
+all -- unlike Kalshi's 3-way KXMLBF5 or TabTouch's 3-way "Lead After 5 Innings") is
+deliberately left unmapped: no other bookie in this rollout ships a directly comparable 2-way
+shape, so there's nothing to verify a new align_key against yet.
+
+Not mapped (no confirmed equivalent): First Home Run Type, Next Team to Score, Race to N Runs,
+Total Runs - After 3/7 Innings Over/Under, Either Team to throw a No-Hitter, A Score in the
+Next Innings, First Pitch Result (Top/Bottom of Inning), 1st 3 Innings Money Line, Grand Slam
+In Match, Team To Win To Nil, Team Scoring First Wins Game.
+
+3b. PLAYER/PITCHER PROPS -- ALIGNED AS OF THE 2026-07-23 SECOND SWEEP
+------------------------------------------------------------------------
+Every one of these EventClasses is already scoped to one player (EventName "Player hits
+Austin Riley (San Diego Padres @ Atlanta Braves)"), but its Outcomes bundle that ONE player's
+whole "N+" ladder together ("Player hits - Austin Riley 1+ (Match)", "...2+...", "...3+...").
+The rungs are NOT mutually exclusive with each other (3+ hits also satisfies 1+ and 2+), so
+bookies/betr.py splits them into one PropLine per (player, threshold) via
+props.mlb_player_over_label rather than one shared PropLine per market.
+
+  Player hits                 -> player_hits
+  Player home-runs             -> player_home_runs
+  Player runs batted in        -> player_rbis
+  Player Doubles                -> player_doubles
+  Player Singles                -> player_singles
+  Player stolen bases          -> player_stolen_bases
+  Player batters struck out    -> pitcher_strikeouts   (subject is the PITCHER)
+  Player hits allowed           -> pitcher_hits_allowed
+  Player walks allowed          -> pitcher_walks_allowed
+
+No total-bases or hits+runs+rbis combo market was found on Betr's MLB board.
+
+4. TEAM NAME REATTACHMENT FOR team_total_runs
+--------------------------------------------------
+"Home/Away Team Total Runs Over/Under"'s outcomes are bare "Over 4.5"/"Under 4.5" -- no team
+name at all, unlike every other mapped MLB market here (which are all already fully self-
+labelled, e.g. "Atlanta Braves -1.5"). Rather than a second network call, the team name is
+recovered from the EVENT'S OWN EventName field, which carries a "(Away @ Home)" suffix on
+every EventClass, even ones whose outcomes don't otherwise name a team -- e.g. "Home Team
+Total Runs Over/Under +4.5 (San Diego Padres @ Atlanta Braves)". Verified live across the
+whole GroupLinks sweep: every single EventName carries this suffix, so
+bookies/betr.py::_MLB_TEAM_NAMES_RE reliably recovers both names from any market object, and
+picks home or away by whether the EventClass starts with "Home"/"Away".
+
+5. match_url: LEFT UNVERIFIED (RETURNS None FOR MLB)
+----------------------------------------------------------
+Same reasoning as TAB/Sportsbet's MLB rollouts: the existing match_url hardcodes
+"/sports/Tennis/104/..." (TENNIS_EVENT_TYPE_ID baked into the path), so applying it to an MLB
+event would silently build a wrong-sport URL rather than crash. No MLB page URL has been
+confirmed against a real betr.com.au page yet, so match_url now checks event.sport and returns
+None (the base default) for anything but tennis.
+
+6. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Betr + Ladbrokes + TabTouch + TAB + Sportsbet +
+Polymarket + Kalshi MLB boards: all 5 of Betr's live games matched correctly against all six
+other bookies (all 7 bookies present in every group), 0 false positives.

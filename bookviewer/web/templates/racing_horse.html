@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- Horse</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <a class="back" href="{{ url_for('racing_race', key=key) }}">&larr; Race sheet</a>
+    <a class="back" href="{{ url_for('racing_history_race_page', key=key) }}">Race history</a>
+    <a class="back" href="{{ url_for('racing_overview') }}">Racing</a>
+    <a class="back" href="{{ url_for('racing_history') }}">History</a>
+    <div class="spacer"></div>
+  </header>
+
+  <div class="detail-head">
+    <div class="title-line"><span class="title" id="horse-title">Loading&hellip;</span></div>
+    <div class="subtitle" id="horse-sub"></div>
+  </div>
+
+  <div class="horse-body">
+    <div class="horse-facts" id="facts"></div>
+    <div class="horse-comment" id="comment"></div>
+
+    <div class="viz-root" id="chart-root" hidden></div>
+
+    <div class="horse-section">Form &mdash; past starts</div>
+    <div id="summary"></div>
+    <div class="table-wrap exotic-scroll"><table class="compact" id="starts"></table></div>
+
+    <div class="horse-section">Races recorded here</div>
+    <div class="table-wrap exotic-scroll"><table class="compact" id="recorded"></table></div>
+  </div>
+
+  <div class="statusbar" id="statusbar"></div>
+
+  <script>
+    window.RACE_KEY = {{ key|tojson }};
+    window.RUNNER_NUMBER = {{ number|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='racing_chart.js') }}"></script>
+  <script src="{{ url_for('static', filename='racing_horse.js') }}"></script>
+</body>
+</html>

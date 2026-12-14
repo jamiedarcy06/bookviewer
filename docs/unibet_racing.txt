@@ -1,0 +1,171 @@
+UNIBET AU RACING API — NOTES FOR THE HORSE-RACING BOOKIE CLIENT
+================================================================
+Live discovery + probing on 2026-07-26. This file is the source-of-truth record
+for UnibetClient.fetch_racing_board / _to_race_event — every field below was
+read off a real 200 response, not guessed.
+
+This is an UNOFFICIAL, traffic-derived reference; shapes may change.
+
+
+1. RACING IS NOT ON KAMBI — a separate "Frankel" product
+---------------------------------------------------------
+Unibet AU's SPORTSBOOK is Kambi (see unibet.txt), but its RACING is NOT: the
+Kambi ubau group tree carries NO racing sport at all (only an empty legacy
+"trotting" listView slug). Racing is a wholly separate product — Kindred's own
+"Frankel" racing platform (vendor key "ugracing").
+
+The repo's HAR (hars/www.unibet.com.au_Archive*.har) is a sports-only capture
+with NO racing traffic, so the endpoint was discovered live by tracing the
+racing page's frontend:
+
+  https://www.unibet.com.au/racing
+    -> loads micro-frontend "krp-fe" (Kindred Racing Product), a thin loader
+    -> /onecms/proxy/content/contentid/kindred.racing.client
+         reveals uniqueLauncherId "FrankelLobby@ugracing" + "/ugracing-rest-api/"
+    -> GET /ugracing-rest-api/gameLauncher.json?brand=unibet&jurisdiction=NT&locale=en_AU&...
+         -> { "javascriptUrl": "https://rsc.unibet.com.au/bootstrap.js", ... }
+    -> rsc.unibet.com.au/bootstrap.js declares the API:
+         launcherApi = '/api/v1/configuration/client'
+         graphQLApi  = '/api/v1/graphql'
+         host = "rsa" + "." + domain  (prod)     ->  rsa.unibet.com.au
+    -> GET https://rsa.unibet.com.au/api/v1/configuration/client
+         -> { "Version": "2.5.3686", "BaseUrl": "https://rsc.unibet.com.au/", ... }
+    -> the app bundle rsc.unibet.com.au/2.5.3686/kindred-rc.min.js holds the
+       real GraphQL operations (query strings extracted verbatim — see 3/4).
+
+  "rsa" = Racing Services API, "rsc" = Racing Services Client.
+
+
+2. TRANSPORT — TLS-gated, GraphQL POST
+---------------------------------------
+    POST https://rsa.unibet.com.au/api/v1/graphql
+    body: {"query": "...", "variables": {...}, "operationName": "..."}
+
+  The RSA host is TLS-fingerprint gated: a plain requests.Session gets an nginx
+  "503 Service Temporarily Unavailable"; curl_cffi's browser impersonation gets
+  200 (same class as tab/pointsbet/betr). So the client uses a DEDICATED
+  curl_cffi session for racing (self._racing_session), separate from the plain
+  requests session the Kambi sports paths use. Headers: the module's HEADERS
+  (Origin/Referer unibet.com.au) plus Content-Type: application/json.
+
+  GraphQL INTROSPECTION is disabled ("introspection is not allowed by Apollo
+  Server"), so the two queries below are the site's own operations, lifted
+  verbatim from the client bundle and verified against live 200 responses. The
+  client raises on any `errors` payload so a bad response can't read as an empty
+  board.
+
+
+3. MEETINGS INDEX  ->  the AU thoroughbred card, NO odds
+---------------------------------------------------------
+Operation MeetingsByDateRange (RACING_MEETINGS_QUERY). It is date-RANGE keyed,
+so fetch_racing_board passes the horizon window directly (no board_dates).
+
+    variables:
+      raceTypes        = ["T"]      # HORSE(thoroughbred)="T"; GREYHOUND="G"; TROTTING(harness)="H"
+      countryCodes     = ["AUS"]    # CountryCode.Australia == "AUS"
+      clientCountryCode = "AU"
+      startDateTime    = now - RACING_JUMP_GRACE     # "2026-07-27T02:00:00.000Z" (millis + Z)
+      endDateTime      = now + RACING_BOARD_HORIZON
+
+    data.viewer.meetingsByDateRange[] = {
+      "meetingKey": "202607270200.T.AUS.ballarat_synthetic",
+      "name": "Ballarat Synthetic",       -> RaceEvent.venue (fallback if detail lacks it)
+      "raceType": "T",
+      "events": [
+        {
+          "eventKey": "202607270200.T.AUS.ballarat_synthetic.1",   -> EventQuery key
+          "name": "Ciaron Maher Racing Mdn Plate",
+          "sequence": 1,                   -> RaceEvent.race_number (== eventKey suffix, verified)
+          "advertisedDateTimeUtc": "2026-07-27T02:00:00Z",   -> start_time (fallback eventDateTimeUtc)
+          "eventDateTimeUtc": "...",
+          "status": "Open",
+          "resultStatus": "Unknown"
+        }, ...
+      ]
+    }
+  This listing carries NO runner odds — each race's field/prices come from
+  EventQuery (4). The client keeps every event whose start is within the horizon
+  (the horizon's lower bound = now - jump-grace already drops jumped races).
+
+
+4. RACE DETAIL (EventQuery)  ->  the field + fixed win/place odds
+-----------------------------------------------------------------
+Operation EventQuery (RACING_EVENT_QUERY), one call per race:
+
+    variables: { eventKey, clientCountryCode: "AU" }
+
+    data.viewer.event = {
+      "eventKey": "...ballarat_synthetic.1",   -> RaceEvent.event_id
+      "raceType": "T",
+      "meeting": { "name": "Ballarat Synthetic", "countryCode": "AUS", ... },
+      "competitors": [
+        {
+          "name": "Deputy John Stone",   -> RaceRunner.name
+          "sequence": 1,                 -> RaceRunner.number  ***SADDLECLOTH*** (see below)
+          "startPos": 5,                 -> RaceRunner.barrier  (the draw)
+          "status": "Starter",           -> "Starter"|"Reserve"|"Scratched"
+          "scratchDate": null,           -> non-null on a scratched runner
+          "prices": [
+            { "betType": "FixedWin",   "price": 23   },   -> RaceRunner.win_odds  (DECIMAL)
+            { "betType": "FixedPlace", "price": 4.8  },   -> RaceRunner.place_odds (DECIMAL)
+            { "betType": "Win",   "price": 189.5 },       # tote (code BT4) — IGNORED
+            { "betType": "Place", "price": 56.3  }        # tote (code BT2P) — IGNORED
+          ]
+        }, ...
+      ]
+    }
+
+  ***SADDLECLOTH NUMBER = `sequence`, NOT `silkNumber`.*** silkNumber is 0 on
+  every AU runner (unused); `startPos` is the barrier. The saddlecloth number
+  is `sequence`. This was verified CROSS-BOOKIE against PointsBet's authoritative
+  numbers for the same race (Ballarat Synthetic R1): every non-scratched
+  runner's name AND barrier aligns by number==sequence, all 13/13. The only
+  "extra" runner on Unibet (#6 Ferradura) is one PointsBet drops because it is
+  scratched — Unibet keeps it flagged. So `sequence` is trustworthy as the
+  cross-bookie key.
+
+  ODDS: win = the FixedWin price, place = the FixedPlace price (the tote
+  Win/Place entries are ignored). Already DECIMAL — no conversion. A scratched
+  runner carries a 0 price -> None (report the price when present; carry
+  scratched separately for the dutch to exclude).
+
+  SCRATCHED: status == "Scratched" (or scratchDate present). "Starter" and
+  "Reserve" are backable (a Reserve still carries a valid fixed price and is
+  included by PointsBet too).
+
+
+5. WINDOW / SWEEP BOUNDING (shared bounds in racing.py)
+--------------------------------------------------------
+One MeetingsByDateRange call + one EventQuery per surviving race, bounded to the
+soonest RACING_MAX_RACES within [now - RACING_JUMP_GRACE, now +
+RACING_BOARD_HORIZON]. A meeting/race whose fetch fails is skipped, never
+allowed to abort the sweep — same "no price from this book" state as a race
+Unibet isn't pricing.
+
+
+6. LIVE VERIFICATION (2026-07-26, tomorrow's AU card inside the 18h horizon)
+----------------------------------------------------------------------------
+fetch_racing_board() returned 18 RaceEvents. Sample:
+
+    Ballarat Synthetic R1  start=2026-07-27T02:00:00+00:00  country=AUS  runners=14  id=202607270200.T.AUS.ballarat_synthetic.1
+      #1 Deputy John Stone  win=23.0 place=4.8  scratched=False barrier=5
+      #2 Pull My Finger     win=2.7  place=1.28 scratched=False barrier=8
+      #3 Strum              win=23.0 place=4.8  scratched=False barrier=6
+      (#6 Ferradura flagged scratched — status "Scratched", price 0 -> None)
+
+EXTRAS -- TOTE / TOP-N (RaceRunner.extras, display-only; verified live 2026-10-15)
+------------------------------------------------------------------------------
+TOTE: competitor prices[] betType "Win" / "Place" (no "Fixed" prefix) ->
+  tote_win / tote_place (equal to TAB's pool on the race checked).
+  tote_product = "Tote" (product not named in the feed). No Top-N.
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  MeetingsByDateRange events[].status, every poll: "Open" while taking bets,
+  then "Closed" (resultStatus carries Unknown/Interim/Final separately).
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.unibet.com.au/racing#/event/{eventKey} -- the event id as is.
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

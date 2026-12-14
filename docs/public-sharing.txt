@@ -1,0 +1,80 @@
+Public +EV board
+
+    https://jamiedarcy06.github.io/bookviewer/     (GitHub Pages: the real +EV board + inspector)
+    https://your-machine.your-tailnet.ts.net/                 (the gateway: +EV, odds screen, inspector)
+
+Since 2026-12-08 the Pages page is not an iframe (office networks block
+*.ts.net; the framed board showed "content is blocked"). The gateway commits a
+copy of the real UI to the Pages repo's main under bookviewer/ (publish_site:
+ui/ files byte for byte, index.html with relative paths + data-paged, app.js
+icon paths made relative, pages.css hiding every workspace but +EV and every
+write/private control, shim.js = scripts/pages_shim.js). It re-syncs on start
+and every 30 min, uploading only files whose git blob sha differs. shim.js
+wraps fetch: /api/* goes to the gateway when the visitor reaches it (CORS for
+jamiedarcy06.github.io on every reply), else to the snapshot on the orphan
+branch `bookviewer-data` (raw.githubusercontent.com): ev.json + health.json
+every 60s, markets.json.gz (every +EV market's /api/market response minus
+`main`, keyed "id|exclude"; exclude=venue only where the venue is a fair
+source) every 3 min, ~0.5MB gzipped, unzipped in the browser
+(DecompressionStream). Since 2026-12-08 the odds screen is on Pages too:
+fixtures.json + odds/{fixture}.json.gz (one /api/markets?fixture= per match,
+~1.3MB gzipped an NBA game, ~50KB college) every 5 min (OddsSnapshot, its own
+thread, one collector request at a time, unchanged matches keep their blob).
+Each push is one parentless commit, force-pushed.
+In snapshot mode an amber badge says so and how old the data is. Publishing
+uses the `gh` login (failures logged hourly in logs/public-share).
+
+Both addresses are permanent. Path:
+
+    GitHub Pages copy of the UI -> Tailscale Funnel (your-machine.your-tailnet.ts.net, public)
+      -> scripts/public_share.py gateway on 127.0.0.1:4110 -> collector on :4100
+
+- Funnel: enabled on the tailnet 2026-11-24 (admin console, HTTPS certificates +
+  funnel policy). `tailscale funnel --bg 4110` persists inside tailscaled, so it
+  survives reboots. Turn it off: `tailscale funnel --https=443 off`.
+- Gateway: started by the Go supervisor (scripts/go_operations.py, child
+  'public'), restarted if it dies. `python scripts/public_share.py serve` runs it
+  by hand; a second copy waits for the port rather than double-binding.
+- Pages page: written once by `python scripts/public_share.py setup` (also
+  (re)enables Funnel). It refuses to overwrite a page without its marker, and
+  re-commits only if the content changes -- the hostname never changes.
+- `python scripts/public_share.py status` = gateway + funnel state.
+
+Public: the +EV board, the odds screen and the market inspector. Not public:
+archive, backtests, mock bets, mappings, health detail, inspector main-line
+rebuilds, and any write. Explicit allowlist (`route`); `wake` and every other
+control flag is stripped, /api/ev is pinned to min_ev=0.
+
+Odds screen, paged (since 2026-11-24): the whole board is ~40k markets, ~150MB
+JSON / ~12MB gzipped, and is never forwarded. The gateway marks the page
+<html data-paged="1">; app.js (PAGED) then reads the fixture list from
+GET /api/fixtures and only the shown match from GET /api/markets?fixture=ID
+(both added to the Go server for this), refreshing every 15s instead of 5s --
+one NBA match is ~15MB raw / ~1MB gzipped. Search, market and book filters apply
+within the shown match; league and start window pick the matches. The private
+UI on :4100 has no data-paged and is unchanged (whole board, every 5s).
+
+Load on the collector is bounded by the gateway, not by visitors: each path is
+fetched at most once per TTL (ev 10s, health 30s, inspector 5s, assets 5min) and
+only while someone is asking (one match: 15s); visitors are served from memory, gzipped once per
+fetch, stale-while-revalidate; at most 2 upstream requests in flight. Every 10
+min it logs request / upstream-fetch / bytes-out counts (no visitor IPs).
+
+Viewing from a tailnet device (this PC, the Pixel): MagicDNS resolves the ts.net
+name to the private 100.x address, and Chrome's Local Network Access blocks a
+public page (github.io) from framing a private address unless the visitor allows
+"local network access" for jamiedarcy06.github.io (site settings). Public visitors
+resolve Funnel's public IPs and are unaffected (checked 2026-11-24 with a
+headless Chrome mapped to the public IP). Or open the ts.net address directly.
+
+History: Codex's first version (2026-11-24 morning) used a Cloudflare Quick
+Tunnel -- random hostname per restart, so it re-committed the Pages page each
+time -- and a gateway that held one lock across every upstream fetch and
+proxied the 150MB odds screen. Replaced the same day. .tools/cloudflared/ is
+no longer used.
+
+Gateway gotchas found live 2026-11-24: socketserver's listen backlog is 5, and a
+page load opens ~16 connections at once through Funnel -- the overflow came back
+as empty 502s from tailscaled (page stuck on "Connecting...", broken icons):
+request_queue_size=256. Static files never count toward MAX_QUEUED (a first view
+asks for ~80 book icons at once).

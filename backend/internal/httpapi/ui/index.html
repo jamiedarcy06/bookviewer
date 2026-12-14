@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bookviewer · Sports</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="appbar">
+<a class="brand" href="/" aria-label="Bookviewer home"><span class="brand-mark">b.</span>bookviewer</a>
+<nav aria-label="Workspace"><button data-view="ev" class="active" aria-current="page">+EV</button><button data-view="parlays">Parlays</button><button data-view="markets">Odds screen</button><button data-view="calendar">Calendar</button><button data-view="archive">Archive & backtest</button><button data-view="manual">Manual backtest</button><button data-view="mockbets">Mock bets</button><button data-view="betlog">Bet log</button><button data-view="history">Session history</button><button data-view="health">Health</button><button data-view="mappings">Mappings</button></nav>
+<label class="odds-format">Odds <select id="odds-format" aria-label="Odds format"><option value="percentage">Percentage</option><option value="decimal">Decimal</option><option value="american">American</option></select></label>
+<details id="sleep" class="sleep-menu"><summary id="sleep-label" title="Sleep: for a while, collect only the games of open bets (bet log + mock bets) so their closing lines (CLV) keep updating, and nothing else. Saves memory; the board comes back on its own.">Sleep</summary><div class="sleep-pop"><p class="muted">Collect only open bets' games (for CLV) until:</p><div class="sleep-row"><input id="sleep-until" type="time" aria-label="Sleep until (local time)"><button id="sleep-go" type="button">Sleep</button></div><button id="sleep-wake" type="button" hidden>Wake now</button><p id="sleep-note" class="muted" role="status"></p></div></details>
+<button id="theme" class="icon-button" aria-label="Switch color theme" title="Switch light / dark theme">◐</button>
+</header>
+<main>
+<section class="toolbar" aria-label="Board controls">
+<div class="league-tabs" role="group" aria-label="League"><button data-sport="" class="active" aria-pressed="true">All leagues</button><button data-sport="nba" aria-pressed="false">NBA</button><button data-sport="nfl" aria-pressed="false">NFL</button><button data-sport="ncaab" aria-pressed="false">NCAAB</button><button data-sport="epl" aria-pressed="false">EPL</button><button data-sport="ucl" aria-pressed="false">Champions League</button><button data-sport="laliga" aria-pressed="false">La Liga</button><button data-sport="tennis" aria-pressed="false">Tennis</button><button data-sport="ncaaf" aria-pressed="false">NCAAF</button></div>
+<span class="toolbar-spacer"></span><span id="status" role="status">Connecting…</span><button id="pause" aria-pressed="false" title="Pause board updates to inspect prices">Pause updates</button>
+</section>
+<section class="filters" aria-label="Filters">
+<label><span class="sr-only">Search matches, markets or players</span><input id="search" type="search" placeholder="Search matches, markets, players…" autocomplete="off"></label>
+<label>Market <select id="market"><option value="">All markets</option><option value="match_winner">Moneyline</option><option value="line">Spreads / lines</option><option value="total">Totals</option><option value="player">Player props</option></select></label>
+<label>Book <select id="book"><option value="">All books</option></select></label>
+<label id="ev-filter">Min EV <input id="min-ev" type="number" value="0" step="0.5" min="0">%</label><label id="ev-conf-filter" title="Confidence 0-100: fair sources agreeing, a reference crossing the price, a sharp anchor, source count, depth. Hover a row's Conf for its breakdown.">Min conf <input id="min-conf" type="number" value="0" step="5" min="0" max="100"></label><label id="ev-side-filter">Side <select id="ev-side"><option value="">Overs &amp; unders</option><option value="over">Overs only</option><option value="under">Unders only</option></select></label><label id="ev-window-filter">Starts within <select id="ev-window"><option value="24">24 h</option><option value="12">12 h</option><option value="6">6 h</option><option value="4">4 h</option><option value="2">2 h</option><option value="1">1 h</option><option value="0.5">30 min</option></select></label><label id="ev-game-filter">Game <select id="ev-game"><option value="">All games</option></select></label><label id="ev-power-filter" title="NCAAB / NCAAF: only games with a power-conference team (ACC, Big Ten, Big 12, SEC; Big East in basketball; Notre Dame in football) are fetched at all. Both teams = power v power only. Other leagues are not affected.">College <select id="ev-power"><option value="">Power conf (either team)</option><option value="both">Power conf (both teams)</option></select></label>
+<span id="odds-range-filter" title="Quoted probability = 100 ÷ decimal odds, before fees. Inclusive bounds."><label><input id="odds-range" type="checkbox" checked>Quoted probability</label><label><span class="sr-only">Minimum quoted probability (%)</span><input id="odds-range-min" type="number" min="0" max="100" step="any" value="35" required aria-label="Minimum quoted probability (%)">%</label><span>–</span><label><span class="sr-only">Maximum quoted probability (%)</span><input id="odds-range-max" type="number" min="0" max="100" step="any" value="65" required aria-label="Maximum quoted probability (%)">%</label><label><input id="odds-range-exempt" type="checkbox" checked>Exempt moneylines / 1x2</label></span>
+
+<button id="reset" class="text-button">Reset</button>
+</section>
+<section class="board-heading"><h1 id="view-title">Positive expected value</h1><span id="count"></span><select id="fixture" aria-label="Match · soonest first" hidden></select><span class="toolbar-spacer"></span><span id="board-note">After fees · ½ Kelly on $1,000</span></section>
+<div id="content"><p class="empty">Loading the board…</p></div>
+<div id="board-pager" class="pager"><span id="updated" role="status">Waiting for the first snapshot</span><span class="toolbar-spacer"></span><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+<section id="archive-panel" hidden></section>
+<section id="manual-panel" hidden></section>
+<section id="mappings-panel" hidden></section>
+<section id="betlog-panel" hidden></section>
+</main>
+<dialog id="detail" aria-label="Market inspector"><div class="dialog-bar"><span>MARKET INSPECTOR</span><button id="close" aria-label="Close market inspector">Close ×</button></div><div id="detail-content"></div></dialog>
+<script src="/odds-display.js"></script><script src="/archive-model.js"></script><script src="/archive.js"></script><script src="/manual-market-cache.js"></script><script src="/manual.js"></script><script src="/mappings.js"></script><script src="/odds-model.js"></script><script src="/order-book.js"></script><script src="/manual-review.js"></script><script src="/book-icons.js"></script><script src="/betlog-fairs.js"></script><script src="/betlog.js"></script><script src="/calendar.js"></script><script src="/bet-slip.js"></script><script src="/parlays.js"></script><script src="/app.js"></script><script src="/sleep.js"></script>
+</body></html>

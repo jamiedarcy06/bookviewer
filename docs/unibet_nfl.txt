@@ -1,0 +1,45 @@
+Unibet (Kambi, ubau brand) NFL -- notes (verified live 2026-07-26).
+
+Same Kambi "offering" platform as tennis/MLB/AFL/NRL, just the
+american_football sport slug. ONE shared align function serves both Kambi
+brands (props.py _kambi_nfl_align_key + thin unibet_/tabtouch_ wrappers -- see
+also tabtouch_nfl.txt). Same listView + betoffer/event shape as baseball,
+line/odds x1000.
+
+Endpoints:
+  listView/american_football.json      -- whole american_football board in
+                                          one response.
+  betoffer/event/{id}.json             -- every market for one match.
+Params/headers identical to the tennis path (PARAMS + _LIST_PARAMS, ubau).
+
+PATH FILTER (the one real deviation from AFL/NRL): the listView bundles
+FOUR competitions under path[0] "American Football" -- NFL (17), NCAAF (64),
+NFL Preseason (1), CFL (1) on the 2026-07-26 sweep. AFL/NRL each filter a
+single EXACT path; NFL needs TWO accepted path[1] values, "NFL" and "NFL
+Preseason" (note: preseason path has NO "Matches" suffix, it's literally
+["American Football","NFL Preseason"]). NCAAF and CFL are excluded. So the
+filter is path[0]=="American Football" and path[1] in {"NFL","NFL Preseason"}
+(NFL_PATH_ROOT / NFL_PATHS), not a single-list equality. 18 games total.
+
+Moneyline criterion is "Moneyline - Including Overtime" (NRL's
+"- Including Overtime" suffix, NOT MLB's bare "Moneyline") -- passed as
+money_line_criterion to _to_normalized. Positional "1"/"2" outcome labels;
+home/away read off OT_ONE/OT_TWO type codes (the existing mapping), NOT the
+labels. `closed` is a future ISO timestamp -> _is_closed compares it, never a
+truthiness check. match_url stays None for NFL (id-only route unverified for
+an American football event; "wrong link worse than none").
+
+Criterion -> align_key (props.py _KAMBI_NFL_CRITERION_MAP):
+  "Moneyline - Including Overtime"     -> match_winner (team-name outcomes)
+  "Point Spread - Including Overtime"  -> nfl_line     ("Team +/-N.N" per side)
+  "Total Points - Including Overtime"  -> nfl_total_points (Over/Under N.N)
+Anything else -> unibet_only:{criterion} (namespaced; a future 3-way/tie
+variant can't arb the clean 2-way nfl_line). _build_categories called with
+empty static_prefixes and empty yesno_player_keys (no player-prop ladders
+observed on NFL yet) -- same call shape as NRL.
+
+Encoding: Kambi's existing _label already renders the signed handicap
+(OT_ONE/OT_TWO with per-side line, x1000) and Over/Under totals -- no NFL-
+specific label code. Verified live: spread labels like "Los Angeles Rams -3.5"
+(here "Arizona Cardinals +1.5"), totals "Over 35.5"/"Under 35.5", moneyline
+outcomes are full team names not "1"/"2".

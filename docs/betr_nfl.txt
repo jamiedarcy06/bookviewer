@@ -1,0 +1,79 @@
+BETR (BLUEBET WEB20-API) — NOTES FOR THE NFL BOOKIE CLIENT
+============================================================
+Live probing of web20-api.bluebet.com.au (curl_cffi impersonation, see betr.py's module
+docstring for the Cloudflare bot-management context) on 2026-07-26. See betr.txt for the
+general API shape and betr_mlb.txt for the "@"-separator / name-keyed moneyline reasoning that
+NFL reuses wholesale -- this file only covers what's specific to NFL.
+
+1. FINDING THE SPORT
+---------------------
+GET /EventTypes lists every sport Betr carries by id -- American Football is EventTypeId 108
+(Tennis 104, Baseball 103). GET /MasterCategory?EventTypeId=108&WithLevelledMarkets=true returns
+every gridiron competition under 108 in one response (NFL plus CFL / NCAAF / futures markets) --
+filtered to CategoryName == "NFL". 32 games on the live board (a full week's slate), full team
+names ("New England Patriots", "Seattle Seahawks").
+
+Client constants: AMERICAN_FOOTBALL_EVENT_TYPE_ID = 108, NFL_CATEGORY_NAME = "NFL".
+
+2. TEAM NAME SEPARATOR AND NAME-KEYED MONEYLINE (SAME AS MLB, NOT THE FOOTY PATH)
+--------------------------------------------------------------------------------------
+NFL's MasterEventName uses "Away @ Home" ("New England Patriots @ Seattle Seahawks"), exactly
+like MLB and unlike the AFL/NRL footy path's " v ". And, as with MLB, the moneyline market's
+OutcomeId 1/2 are NOT a reliable positional map to side_a/side_b -- the odds are matched by
+OutcomeName text instead. So NFL reuses the MLB read path directly: bookies/betr.py's
+_to_normalized_mlb was generalized with a `sport` parameter (default "mlb") and NFL events pass
+sport="nfl". Nothing else about that read differs between the two sports (same separator
+_MLB_SIDE_SEP = " @ ", same odds_by_name keyed on the exact side strings, same region/start-time
+handling).
+
+3. MARKET SHAPE
+-----------------
+Verified live against a real match's full GroupLinks sweep. Only three markets are mapped so far
+(this early in the week the board is moneyline + spread + total; alt lines / player props / team
+totals were not open at capture time):
+
+  Win Match Including Overtime    -> match_winner        (OT-inclusive class; the two team names)
+  Handicap Betting                -> nfl_line            ("Seattle Seahawks -3.5" self-labelled)
+  Total Points Over/Under         -> nfl_total_points    ("Over 44.5" / "Under 44.5")
+
+All three are already fully self-labelled in the OutcomeName -- match_winner carries the team
+name, nfl_line carries "{Team} {+/-line}" in the outcome text, nfl_total_points carries
+"Over/Under {line}" -- so unlike MLB's team_total_runs there is NO team-name reattachment: the
+OutcomeName is used verbatim. NOTE on nfl_line: the line lives in the OutcomeName; the market's
+own Points field is unreliable (observed 0.0), so do not read the number from Points.
+
+The align mapping lives in props.betr_nfl_align_key (already present); the client just imports
+and passes event["EventClass"] through it. Any unmapped EventClass falls back to
+betr_only:{EventClass} (renders under its own label, never arbs -- the deliberate asymmetry).
+
+4. CRITICAL GOTCHA: POPULAR-BUNDLE GROUP CODE IS G56, NOT G30 -> DOUBLE-COUNTING
+--------------------------------------------------------------------------------------
+The base (no-param) GET /MasterEvent returns a "Popular Markets" bundle plus a GroupLinks list of
+every other market-group tab for that match. The tennis/MLB props loops skip GroupTypeCode "G30"
+in that GroupLinks walk because G30 IS the popular bundle already ingested from the base call --
+re-fetching it would count its markets twice.
+
+For NFL the popular bundle's code is **G56**, not G30. Skipping only "G30" (as the shared loops
+do) would re-fetch G56 as if it were just another tab, and every base-call market (moneyline,
+line, total) would appear TWICE -- e.g. match_winner as two identical PropLines. bookies/betr.py's
+fetch_nfl_match_props therefore (a) skips NFL_POPULAR_GROUP_CODE = "G56" in the group walk, and
+(b) additionally dedupes events by their EventId as a belt-and-suspenders guard, so a market
+ingested once from the base call can never be counted again regardless of which group re-lists it.
+
+Live verification after the fix: 32 games fetched with odds; match_winner appears exactly ONCE
+(one PropLine, two outcomes), nfl_line and nfl_total_points both present. No double-counting.
+
+5. match_url: LEFT UNVERIFIED (RETURNS None FOR NFL)
+----------------------------------------------------------
+Same reasoning as the MLB rollout: the existing match_url only builds URLs for sports whose
+path-slug/eventTypeId segments have been confirmed against a real betr.com.au page (_URL_SPORT).
+NFL is not in that map, so match_url returns None (the base default) for NFL events rather than
+emitting a guessed, possibly wrong-sport URL. Added only once a real NFL page URL is confirmed.
+
+6. CLIENT SURFACE
+-------------------
+Following the MLB pattern, the NFL client overrides only fetch_nfl_events + fetch_nfl_match_props;
+fetch_nfl_board / fetch_nfl_all_props are inherited from BookieClient's defaults (Betr is a
+per-match bookie -- it does not override the bulk fetch_all_props -- so the DataStore drives it
+via a moneyline poll + rotating market scan, exactly as for MLB). supports_nfl() (base.py) sees
+the fetch_nfl_events override and enables NFL workers for this client.

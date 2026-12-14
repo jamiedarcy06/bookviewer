@@ -1,0 +1,37 @@
+TAB AFL + NRL -- reverse-engineering notes (verified live 2026-07-24).
+
+Same no-tournament-tier, per-match-detail path as baseball. The match listing
+carries NO prices, so fetch_afl_board / fetch_nrl_board do one per-match detail
+call for both moneyline and props (like fetch_mlb_board).
+  AFL: sport "AFL Football", competition "AFL".
+  NRL: sport "Rugby League", competition "NRL".
+Head To Head is a clean 2-way (no draw). betOption "Line" collides with tennis
+(match_games_handicap) and MLB (game_run_line), so each footy code has its OWN
+align function keyed on betOption (tab_afl_align_key / tab_nrl_align_key).
+
+Value encoding: one already-priced 2-way market per line, value baked into the
+proposition name -- Line "Melbourne -1.5"/"Geelong +1.5" (signed), totals
+"Over 175.5 Pts" (AFL, trailing " Pts" stripped) / "Over 45.5" (NRL). Team
+totals carry an abbreviated team code ("Newc Over 17.5") re-attached from the
+match `contestants` first-letter (same as MLB team totals).
+
+betOption -> align_key:
+  AFL: Head To Head->match_winner; Line->afl_line; Total Points Over/Under->
+    afl_total_points; "N+ Disposals"->afl_player_disposals; "To Kick A Goal"/
+    "To Kick N+ Goals"->afl_player_goals; "N+ Marks"->afl_player_marks;
+    "N+ Tackles"->afl_player_tackles.
+  NRL: Head To Head->match_winner; Line->nrl_line; Total Points Over/Under->
+    nrl_total_points; Total Tries Over/Under->nrl_total_tries; Home/Away Total
+    Points O/U->nrl_team_total_points; Home/Away Tries Over/Under->
+    nrl_team_total_tries; 1st/2nd Half Total Points Over/Under->nrl_first/
+    second_half_total_points; To Score a Try / To Score N+ Tries->nrl_player_tries.
+
+Win-only "N+" player ladders bundle every player into one market, so each
+proposition becomes its own single-outcome Over N-0.5 line (never one shared
+PropLine -- that would forge a false many-leg market). Player names carry a
+"(TEAM)" code suffix ("Jacob van Rooyen (MEL)") -> stripped. Threshold from the
+betOption (AFL) or from "To Score N+ Tries" (NRL).
+
+NAMESPACED (tab_only:): "Total Match Points"/"Total Exact Points" (bucket, not
+O/U), "Pick Your Own Line/Total" (bundled ladder), "Most Disposals Group A",
+all doubles/combos/margins/quarter markets.

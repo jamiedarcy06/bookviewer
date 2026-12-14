@@ -1,0 +1,44 @@
+Picklebet — AFL (Australian Rules)
+Verified live 2026-07-24 (Western Bulldogs v Richmond Tigers, 8 fixtures).
+
+Public Firestore (skrilla-c517f / skrilla-sydney, see docs/picklebet.txt). runQuery board +
+per-match markets subcollection. Only SingleOutcome/Exotic markets (SGM legs dropped).
+Footy uses _build_footy_props (its own align fn + ladder splitters), not _build_props.
+
+Filter:
+  sport == "AUSSIE_RULES"  (NOT AUSTRALIAN_RULES/AFL)
+  tournament name == "AFL"
+
+Moneyline: event doc mainMarket, marketType WINNER, outcomes type FRANCHISE_HOME/_AWAY,
+2-way no Draw -> match_winner (via _moneyline_sides' _HOME/_AWAY suffix). VERIFIED.
+
+marketType -> align_key  [picklebet_afl_align_key]:
+  HANDICAP_TOTALPOINTS "Line (Inc. ET/OT)"          -> afl_line
+  MATCH_OVERUNDER_TOTALPOINTS "Total Match Points"  -> afl_total_points
+  PLAYER_NUMBEROFEVENTS_DISPOSAL "Player Disposals" -> afl_player_disposals
+  PLAYER_NUMBEROFEVENTS_GOAL "Anytime Goalscorers"  -> afl_player_goals
+  HOME_TOTAL / AWAY_TOTAL "{Team} total"             -> afl_team_total_points
+    (coverage-sweep addition, verified live 2026-07-30: bare Over/Under already
+    self-labelled with the full team name and line by picklebet.py, same shape
+    as NRL's identical HOME_TOTAL/AWAY_TOTAL -> nrl_team_total_points, just
+    missing from the AFL map. FIRST_HALF_HOME_TOTAL/FIRST_HALF_AWAY_TOTAL are
+    also live and clean, but there's no afl_team_first_half_total_points
+    canonical key yet -> left namespaced pending that decision.)
+  WIN_LOSE_DRAW (3-way) / HALFTIMEFULLTIME / *_MARGIN_RANGES / ODD_EVEN / PLAYER_PARTICULARSCORE*
+    / PLAYER_SCORELAST* / MULTI_PLAYER_* / PERIOD_* / CUSTOM -> picklebet_only:...
+
+GOTCHA — Line and Total are SINGLE markets each carrying a whole ~46/~22-outcome ladder,
+the line only in each outcome's `abbreviation` (no attributes.handicap). MUST split:
+  _footy_line_ladder: pair home@h with away@-h (FRANCHISE_HOME/_AWAY suffix); labels rebuilt
+    "{full team from mainMarket} {signed line}" (the runner names abbreviate the team + add a
+    " (Match)" period suffix that wouldn't cluster).
+  _footy_total_ladder: group Over/Under by magnitude, "Over 186.5".
+Player markets: abbreviation "Michael Sellwood 20+ Disposals" / "...score anytime" (=1) ->
+split per (player, threshold) via _footy_player_split.
+
+DISPLAY-ONLY ALIGNMENTS (aligned, not arbed): marketType
+"PLAYER_PARTICULARSCORE_1_GOAL" ("First Goalscorer")->afl_first_goal. The generic
+"PLAYER_PARTICULARSCORE_GOAL" bucket (ambiguous nth-scorer) and every "PERIOD_*"/
+"PLAYER_SCORELAST*" (half/quarter-scoped, last) stay picklebet_only. The
+*_MARGIN_RANGES margin market's band set isn't verified-equal to another book's
+-> still namespaced.

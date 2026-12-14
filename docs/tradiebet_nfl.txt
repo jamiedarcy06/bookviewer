@@ -1,0 +1,147 @@
+TRADIEBET -- NFL: IN-SEASON RE-VERIFICATION
+===========================================
+IN-SEASON RE-VERIFICATION (2026-08-07). Re-checked on the first day of the 2026
+season, against a real listed NFL slate. Findings below SUPERSEDE the offseason
+notes that follow.
+
+The offseason file's CAVEAT turned out to be the PERMANENT state, and it is now
+handled rather than tolerated.
+
+quick-markets IS EMPTY FOR AMERICAN-FOOTBALL -- CONFIRMED, NOT TRANSIENT.
+With a full 16-fixture Week 1 slate listed, POST /api-events/public/quick-markets
+with ALL 16 event keys returns an empty EventQuickMarkets list. Not a short-probe
+artifact: zero entries for the whole slate. quick-markets is the board moneyline
+source for tennis/MLB/AFL/NRL, so _fetch_footy_events priced the entire NFL grid
+at None -- which is exactly what it did.
+
+FIX: NFL is served as a BOARD (TradiebetClient.fetch_nfl_board). One per-match
+GET /markets download per fixture yields that match's moneyline AND its props
+together. This costs nothing over the per-match tier it replaces: with a 16-game
+slate under datastore.CHUNK (20) the rotating _Scanner was already fetching every
+fixture's /markets each tick, plus a quick-markets call returning nothing
+(18 req/tick before, 16 after). _is_bulk_client now reports tradiebet as bulk for
+NFL only; AFL/NRL/MLB/tennis are untouched.
+
+MARKET SHAPE (live, fixture 13906257 Seahawks v Patriots). 15 markets, of which
+only FOUR are "straight" (backable standalone); the other 11 are
+same-game-multi ONLY:
+
+    MarketTypes ["same-game-multi"]  -- NOT backable, must never be priced:
+        Match Winner, Match Points Handicap, Match Total Points Under Over,
+        Match Home/Away/Both Teams Points Under Over, Half Most Points,
+        Quarter Most Points, Half-Time Full-Time, Both Halves Result,
+        Win Both Halves
+    MarketTypes ["straight"]  -- the real prices:
+        "Money Line (Including Overtime)"                    -> match_winner
+        "Point Spread (Including Overtime) +3.5" / "+4.5"    -> nfl_line
+        "Total Points Over/Under (Including Overtime) +44.5" -> nfl_total_points
+
+NOTE THE TRAP: the SGM-only market is literally named "Match Winner" and carries
+plausible prices. _categories_from_payload's _STRAIGHT filter drops it, and
+_nfl_money_line_market applies the same filter before reading the board
+moneyline, so no SGM price reaches the grid or the arb math. The moneyline market
+is identified by routing its Description through tradiebet_nfl_align_key (not by
+matching "Money Line" locally) so the grid and the detail sheet can never
+disagree about which market that is. tradiebet_nfl_align_key's existing prefix
+mappings were confirmed correct against these live descriptions.
+
+CURRENT STATE: every straight NFL market is Status "Suspended" (50 of 50 across
+the 6 fixtures checked), so prices are present in the payload but not backable,
+and the client correctly emits nothing. AFL on the same book at the same moment
+was a normal 67 Open / 77 Suspended mix, so this is NFL-specific and on
+tradiebet's side -- they have listed Week 1 without opening straight betting.
+The path was verified end-to-end by flipping Status on a real payload: moneyline
+1.45/2.62, nfl_line 2 rungs, nfl_total_points 1 rung, all correctly keyed.
+--------------------------------------------------------------------------------
+ORIGINAL OFFSEASON NOTES (2026-07-26) -- KEPT FOR THE REASONING
+
+TRADIEBET API — NOTES FOR THE NFL BOOKIE CLIENT
+============================================================
+Verified STRUCTURALLY on 2026-07-26 via the live CFL board (same
+"american-football" sport slug and the same American-football market
+vocabulary). The NFL slate itself is OFFSEASON and not yet listed, so
+fetch_nfl_events returns 0 games right now -- this is EXPECTED/correct. The NFL
+board opens ~Aug/Sept; re-verify the exact market descriptions against a real
+NFL fixture once it lists. See tradiebet.txt for the general API shape -- this
+file only covers what's different for NFL.
+
+1. FINDING THE SPORT
+---------------------
+GET /api-events/public/master-events/american-football ("american-football"
+sport slug, same URL shape as tennis/baseball) returns every American-football
+master event Tradiebet carries. The slug co-lists the CFL (Canadian Football
+League), whose master is named "2026 CFL - Week N" -- excluded by requiring the
+"NFL" substring in the master event name (NFL masters will be "2026 NFL - Week
+N", same "{year} {league} - Week N" shape as the footy leagues). This is the
+same include-substring filter MLB/AFL/NRL use.
+
+  NFL_MASTER_EVENTS_URL = {BASE_URL}/api-events/public/master-events/american-football
+  NFL_MASTER_NAME_SUBSTR = "NFL"
+
+Because NFL is offseason, the CFL board was used to confirm the sport slug, the
+master-events shape, and the market vocabulary structurally -- no live NFL
+fixture was available to price against.
+
+2. TEAM NAMES ARE ALREADY FULL -- ABBREVIATION MACHINERY IS A HARMLESS NO-OP
+----------------------------------------------------------------------------------------
+Like MLB/footy (and unlike tennis's "Surname, Initials" abbreviations),
+American-football Competitors carry the full team name directly and the outcome
+labels already use it too. _to_normalized / _full_name_label are reused
+unchanged: with short == full, the "does the label start with the short form"
+check always matches and returns the label unchanged -- a no-op, not a special
+case. No new code needed for name handling.
+
+3. THE QUICK-MARKETS CAVEAT (IMPORTANT)
+------------------------------------------
+GOTCHA, verified: the POST /api-events/public/quick-markets endpoint returns
+EMPTY for american-football. It is AF-specific -- the same endpoint works for
+tennis/baseball/footy, where it is the ONLY place the board moneyline lives
+(master-events carries fixtures + team names but no odds). fetch_nfl_events
+mirrors the AFL path (_fetch_footy_events -> _head_to_head_markets ->
+quick-markets), so the Overview board moneyline for NFL may be BLANK even once
+fixtures list, until/unless the book populates quick-markets for AF.
+
+The moneyline is RELIABLY present on the per-match GET
+/api-events/public/markets/{event_key} response, as the "Money Line (Including
+Overtime)" market -- which fetch_nfl_match_props reads. So the detail sheet
+carries the moneyline even while the Overview cell is blank.
+
+This limitation is flagged in a code comment (NFL_MASTER_EVENTS_URL + the NFL
+methods block in tradiebet.py). The AFL path was mirrored faithfully rather
+than diverging on an unverified offseason slate; re-check whether quick-markets
+populates for AF once the NFL board opens, and if it stays empty, consider
+sourcing the NFL board moneyline from per-match /markets instead.
+
+4. PER-MATCH TIER, PLAIN _build_categories
+---------------------------------------------
+NFL uses the plain _build_categories path (like AFL), NOT _build_footy_categories
+-- its props are ordinary H2H / line / total markets with no per-team-total
+reattachment or win-only tryscorer ladders (the two NRL-only reshapes). Props
+are one GET /markets/{event_key} request each, so NFL stays in the arb
+scanner's per-match tier -- no bulk fetch_nfl_all_props / fetch_nfl_board (AFL
+defines neither either).
+
+5. MARKET SHAPE (tradiebet_nfl_align_key, lives in props.py -- imported, not new)
+----------------------------------------------------------------------------------
+Prefix-anchored so half/quarter/odd-even variants can't be swallowed:
+
+  Money Line (Including Overtime) ...      -> match_winner
+  Point Spread ...                         -> nfl_line
+  Total Points Over/Under ...              -> nfl_total_points
+  anything else                            -> tradiebet_only:{description}  (namespaced)
+
+The OT-inclusive names were confirmed structurally on the CFL board. As with
+every tradiebet ladder market, each rung bakes its own line into the
+description text (e.g. "Point Spread -3.5"), so there is nothing to split.
+Namespaced-fallback is deliberate: mislabelling one market as another is far
+worse than leaving an unrecognised market unpaired. Re-verify the exact
+descriptions when a real NFL fixture lists.
+
+6. VERIFICATION STATUS
+-------------------------
+- Sport slug, master-events shape, filter substring, market vocabulary:
+  verified STRUCTURALLY via the live CFL board (2026-07-26).
+- fetch_nfl_events live-run: 0 events (offseason, expected), no exception.
+- Full end-to-end cross-bookie NFL matching: NOT yet possible -- no live NFL
+  slate. Re-run match_events() against the live NFL board once it opens
+  (~Aug/Sept) and confirm alignment + the section-3 quick-markets caveat.

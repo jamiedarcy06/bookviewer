@@ -1,0 +1,149 @@
+BETFAIR EXCHANGE (JSON-RPC) — NOTES FOR THE HORSE-RACING BOOKIE CLIENT
+======================================================================
+Unlike every other book in this repo, Betfair is the OFFICIAL authenticated
+JSON-RPC API (SportsAPING/v1.0), not a traffic-derived guest endpoint.
+Credentials load from a gitignored .env at the repo root (BETFAIR_APP_KEY /
+BETFAIR_USERNAME / BETFAIR_PASSWORD). This file records the racing WIN + PLACE
+market shapes behind BetfairClient.fetch_racing_board / _to_race_event /
+_place_index.
+
+The WIN-market fields (eventType split, venue, marketName "R{n}", CLOTH_NUMBER,
+the greyhound "N. " prefix, best-back/best-lay) were live-verified 2026-07-27
+(see the racing constants block in bookies/betfair.py). The PLACE market was
+live-verified 2026-07-28 (section 3): the win<->place join is per-RACE by
+(event.id, marketStartTime) NOT per-event (a Betfair racing event is a whole
+meeting), numberOfWinners is read off the listMarketBook book, and the place
+back/lay ARB is ENABLED behind three gates (places-count match, takeable Betfair
+lay, corporate place-shorter-than-win) that reduced fabricated arbs to zero.
+
+
+1. EVENT TYPES / CODE SPLIT (unchanged from the win path)
+----------------------------------------------------------
+    eventTypeId 7    = "Horse Racing": thoroughbred AND harness, split by each
+                       market's description.raceType ("Flat"/jumps = thoroughbred,
+                       "Harness" = harness).
+    eventTypeId 4339 = Greyhounds.
+
+A racing EVENT is ONE race (event.id unique per race); event.venue is the plain
+track name ("Ballarat"), event.countryCode the jurisdiction. marketName starts
+"R{race number} ...". Within one event Betfair lists the race's markets — WIN
+and PLACE are two of them, sharing the event.id. That shared event.id is how the
+place market is joined back to its win race (fetch_racing_board).
+
+
+2. WIN market  (listMarketCatalogue marketTypeCodes:["WIN"])
+-------------------------------------------------------------
+marketProjection EVENT + MARKET_START_TIME + MARKET_DESCRIPTION + RUNNER_METADATA;
+sort FIRST_TO_START; marketCountries ["AU"]; startTime window = the shared racing
+horizon. Priced by listMarketBook (EX_BEST_OFFERS), batched at
+RACING_BOOK_BATCH_SIZE=10 (a full field is ~12-20+ runners, so 40 markets/call
+blows the 20s RPC timeout — see the constant's note).
+
+Per runner: metadata.CLOTH_NUMBER = saddlecloth number (greyhounds carry none —
+box number is read from the "N. " runnerName prefix). runnerName is cloth-
+prefixed ("1. Deputy John Stone"); the prefix is stripped so the name
+corroborates cross-book. win_odds = best availableToBack; lay_odds = best
+availableToLay (the win back/lay arb).
+
+
+3. PLACE market  (listMarketCatalogue marketTypeCodes:["PLACE"])  — LIVE AUDIT
+------------------------------------------------------------------------------
+Same filter/projection as WIN, one extra catalogue pass per eventType, folded
+into the win runners by saddlecloth number:
+
+    place_odds     = best availableToBack on the PLACE market  (back to place)
+    place_lay_odds = best availableToLay,  BUT only when takeable (gate below)
+
+THE WIN<->PLACE JOIN IS PER-RACE, NOT PER-EVENT (bug found & fixed 2026-07-28):
+    A Betfair racing "event" is a whole MEETING — every race at a track shares one
+    event.id (live: Wagga R7-R10 all eventId 35870391). Joining the place market
+    to the win race by event.id ALONE therefore attached one race's place market
+    to the whole meeting, cross-contaminating prices (symptom: identical place
+    prices across R7-R10, which faked +100% "arbs"). A race's WIN and PLACE
+    markets share the exact marketStartTime, so the join key is
+    (event.id, marketStartTime). Fixed in fetch_racing_board.
+
+Places paid (VERIFIED 2026-07-28):
+    numberOfWinners is NULL in the catalogue's MARKET_DESCRIPTION — it is present
+    on the listMarketBook response (the *book*), not the catalogue. Read it off
+    the place BOOK. Live it was correct: 3 for 8+-runner fields, 2 for 5-7. Rides
+    on RaceEvent.place_positions.
+
+THE PLACE BACK/LAY ARB (enabled) is gated on three independently-verified facts:
+  1. PLACES PAID MATCH. AU corporate fixed-odds place terms are standardised
+     (researched — Sportsbet/bet365 T&Cs — and uniform across codes): 3 places
+     for 8+ runners, 2 for 5-7, none below 5 (racing.standard_places). The arb
+     runs only when Betfair's numberOfWinners equals that
+     (racing.confirmed_place_positions). This correctly rejects the real
+     divergence: a 6-dog greyhound pays 2 at every corporate but Betfair pays 3.
+  2. BETFAIR PLACE LAY IS TAKEABLE. Place markets are far thinner than the win
+     markets and, away from the jump, back-only (lay = 250 placeholder). We only
+     populate place_lay_odds when the two-sided place book is tight + sized
+     (PLACE_LAY_MAX_RATIO 1.15 / PLACE_LAY_MIN_SIZE 10 — _tradeable_place_lay), so
+     a phantom far-out lay can't seed an arb.
+  3. CORPORATE PLACE PRICE IS SANE. runner_place_back_lay drops any book whose
+     place price isn't SHORTER than its own win price (placing is easier than
+     winning) — filters stale "back 26.0 to place" legs.
+  On corrected data with all three gates, the fabricated arbs (+40..+400%) all
+  vanished (0 across the board), while the machinery still fires on a genuine
+  count-matched, takeable, sane edge (unit-tested). Live NOTE: real place-lay
+  liquidity mostly appears in the minutes before the jump, so place arbs are a
+  near-jump phenomenon; a positive one wasn't observed live in a single snapshot
+  (there rarely is one — same as the win arb), only proven by construction+tests.
+
+
+4. COMMISSION (unchanged)
+--------------------------
+Betfair's racing Market Base Rate is per state / per code (racing.py): the SAME
+rate applies to the win and place markets of a race, so the place lay leg is
+netted at group_betfair_commission(group), exactly as the win leg is.
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.betfair.com.au/exchange/plus/{horse-racing|greyhound-racing}/market/{winMarketId}
+  (harness lists under horse-racing).
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.
+
+
+PRICE SOURCE: THE EXCHANGE STREAM API (betfair_stream.py, live-verified 2026-10-16/17)
+------------------------------------------------------------------------------------
+The racing board's Betfair books are PUSHED, not polled: one TLS connection to
+stream-api.betfair.com:443 (CRLF-delimited JSON), authenticated with the
+WEBSITE's app key (LIVE_FEED_APP_KEY) + our ssoid session, subscribed to every
+board market (win + place, soonest first; cap 200 per subscription, the board is
+<=80). ero polling remains underneath for anything the stream doesn't cover.
+
+  * Tier: site key -> conflateMs 0 (live), 49 connections. Our own delayed key ->
+    conflateMs 180000 (3-min conflation), 1 connection. A conflated or 503-stale
+    stream covers nothing (falls back to ero) and logs a warning.
+  * Freshness vs ero polled at 0.5s: median +0.05s, 89% of changes within +-1s,
+    stream saw 530 changes to ero's 297 in the same 3 minutes.
+  * Fields: EX_BEST_OFFERS_DISP (virtual ladder, 10 levels), EX_TRADED (cumulative
+    matched per price -> trades), EX_TRADED_VOL, EX_LTP, EX_MARKET_DEF (status /
+    inPlay / numberOfWinners / runner status, pushed on change).
+  * Sizes are GBP; converted with listCurrencyRates' GBP->AUD (1.9157 on the day;
+    account currency AUD). Refreshed hourly; no rate -> stream covers nothing.
+  * Prices mean what ero's did: ero is called rollupLimit=25 (AUD), i.e. the first
+    level where the cumulative stake reaches $25, with that cumulative size; a
+    trailing remainder >= $1 is shown at the last level, < $1 dropped.
+    betfair_stream.rollup reproduces it; whole-board same-moment comparison
+    through the real client: 98.9% of 1,508 best back/lay sides identical. The
+    residual is ero synthesising virtual levels the stream's virtual ladder lacks
+    on thin ladders (raw levels identical).
+  * The stream's best-offers ladder is itself a GBP1 rollup of the raw ladder
+    (EX_ALL_OFFERS 75/80/90 at GBP0.52/0.26/0.34 -> one level 90 for GBP1.12).
+  * Every change wakes the racing poller (racing_wake; <= one rebuild per 0.5s),
+    and a pushed rebuild costs no request, so it isn't idle-throttled.
+  * The website's own websocket (wss.betfair.com/fanout, socket.io EIO=3) carries
+    NO prices -- only raceStatus/timeform channels; the site polls ero for prices.
+
+LOGGED (racing history): every best-price change per runner/side (bf_quotes;
+initial=1 marks the first price seen after a (re)subscribe -- a baseline, not a
+move) and every trade (bf_trades: price + AUD matched, from EX_TRADED deltas).
+Each arb spell records at open: back_moved_age / lay_moved_age (s since each side
+last moved), lay_size, bf_matched_60s, bf_last_trade_age/price; and at close
+close_moved = back | lay | both | neither | off | gone. App log (web.log):
+connect / subscribe / live / conflated / 503 / disconnect+backoff, hourly stream
+stats in the racing heartbeat.

@@ -1,0 +1,39 @@
+TabTouch (RWWA, Kambi, rwwawa brand) NFL -- notes (verified live 2026-07-26).
+
+Same Kambi "offering" platform as Unibet (unibet=ubau, tabtouch=rwwawa), same
+underlying event ids and criteria -- ONE shared align function serves both
+(props.py _kambi_nfl_align_key + thin unibet_/tabtouch_ wrappers). See
+unibet_nfl.txt for the full mapping; this file records only the rwwawa-brand
+specifics. Same listView + betoffer/event shape as baseball, line/odds x1000.
+
+Endpoints:
+  listView/american_football/all/all/all/matches.json -- whole board, one call.
+  betoffer/event/{id}.json                             -- one match's markets.
+Params/headers identical to the tennis path (PARAMS with client_id+channel_id,
+_LIST_PARAMS, rwwawa).
+
+PATH FILTER (same deviation from AFL/NRL as Unibet): the american_football
+listView bundles NFL / NCAAF / NFL Preseason / CFL under path[0] "American
+Football". AFL/NRL filter one EXACT path; NFL accepts TWO path[1] values,
+"NFL" and "NFL Preseason" (preseason path has NO "Matches" suffix:
+["American Football","NFL Preseason"]), excluding NCAAF and CFL. Filter is
+path[0]=="American Football" and path[1] in {"NFL","NFL Preseason"}
+(NFL_PATH_ROOT / NFL_PATHS). 18 games total.
+
+Moneyline criterion "Moneyline - Including Overtime" (NRL's suffix, not MLB's
+bare "Moneyline"). Positional "1"/"2" labels -> home/away via OT_ONE/OT_TWO.
+`closed` is a future ISO timestamp -> _is_closed compares it (not truthiness).
+match_url stays None for NFL: TabTouch's match_url already returns None for
+any sport except AFL (only the AFL page URL shape is verified).
+
+Criterion -> align_key (props.py _KAMBI_NFL_CRITERION_MAP):
+  "Moneyline - Including Overtime"     -> match_winner (team-name outcomes)
+  "Point Spread - Including Overtime"  -> nfl_line     ("Team +/-N.N" per side)
+  "Total Points - Including Overtime"  -> nfl_total_points (Over/Under N.N)
+Anything else -> tabtouch_only:{criterion} (namespaced). _build_categories
+called with empty static_prefixes and empty yesno_player_keys, same as NRL.
+
+Encoding: reuses Kambi's existing _label (signed handicap + Over/Under totals,
+x1000) -- no NFL-specific label code. Verified live: 18 games, moneyline
+outcomes are full team names, spreads like "Arizona Cardinals +1.5", totals
+"Over 35.5"/"Under 35.5". Prices track Unibet's (identical Kambi platform).

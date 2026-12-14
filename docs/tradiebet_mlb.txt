@@ -1,0 +1,66 @@
+TRADIEBET API — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of api.public.tradie.bet on 2026-07-23. See tradiebet.txt for the general API
+shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+GET /api-events/public/master-events/baseball ("baseball" sport, same URL shape as tennis)
+returns every baseball master event Tradiebet carries: "2026 Major League Baseball - Regular
+Season" (5 open fixtures), plus Japan NPB, South Korea KBO, Taiwan Baseball League as separate
+master events -- filtered by substring "Major League Baseball" in the master event name.
+
+2. TEAM NAMES ARE ALREADY FULL -- THE ABBREVIATION MACHINERY IS A HARMLESS NO-OP
+----------------------------------------------------------------------------------------
+Tennis's Competitors carry "Surname, Initials" abbreviations that outcome labels use instead
+of full names (see tradiebet.py's _full_name_label docstring) -- MLB's Competitors carry the
+full team name directly ("Atlanta Braves"), and outcome labels already use it too (e.g. "Run
+Line" outcomes are "Atlanta Braves -1.5", not an abbreviated form). _to_normalized/
+_full_name_label are reused completely unchanged for MLB: with short == full for every
+competitor, _full_name_label's "does the label start with the short form" check still matches
+(a string always starts with itself) and returns the label unchanged -- a no-op, not a special
+case. No new code needed for name handling.
+
+3. THE MONEYLINE MARKET IS FOUND THE SAME WAY -- BUT ITS NAME DIFFERS
+------------------------------------------------------------------------
+_head_to_head_markets' existing filter (market Type == "HeadToHead", not by description
+string) already picks out the right market for MLB unchanged -- confirmed live: MLB's
+moneyline market has Type "HeadToHead" as its Description "Money Line" ("Match Result" for
+tennis). No changes needed to the moneyline-finding logic itself.
+
+4. A REAL EVENTCLASS-STYLE COLLISION -- WHY THIS GETS ITS OWN tradiebet_mlb_align_key
+------------------------------------------------------------------------------------------
+Verified live, and caught BEFORE it could ship broken (checked explicitly after the
+betright_mlb_align_key lesson two bookies ago -- see docs/betright_mlb.txt section 4): MLB
+also ships a market literally called "Match Result" (Status "Closed" on the game checked, but
+a real market Description nonetheless) -- and its outcomes are a THREE-way (team/Draw/team,
+a genuine draw-after-regulation-innings-before-extras concept), not tennis's clean two-way.
+tradiebet_align_key's existing _TRADIEBET_DESCRIPTION_MAP already maps "Match Result" to
+match_winner for tennis -- sharing the function would have silently corrupted match_winner's
+two-way guarantee with a Draw outcome the moment that market went live for a real game, the
+exact same failure shape Betright's "End Of Ninth Innings Result" produced. MLB's actual
+two-way moneyline is a DIFFERENTLY-NAMED market, "Money Line" (see section 3) -- so this gets
+its own tradiebet_mlb_align_key rather than sharing tradiebet_align_key.
+
+5. MARKET SHAPE
+-----------------
+Verified against a real match's full straight-market sweep (9 markets):
+
+  Money Line                              -> match_winner
+  Run Line - After 5 Innings +N.N         -> first5_run_line   (checked BEFORE the bare
+  Run Line +N.N                           -> game_run_line      "Run Line" prefix)
+  Total Runs - After 5 Innings Over/Under -> first5_total_runs (checked BEFORE the bare
+  +N.N                                                          "Total Runs Over/Under" prefix)
+  Total Runs Over/Under +N.N              -> game_total_runs
+
+Every mapped market's description already bakes its own line into the text ("Run Line +1.5"),
+same startswith-prefix approach tennis's own ladder markets already use. "1st Innings Result"
+(3-way, team/Draw/team) and "Game Total Runs (Odd/Even)" have no confirmed equivalent and stay
+namespaced. No team_total_runs market was found on the game checked.
+
+6. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Tradiebet + Unibet + PointsBet + BetRight + Betr +
+Ladbrokes + TabTouch + TAB + Sportsbet + Polymarket + Kalshi MLB boards: all 5 of Tradiebet's
+live games matched correctly against all ten other bookies (all 11 bookies present in every
+group), 0 false positives.

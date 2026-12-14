@@ -1,0 +1,75 @@
+SPORTSBET APIGW — NOTES FOR THE NFL BOOKIE CLIENT
+============================================================
+Live probing of www.sportsbet.com.au/apigw/... on 2026-07-26. See sportsbet.txt for the
+general API shape and sportsbet_mlb.txt for the two-feed events pattern -- this file only
+covers what's different for NFL (American football).
+
+1. FINDING THE SPORT
+---------------------
+Same probe-small-integers-against-the-Events-endpoint method as MLB. sportsId=17 is American
+Football overall. Its competitionName values on 2026-07-26 were:
+
+    'NFL'                          (regular-season head-to-head games)   32 live
+    'NFL Preseason Matches'        (preseason head-to-head games)         1 live
+    'College Football'             (NCAAF games -- EXCLUDED)
+    'NFL Futures' / 'NFL Player Awards' / 'NFL Season Passing Props' /
+    'NFL Season Receiving Props' / 'NFL Season Rushing Props' /
+    'College Football Team Futures' / 'NCAAF Awards'   (outright/season-long, EXCLUDED)
+
+So NFL games sit under TWO competitions -- "NFL" and "NFL Preseason Matches" -- both real
+head-to-head fixtures we want. The client filters to that SET (NFL_COMPETITION_NAMES), unlike
+AFL/NRL which filter to a single competitionName. The futures/awards/season-props comps are
+aggregate markets, not fixtures, and are excluded.
+
+Team names arrive in FULL ("New England Patriots", "Los Angeles Rams", "San Francisco 49ers")
+-- no abbreviation, so no name-matching accommodation is needed for Sportsbet itself (contrast
+TAB, which abbreviates the multi-team cities).
+
+2. DATE WINDOW
+----------------
+NFL runs Sept–Feb. This probe ran ~6-7 weeks before the season opener, so week-1 games were
+~46 days out -- far past the 8-day "upcoming" window AFL/NRL (in-season, dense fixtures) use.
+fetch_nfl_events passes upcoming_days=200 to _footy_events. Safe because the Events feed only
+returns fixtures that actually carry a primary market (priced games): a wide window doesn't
+manufacture blank rows, it just surfaces each week's games as Sportsbet opens them for betting.
+At probe time exactly 33 games (32 NFL + 1 preseason) were priced regardless of window width.
+
+3. MARKET SHAPE (whole-game markets, verified live on a week-1 game)
+---------------------------------------------------------------------
+The board this far out from the season carries only the core whole-game markets -- the
+player-prop / scorer / half / quarter / team-total markets weren't open yet, so they are NOT
+mapped (they'll get their own keys, hand-verified, once live, exactly like the incremental
+MLB/AFL vocab). The 7 market names seen across 10 games:
+
+    'Match Betting'                  -> match_winner   (2-way moneyline, team names + prices,
+                                                        no Tie; the shared head-to-head key)
+    'Handicap Betting'               -> nfl_line       (2-way point spread; each team its own
+                                                        signed displayHandicap "+4.5"/"-4.5")
+    'Handicap'                       -> nfl_line       (a SECOND 2-way spread Sportsbet lists
+                                                        simultaneously, same/near line, slightly
+                                                        different prices -- both map to nfl_line
+                                                        and cluster by line value, so
+                                                        best-price-per-line stays correct)
+    'Total Match Points'             -> nfl_total_points (2-way Over/Under; bare "Over"/"Under",
+                                                          line in unformattedHandicap magnitude)
+    'Total Points'                   -> nfl_total_points (a SECOND total at a nearby line, same
+                                                          treatment as the second spread)
+    'Big Win Little Win'             -> sportsbet_only:  (margin bands, 4 selections -- NOT a
+                                                          clean 2-way, stays namespaced)
+    'Handicap Betting (Inc. Tie)'    -> sportsbet_only:  (3-way handicap WITH a Tie leg -- a
+                                                          DIFFERENT market from the 2-way line,
+                                                          MUST stay namespaced so it can never
+                                                          arb against nfl_line)
+
+Selection shapes reuse the existing AFL/NRL builders verbatim (verified identical live):
+  * Handicap: name=team, unformattedHandicap=-4.5, displayHandicap signed per side
+    ("+4.5"/"-4.5") -> _footy_line_outcomes.
+  * Total:    name="Over"/"Under", unformattedHandicap=44.5 (magnitude), displayHandicap
+    decorative ("+44.5" on both) -> _footy_total_outcomes.
+
+4. NOT VERIFIED / DEFERRED
+----------------------------
+match_url: no NFL page URL confirmed, so nfl is absent from _URL_SPORT_SEGMENT (match_url
+returns None for NFL -- a wrong link is worse than none). Player props, anytime/first
+touchdown scorer, 1st-half / quarter lines and totals, team totals: all deferred until the
+season is close enough that they're open to hand-verify.

@@ -1,0 +1,122 @@
+BETFAIR -- NFL: IN-SEASON RE-VERIFICATION
+=========================================
+IN-SEASON RE-VERIFICATION (2026-08-07). Re-checked on the first day of the 2026
+season, against a real listed NFL slate. Findings below SUPERSEDE the offseason
+notes that follow.
+
+NO CLIENT BUG -- the constants and filters are correct. Betfair simply has not
+opened per-game NFL markets yet. Measured live 2026-08-07:
+
+    listCompetitions(eventTypeIds=[6423]) ->
+        12488538 "CFL Matches"  marketCount 9
+        12282733 "NFL"          marketCount 43
+
+    listMarketTypes(competitionIds=["12282733"]) ->
+        REG_SEASON_WINS 32, SUPER_BOWL_WINNER 1, AFC/NFC_CONF_WINNER 1 each,
+        the eight division winners 1 each
+        -- i.e. FUTURES ONLY. No MATCH_ODDS.
+
+    listEvents(competitionIds=["12282733"]) -> 2 events, both futures containers
+        ("NFL Regular Season Wins", "NFL")
+
+So the catalogue call (marketTypeCodes=["MATCH_ODDS"], competition.name == "NFL")
+correctly yields nothing, and fetch_nfl_events returns 0. The CFL sibling under
+the same eventTypeId 6423 DOES have 3 live MATCH_ODDS markets (marketName
+"Moneyline"), which confirms the whole path works and that the competition-name
+filter is what excludes them -- as intended.
+
+NOTE for the next check: competition names in the market catalogue read
+"CFL Matches", not "CFL". If Betfair names its game competition "NFL Matches"
+rather than "NFL" when it opens, NFL_COMPETITION_NAME will need updating --
+listCompetitions reports the NFL one as plain "NFL" today, so it is left as is,
+but this is the first thing to check if the column stays empty into September.
+--------------------------------------------------------------------------------
+ORIGINAL OFFSEASON NOTES (2026-07-26) -- KEPT FOR THE REASONING
+
+BETFAIR (api.betfair.com, official Sports AP(ING) API) — NOTES FOR THE NFL
+BOOKIE CLIENT
+============================================================================
+Structural probing via the authenticated JSON-RPC API on 2026-07-26
+(credentials from the project's .env, per CLAUDE.md). See betfair.txt for the
+general tennis shape and betfair_mlb.txt for the three-method pattern this
+mirrors verbatim -- this file only covers what's specific to NFL.
+
+IMPORTANT: NFL is OFFSEASON as of 2026-07-26. Betfair lists no open per-game
+MATCH_ODDS markets for the NFL competition right now, so fetch_nfl_events
+correctly returns 0 events. This is the expected, correct result until the
+season opens (~September). The board's *structure* was confirmed against the
+live CFL (Canadian Football League) board, which shares Betfair's American
+Football eventTypeId and market shape (MATCH_ODDS/HANDICAP/COMBINED_TOTAL).
+
+1. FINDING THE SPORT AND COMPETITION
+--------------------------------------
+`listEventTypes` returns American Football as its own eventTypeId (6423). It
+covers every American-football league Betfair lists under it -- notably both
+NFL and CFL -- distinguished only by each market's own `competition.name`.
+Filtered to competition name == "NFL" in _fetch_events (constant
+NFL_COMPETITION_NAME), the same exclude-other-leagues-up-front pattern MLB/
+AFL/NRL use; here it is load-bearing to exclude CFL from the same eventTypeId.
+
+The events catalogue call also passes marketTypeCodes=["MATCH_ODDS"], which
+excludes futures such as SUPER_BOWL_WINNER from the overview. The existing
+len(runners) != 2 guard in _to_normalized is a second backstop against any
+non-two-way market slipping through.
+
+Constants added: AMERICAN_FOOTBALL_EVENT_TYPE_ID = "6423",
+NFL_COMPETITION_NAME = "NFL".
+
+2. THE SHARED-marketType COLLISION (same class MLB caught)
+--------------------------------------------------------
+Betfair's NFL per-game board is expected to be, mirroring CFL's structure:
+
+  MATCH_ODDS      "Moneyline"      -> match_winner       (shared directly with
+                                                          tennis/MLB -- a
+                                                          genuinely two-way
+                                                          proposition, no draw)
+  HANDICAP        "Handicap"       -> nfl_line           (alternate line ladder)
+  COMBINED_TOTAL  "Total Points"   -> nfl_total_points   (alternate total ladder)
+
+COMBINED_TOTAL and HANDICAP are the SAME marketType codes tennis's own
+match_total_games/match_games_handicap markets use -- but for NFL they quote
+POINTS and a point spread, a completely different unit. Naively sharing
+betfair_align_key would silently relabel NFL's point totals/spread as tennis's
+game totals/handicap: both still "look" like a clean two-way ladder and pass
+is_verified_market, so nothing about the mistake would be visually obvious --
+it would just line NFL's point prices up against another bookie's GAMES
+markets and corrupt arb detection. Handled the same way MLB was: a fully
+separate `betfair_nfl_align_key()` function in props.py (not a branch inside
+betfair_align_key), dispatched from _build_categories by `sport == "nfl"`.
+
+3. WHAT NEEDED NO CHANGES
+----------------------------
+_combined_total_lines/_handicap_lines (the ladder-building helpers, keyed off
+market_type not align_key) needed zero changes -- NFL's Total Points/Handicap
+markets are shaped identically to tennis's/MLB's COMBINED_TOTAL/HANDICAP
+ladders (one runner+handicap-value pair per line, read straight off
+listMarketBook), so the existing grouping/pairing logic just works.
+_to_normalized needed only sport="nfl" (NFL's MATCH_ODDS is a clean two-way
+runner pair exactly like tennis's/MLB's). The three-method block
+(fetch_nfl_events / fetch_nfl_all_props / fetch_nfl_match_props) is a verbatim
+mirror of MLB's, delegating to the shared _fetch_events/_fetch_all_props/
+_fetch_match_props with sport="nfl".
+
+4. match_url
+---------------
+No NFL sport-slug entry was added to _SPORT_URL_SLUGS, so match_url returns
+None for NFL for now -- deliberately keeping the same verified-only posture
+NRL already follows (NRL has no slug entry either because its slug wasn't
+live-verified). The likely slug is "american-football", but it could not be
+verified against a real NFL marketId while the board is offseason/empty, so it
+is left out rather than guessed. Add it (and note the live 200 check) once a
+real NFL marketId exists to verify against.
+
+5. VERIFICATION STATUS
+-------------------------
+- Code imports cleanly; BetfairClient() constructs and logs in via .env.
+- fetch_nfl_events() ran live: returned 0 events (expected -- offseason), no
+  exception.
+- Full test suite (python -m pytest -q) passes, including the Betfair MLB
+  tests, unaffected by this addition.
+- End-to-end cross-bookie matching against a live NFL board is DEFERRED until
+  the season opens and real per-game markets appear (same bar MLB was held to,
+  which is why that rollout could verify 17/17 immediately -- NFL cannot yet).

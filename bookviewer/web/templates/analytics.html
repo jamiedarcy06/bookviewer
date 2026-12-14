@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer &mdash; Request Log</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <h1>Bookviewer &mdash; Request Log</h1>
+    <nav class="sport-nav">
+      <a href="{{ url_for('racing_overview') }}">Racing</a>
+      <a href="{{ url_for('racing_history') }}">History</a>
+      <a href="{{ url_for('overview') }}">Sports</a>
+      <a href="{{ url_for('analytics') }}" class="active">Requests</a>
+      <a href="{{ url_for('bet_logs') }}">Logs</a>
+    </nav>
+    <div class="spacer"></div>
+    <input type="search" id="filter" placeholder="filter bookie / reason / URL&hellip;" autocomplete="off">
+    <label><input type="checkbox" id="live" checked> Live</label>
+  </header>
+
+  <div class="analytics-summary" id="summary">
+    <div class="stat-tile"><div class="k">req / 60s</div><div class="v">&hellip;</div></div>
+  </div>
+
+  <div class="analytics-filters" id="outcome-filters"></div>
+
+  <div class="table-wrap">
+    <table id="req-table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Bookie</th>
+          <th>Why</th>
+          <th>Event</th>
+          <th>Method</th>
+          <th class="center">Status</th>
+          <th class="num">Latency</th>
+          <th class="num">req/60s</th>
+          <th>URL</th>
+        </tr>
+      </thead>
+      <tbody id="req-rows">
+        <tr><td class="empty" colspan="9">Waiting for requests&hellip;</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="statusbar">Starting&hellip;</div>
+
+  <script src="{{ url_for('static', filename='analytics.js') }}"></script>
+</body>
+</html>

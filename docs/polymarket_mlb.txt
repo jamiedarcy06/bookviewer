@@ -1,0 +1,80 @@
+POLYMARKET GAMMA API — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of https://gamma-api.polymarket.com on 2026-07-23. See polymarket.txt for the
+general Gamma API shape (odds-as-probability, bestBid/bestAsk/spread, the index-0/index-1
+complement rule) -- this file only covers what's different for MLB.
+
+1. FINDING THE GAMES
+---------------------
+tag_slug=mlb does NOT surface individual games -- only season-long futures (World Series
+Champion, MVP, Cy Young, division/league champions, stat-category leaders, etc). Confirmed
+live: GET /events?tag_slug=mlb&limit=100 returned 100 events, all futures, none a single game.
+
+Individual games live under a Gamma *series* instead:
+  GET /series?limit=500  ->  {"id": "3", "slug": "mlb", "ticker": "mlb", "recurrence": "daily"}
+  GET /events?series_id=3&closed=false&limit=100  ->  one event per game, slug
+      "mlb-{away}-{home}-{date}" (e.g. "mlb-sd-atl-2026-07-23"), paginated the same
+      100-per-page way as the tennis /events walk (see polymarket.txt section 2).
+
+Two sibling event slugs exist per game and are NOT currently consumed by fetch_mlb_events:
+  "mlb-{away}-{home}-{date}-first-five-winner"  -- a separate small event, ~3 markets
+  "mlb-{away}-{home}-{date}-player-props"       -- a separate event, 30-50 player-level markets
+Neither carries a "moneyline" market of its own, so fetch_mlb_events' moneyline-gated event
+list (same filter fetch_tennis_events already uses) never picks them up as a NormalizedEvent.
+Their extra markets aren't folded into the main game event's PropCategory list either. Left
+for later -- the main game event alone already carries 16-26 markets, confirmed live.
+
+2. MARKET SHAPE ON THE MAIN GAME EVENT
+----------------------------------------
+Confirmed live against mlb-sd-atl-2026-07-23 (full markets array, 17 markets) and a whole-
+board sweep of the live MLB slate (84 events via /events?series_id=3):
+
+  sportsMarketType                    align_key            outcomes                  line
+  -----------------------------------------------------------------------------------------
+  moneyline                           match_winner          [Home, Away] team names   None
+  spreads                             game_run_line          [team, team] (varies)    +-N.5
+      (multiple markets share this type -- one per alt line/favoured-side combo;
+       12/84 games on the live sweep had this priced, always exactly one moneyline-
+       favoured direction per line value, e.g. "Atlanta Braves (-1.5)" and
+       "Atlanta Braves (-2.5)" as two separate markets)
+  totals                              game_total_runs        [Over, Under]            N.5
+      (multiple alt lines, same shape as spreads -- 12/84 games)
+  nrfi                                nrfi                   [Yes, No]                None
+      ("will a run score in the 1st inning" -- present on all 84/84 games in the sweep,
+       i.e. priced far earlier than the run line / totals)
+  baseball_team_first_five_spread     first5_run_line         [team, team]             +-N.5
+      (9/84 games -- only priced close to game time; SAME market can appear twice, once
+       favouring each team, e.g. "Atlanta Braves (-1.5)" AND "San Diego Padres (-1.5)"
+       as two distinct markets with their own books -- both real, both kept as separate
+       PropLines under the one first5_run_line category, not deduplicated)
+  baseball_team_first_five_total      first5_total_runs       [Over, Under]            N.5
+      (9/84 games, multiple alt lines same as game_total_runs)
+  baseball_game_extra_innings         extra_innings          [Yes, No]                 None
+      (9/84 games -- only priced close to game time, alongside the first-5 markets)
+
+Every one of the 84 live games' full market lists mapped cleanly -- zero markets fell through
+to a polymarket_only: namespaced key on this sweep (verified via bookies/polymarket.py's
+fetch_mlb_board + a Counter over every returned category's align_key).
+
+3. WHAT'S UNCHANGED FROM TENNIS
+---------------------------------
+- bestBid/bestAsk/spread, the index-0/index-1 complement rule, the >=4c-spread midpoint-vs-
+  bid@offer display rule, the DEAD_BOOK_MIN_SPREAD grey-out, and clobTokenIds/conditionId for
+  the order-book drill-down are all identical and untouched -- see polymarket.py's
+  _build_line, which is shared verbatim between tennis and MLB (only the align_key function
+  passed into _build_categories differs).
+- event.teams' home/away ordering (_side_names) is populated the same way for MLB games as
+  tennis matches -- verified live (home/away team names line up with the moneyline market's
+  own `outcomes` order on every game checked).
+- gameStartTime parsing (_parse_game_start) is the same space-separated near-ISO8601 format.
+
+4. WHAT'S DIFFERENT
+----------------------
+- No per-set/per-period structure at all (MLB is one game, not best-of-N sets) -- unlike
+  tennis, no market here needs a number parsed out of `question`; sportsMarketType alone
+  disambiguates every MLB market type (see polymarket_mlb_align_key, which takes only the
+  type, not the question text tennis's polymarket_align_key also reads).
+- Handicap sign convention (index 0 keeps the market's own `line`, index 1 gets its negation)
+  is identical to tennis's match_set_handicap and extends to game_run_line and
+  first5_run_line -- verified against the "Atlanta Braves (-1.5)" example above, where index 0
+  ("Atlanta Braves") is the team named in the market's own question/outcomes[0].

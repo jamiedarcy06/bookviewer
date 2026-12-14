@@ -1,0 +1,149 @@
+GOLDENBET888.COM.AU (BetCloud white-label) API — REVERSE-ENGINEERED NOTES
+=========================================================================
+Source: hars/goldenbet888.com.au_Archive [26-07-22 20-46-02].har (130 entries) PLUS a
+  live investigation on 2026-07-22 (Sydney/AU vantage point) with curl_cffi and a
+  Playwright-driven real Chrome.
+Host under test: api.goldenbet888.com.au
+This is an UNOFFICIAL, traffic-derived reference. Field meanings are inferred from
+observed values. Endpoints/shapes may change without notice.
+
+STATUS: ADDED via a BROWSER-EXTENSION transport, not an HTTP client. The endpoint
+stays unreachable by any automated fetch (section 2), so bookies/goldenbet.py does
+NOT poll it: a companion Firefox extension (extension/goldenbet-firefox/) reads the
+board/prop JSON out of the user's own real, past-Cloudflare browser session and
+POSTs it to the app's /ingest/goldenbet endpoint, which feeds the client's parser.
+No spoofing, no token forging -- the page fetches as a normal user, we relay the
+response. The align-key/data mappings in section 3 are wired into that client but
+remain HAR-derived, NOT live-verified: re-check them against data actually flowing
+through the extension before trusting an arb. Passive coverage is only as wide as
+what the user browses (board on tennis-page load; a match's props when opened) --
+an active in-page sweep is a possible phase 2, deliberately not built. Firefox-only
+because it relies on webRequest.filterResponseData (no Chrome equivalent).
+
+
+1. WHAT IT IS
+-------------
+GoldenBet888 ("Nick G / 888") is a BetCloud white-label. Tells:
+  - market types are prefixed "BC_" (BC_Head_to_Head, BC_OverUnder_Games, ...)
+  - request header  FirebaseProject: goldenbet888-punter
+  - request header  x-bc-attn: <token>   ("bc" == BetCloud)
+  - all data endpoints live under  https://api.goldenbet888.com.au/punter/sports/...
+No account/login is needed for reads (these are the guest board endpoints); the
+blocker is purely anti-bot, not auth.
+
+
+2. WHY IT CAN'T BE FETCHED (the blocker)
+----------------------------------------
+TWO layers, and the second is the wall:
+
+  (a) Per-request attestation token — x-bc-attn.
+      Every /punter request carries a unique x-bc-attn header (87 unique tokens
+      across 87 requests in the HAR). It is minted CLIENT-SIDE with NO server
+      round-trip (the whole HAR has zero POSTs and only one _fa call —
+      GET /_fa/script.js). The token is a zlib stream (base64url "eJw..." prefix)
+      wrapping an encrypted blob; /_fa/script.js is an obfuscated anti-bot SDK
+      (obfuscator.io-style; contains canvas/webgl fingerprinting strings). So the
+      token = (device fingerprint + timestamp/nonce) encrypted with a key embedded
+      in the script. Reproducing it means deobfuscating + forging their fraud SDK.
+
+  (b) Cloudflare Bot Management on api.goldenbet888.com.au — THIS is the ceiling.
+      Empirically confirmed 2026-07-22:
+        - Plain requests / curl_cffi (firefox135, chrome124), no token  -> 406
+        - Replaying the EXACT captured request (its own token + all headers +
+          curl_cffi impersonation)                                       -> 406
+        - A REAL Playwright-driven Chrome, running their real JS, minting a VALID
+          x-bc-attn (tok=1 on 20 requests), with full page-load cf_clearance
+          -> EVERY /punter response 406, and /sports/tennis served an outright
+             "Attention Required! | Cloudflare" challenge page.
+      The real-browser-with-valid-token 406 is decisive: the block is not the
+      attestation token and not a TLS fingerprint (curl_cffi's trick) — it is
+      Cloudflare detecting automation itself. A real browser is strictly better
+      than curl_cffi on every axis and still failed, so no curl_cffi variant can
+      get through where the full browser didn't.
+
+CONTRAST with the repo's other Cloudflare-fronted books (betr, tab, crownbet):
+those sit behind CF's TLS-fingerprint tier only, which curl_cffi clears, and none
+carry a per-request attestation token. api.goldenbet888.com.au is configured far
+more aggressively (Bot Management + challenge) AND adds the BetCloud attestation
+on top. Getting past it would require active Cloudflare Bot Management evasion
+(stealth-patched drivers, challenge solving, clearance laundering, token forging)
+— an evasion arms race against a security control, deliberately NOT pursued.
+
+The only non-evasion path is a different architecture entirely: read odds out of
+the user's OWN already-authenticated, past-Cloudflare browser session (e.g. a
+browser extension) — their browser, their session, nothing spoofed. That is a
+separate project, not a poller HTTP client, and is not implemented here.
+
+scripts/gb_probe.py is the Playwright diagnostic used to reach the conclusions
+above (prints every api.goldenbet888.com.au request/response + status, saves a
+captured token to gb_fresh.json). Kept for the record.
+
+
+3. THE DATA SHAPE (fully mapped from the HAR — for if it ever becomes reachable)
+--------------------------------------------------------------------------------
+Tennis sport_id: 1d6ba163-09f8-4fca-837a-88d1d81fdedc
+
+MONEYLINE BOARD (one call, paginated 50/page):
+  GET /punter/sports/upcoming-matches-by-time?sport_id=<tennis>&top_markets=true&limit=50
+  -> { paging:{next_offset:"<ts>,<ts>"}, items:[ {
+         match_id, match_name "A v B", match_start_time (ISO Z), competition_name,
+         market_count, main_markets:[ { market_type:"BC_Head_to_Head",
+           propositions:[ {proposition_name (short surname), odds (decimal),
+             proposition_info:{participant (FULL name), team_role Home/Away}} ] } ],
+         match_info:{participants:[{name,role}]} } ] }
+  Use proposition_info.participant (full name) for side_a/side_b, not
+  proposition_name. team_role Home==A / Away==B (matches item order).
+  Pagination param for next_offset was never captured (browser fetched page 1
+  only); likely `offset`. Untested because the endpoint is unreachable.
+  ALT board walk: competitions-tournaments?sport_id=<tennis> then
+  upcoming-matches-by-time?competition_id=X (per-competition, odds inline). The
+  bare matches?competition_id=X endpoint returns head_to_head_market.propositions=[]
+  (NO odds), so it's not useful on its own.
+
+PER-MATCH PROPS (3 calls + prop batches per match):
+  1. GET /punter/sports/sport-details/market-groups?match_id=X
+     -> [ {market_group_id, name "Popular"/"Win"/"Handicap"/"Totals"/"Games"/
+           "Sets"/"Player"/"Aces", bet_options:[...]} ]
+  2. GET /punter/sports/sport-details/markets?match_id=X&market_group_id=G
+     -> [ {market_id, market_name, market_type "BC_...", market_info:{event_part
+           "Whole Match"/"Set 1"/..., value1,value2}, propositions:null} ]
+     (propositions are ALWAYS null here — this call is metadata only.)
+     The groups {Win, Handicap, Totals} together cover EVERY market we align
+     (verified: union of those 3 == all aligned types), so fetch only those 3,
+     dedupe markets by market_id across them. (Popular is a featured subset; Games/
+     Sets/Player/Aces are redundant-or-unaligned.) Whole board for a match == all
+     groups deduped (67 unique markets == board market_count on the sample match).
+  3. GET /punter/sports/sport-details/props?market_ids=id1,id2,...  (<=17 seen/call)
+     -> [ [ {proposition_id, proposition_name (short surname), odds (decimal),
+             market_id, status "Open", is_suspended,
+             proposition_info:{participant (FULL name), team_role, value1,value2}} ],
+          ... one sub-array per requested market_id ]
+     Each proposition carries its own market_id, so map by that (don't rely on
+     order). Prices live ONLY here, not in call 2.
+
+ALIGN-KEY PLAN (goldenbet_align_key on market_type + market_info; BC_ types):
+  BC_Head_to_Head, event_part "Whole Match"     -> match_winner
+  BC_Head_to_Head / BC_Set_Winner, "Set N"      -> set{N}_winner
+  BC_Handicap_TotalSets  (Match Handicap Sets)  -> match_set_handicap
+  BC_OverUnder_Sets      (Match Sets O/U)       -> match_total_sets
+  BC_Handicap_Games      (Match Handicap Games) -> match_games_handicap
+  BC_OverUnder_Games     (Match Games O/U)      -> match_total_games
+  BC_OverUnder_Games_Set, "Set N"               -> set{N}_total_games
+  BC_Player_OverUnder_Games (PlayerA/B Games)   -> player_games_won
+  BC_Player_OverUnder_Sets  (PlayerA/B Sets)    -> player_sets_won
+  NOT aligned (namespace goldenbet_only:): BC_OverUnder_Ace, BC_Player_OverUnder_Ace,
+  BC_Player_MostEvents_Ace, BC_CorrectScore_Sets, BC_CorrectScore_Games_Set,
+  "Correct Score", "To Win At Least One Set" — no verified shared-vocab equivalent.
+  Outcome labels: prefer proposition_info.participant (full name); the O/U and
+  handicap lines carry value1 (line) / value2 (sign, -1 seen) in market_info /
+  proposition_info to rebuild "Over 20.5" / "<player> -4.5" if needed.
+  NB: mappings above are HAR-derived, NOT live-verified (the repo's usual standard),
+  because the live board is unreachable. Re-verify against live data before trusting.
+
+
+4. HEADERS OBSERVED (all /punter requests)
+------------------------------------------
+  FirebaseProject: goldenbet888-punter
+  x-bc-attn: <per-request encrypted token>   (required; see section 2)
+  Origin/Referer: https://goldenbet888.com.au
+  No cookie / Authorization needed for the guest board reads.

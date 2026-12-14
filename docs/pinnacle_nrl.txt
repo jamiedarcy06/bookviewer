@@ -1,0 +1,21 @@
+Pinnacle AFL + NRL -- reverse-engineering notes (verified live 2026-07-24).
+
+sport_id: AFL = 39 ("Aussie Rules"), league.name "Aussie Rules Football (AFL)"
+(single league). NRL = sport 26 ("Rugby League"), league.name "NRL" (sport
+also carries Super League etc. -> filtered by league name in _events_from,
+which now takes a league_name param instead of branching on sport).
+
+Same bulk two-call shape as baseball (/sports/{id}/matchups +
+/markets/straight). Only whole-game (period 0) markets on the board:
+  moneyline (period 0, clean 2-way home/away, NO draw) -> match_winner
+  spread   (period 0)                                   -> afl_line / nrl_line
+  total    (period 0)                                   -> afl_total_points / nrl_total_points
+  team_total (NRL, if present)                          -> nrl_team_total_points
+
+CRITICAL: AFL/NRL game matchups carry units=="Regular" -- the SAME string
+baseball uses -- so pinnacle_align_key would read an AFL spread as MLB's
+game_run_line. Hence dedicated pinnacle_afl_align_key / pinnacle_nrl_align_key
+(period!=0 or units!="Regular" -> namespaced). _build_line already encodes the
+labels: spread "Melbourne Demons +2.5" (per-side signed points), total
+"Over 175.5"/"Under 175.5". Orientation: side_a = home, side_b = away.
+No player props, no period-scoped markets on the observed board.

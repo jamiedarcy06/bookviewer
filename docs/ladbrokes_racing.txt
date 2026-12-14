@@ -1,0 +1,193 @@
+Ladbrokes (Entain AU) — HORSE RACING notes
+==========================================
+
+Source of truth for LadbrokesClient.fetch_racing_board (bookies/ladbrokes.py).
+Everything below was reverse-engineered and confirmed against LIVE responses on
+2026-07-26/27 (Sydney), by probing the API directly and by reading the live web
+app's own JS bundles. Nothing here is guessed; fields not observed live are not
+mapped (a wrong runner number is far worse than a missing race).
+
+Ladbrokes' racing stack is COMPLETELY SEPARATE from its sports stack
+(docs/ladbrokes.txt: GraphQL persisted queries + /v2/sport/EventCard). Racing is
+an Entain "neds" go.micro REST gateway plus a Cosmo GraphQL federation, and —
+critically — there is NO single REST call that returns a race's field with its
+runners the way tab.py's per-race detail does. The runner data the app shows is
+delivered over a Socket.IO price/racecard channel (push.ladbrokes.com.au,
+transports polling+websocket). Reproducing that channel from a plain requests
+client was not achievable; instead the field is assembled from three live REST/
+GraphQL arms, each confirmed working.
+
+
+1. THE THREE ARMS (all confirmed live)
+--------------------------------------
+
+(a) Board index — the day's meetings & races, no prices, no runners:
+    GET https://api.ladbrokes.com.au/v2/racing/meeting?id=<anything>
+        headers: content-type: application/json
+    The `id` param is IGNORED — this endpoint ALWAYS returns the entire day's
+    index (observed: 161 meetings / 1629 races). Top-level keys:
+        meetings{}, races{}, venues{}, compounds{}, domestic_countries
+    meetings["<uuid>"]:
+        id, name (= venue display, e.g. "Ballarat Synthetic"),
+        category_id  <- racing code discriminator (see §2),
+        country ("AUS"/"NZ"/"USA"/…), state ("VIC"/…),
+        race_ids[], advertised_date, venue_id, has_fixed
+    races["<uuid>"]:
+        id, meeting_id, name ("Race 1"), number (int saddle-race number),
+        advertised_start ("2026-07-27T02:00:00Z"), actual_start,
+        market_ids[]  <- ONE id: the race's WIN market (see (b)),
+        main_market_status_id, silk_url
+    This is the whole board; filter it to thoroughbred + AUS + about-to-jump.
+
+    Related, also live but NOT used by fetch_racing_board (kept for reference):
+      GET /v2/racing/next-races?count=N                 -> next_to_go_ids + race_summaries
+      GET /v2/racing/next-races-category-group?count=N&categories=["<catId>"]
+                                                        -> category_race_map{catId:{race_ids[]}}
+      GET /v2/racing/get-entrant-forms?race_id=<uuid>   -> entrant form/name/barrier (NO number)
+
+(b) Prices — one race's fixed win & place, from its win market id:
+    GET https://api.ladbrokes.com.au/v2/pricing/prices?market_ids=["<marketId>"]
+        headers: content-type: application/json
+    Keys: prices{}, product_types{}, product_groups{}, entrant_price_ids{}, …
+    product_types["<uuid>"].name  gives the human product name. The two mapped:
+        "Fixed Win"   (observed uuid 940b8704-e497-4a76-b390-00918f… — matched by
+        "Fixed Place" (observed uuid 7cf3eea6-5654-42be-9c2e-6de280…   NAME, not id)
+    prices["<entrant_uuid>:<product_type_uuid>:"]:
+        entrant_id, market_id, product_type_id, odds{numerator,denominator,decimal}
+    odds.decimal is the decimal price directly (e.g. 2.6, 1.26). A value of 1
+    (== "no price"/suspended) is treated as None; a real horse is never < 1.01.
+    The set of entrant_ids seen here IS the race's runner list (scratched runners
+    still carry a suspended price, so they appear).
+    WIN vs PLACE is told apart by product_types NAME — deliberately not by a
+    hard-coded product uuid, so a platform product-id reshuffle can't silently
+    swap win for place.
+
+(c) Runner identity — number/name/barrier/scratched, GraphQL entity, batched:
+    POST https://api.ladbrokes.com.au/gql/router
+        headers: content-type: application/json
+        body: {"query": "query{ e0:node(id:\"RacingEntrant:<uuid0>\"){...on
+               RacingEntrant{number name barrier isScratched isLateScratched}}
+               e1:node(id:\"RacingEntrant:<uuid1>\"){…} … }"}
+    The Cosmo router ACCEPTS full (non-persisted) queries (introspection is off,
+    but arbitrary operations run), so one POST with an aliased node() per runner
+    returns the whole field's identities in a single call. Fields on RacingEntrant:
+        number         <- SADDLECLOTH number (the cross-bookie key), int
+        name           <- horse name ("Pull My Finger")
+        barrier        <- barrier draw, int
+        isScratched    }
+        isLateScratched}  folded into RaceRunner.scratched
+    Global-id format is "<TypeName>:<uuid>" (the app's own toGlobalId), e.g.
+    "RacingEntrant:574346fd-…"; the uuid is the bare entrant_id from arm (b).
+
+    IMPORTANT quirk (verified live): `number` resolves on the RacingEntrant NODE
+    but 400s ("Failed to fetch from Subgraph 'monolith'") when selected via the
+    market's entrantsConnection path — router/subgraph schema drift. So the number
+    must come from node(id:"RacingEntrant:…"), which is why arm (c) exists as its
+    own batched call rather than being folded into a markets/entrants query.
+
+
+2. RACING CODE (category_id) — thoroughbred only
+------------------------------------------------
+Entain's category ids are fixed platform constants (confirmed live by grouping a
+day's meetings by category_id and inspecting each group's real meetings):
+    4a2788f8-e825-4d36-9894-efd4baf1cfae  = THOROUGHBRED (galloping)   <- carried
+    161d9be2-e909-4326-8c2c-35ed71fb460b  = HARNESS
+    9daef0d7-bf3c-4f50-921d-8e818c60fe61  = GREYHOUND
+Do NOT classify by the additional_data "gait" string in next-races — it reads
+"Gallop" even on greyhound cards (verified: Q2 Parklands / Darwin greyhound races
+carried gait "Gallop"). category_id is the only trustworthy discriminator.
+Only the thoroughbred category is carried; harness/greyhound never cross-match
+(they aren't the same real-world event).
+
+
+3. FIELD MAPPING (JSON path -> model)
+-------------------------------------
+RaceEvent (per race):
+    bookie        = "ladbrokes"
+    event_id      = races[rid].id                (bare race uuid)
+    race_type     = "thoroughbred"
+    venue         = meetings[mid].name           (e.g. "Ballarat Synthetic")
+    meeting_name  = meetings[mid].name
+    race_number   = races[rid].number
+    start_time    = parse(races[rid].advertised_start)  -> aware UTC
+    country       = meetings[mid].country        ("AUS")
+RaceRunner (per entrant of the win market):
+    number     = RacingEntrant.number            (GraphQL; REQUIRED — runner dropped if absent)
+    name       = RacingEntrant.name
+    win_odds   = prices["<ent>:<FixedWin>:"].odds.decimal   (None if <=1/absent)
+    place_odds = prices["<ent>:<FixedPlace>:"].odds.decimal (None if <=1/absent)
+    scratched  = RacingEntrant.isScratched OR isLateScratched
+    barrier    = RacingEntrant.barrier
+Odds conversion: none needed — pricing odds.decimal is already decimal odds.
+(Contrast the sports feed in docs/ladbrokes.txt, whose odds are fractional
+numerator/denominator and need 1 + n/d.)
+
+
+4. SCOPE / BOUNDING (see the constants block in ladbrokes.py)
+------------------------------------------------------------
+- Thoroughbred only (category_id above), AUS only (meeting.country == "AUS").
+- Only races jumping within RACING_UPCOMING_WINDOW (75 min), with a 3-min
+  just-jumped grace; the day index is one call but each race then costs two
+  detail calls (prices + entrant batch), so the sweep is bounded to imminent
+  races and capped at RACING_MAX_RACES.
+- A meeting/race whose detail fetch fails is skipped, never aborting the sweep.
+
+
+5. WHAT WAS TRIED AND DOES NOT WORK (so it isn't re-derived)
+-----------------------------------------------------------
+- No /v2/racing/* REST method returns runner numbers. The go.micro gateway maps
+  /v2/racing/<method> -> Racing.<Method>; only Meeting, NextRaces,
+  NextRacesCategoryGroup and GetEntrantForms are registered. racecard,
+  race-cards-by-market-ids, get-race, get-runners, get-entrants(-by-market-id),
+  race, event, … all 404 "rpc: can't find method". The app's own store calls
+  `.get('racing','racecard',{id})` which maps to /v2/racing/racecard and ALSO
+  404s from a plain client — the live racecard rides a Socket.IO channel.
+- The legacy /rest/v1/racing/* endpoints return a generic
+  {"status":404,"message":"Error retrieving racing: "} for every id shape tried.
+- Socket.IO (push.ladbrokes.com.au): `subscribe('pricing','prices',{market_ids})`
+  pushes the same per-entrant prices as arm (b); the one-shot racecard `get`
+  (which carries the numbers) could not be reproduced from a non-browser client.
+- GraphQL node(id:"RacingRaceCard:<uuid>") 400s (bad global id); the runnerRows
+  that carry number+name+barrier live on RacingRaceCard, reachable only with a
+  RacingRaceCard id the app derives internally. node(id:"RacingRace:<uuid>")
+  DOES resolve, and its entrant identities are reached via the per-entrant node
+  in arm (c).
+
+EXTRAS -- TOTE / TOP-N (RaceRunner.extras, display-only; verified live 2026-10-15)
+------------------------------------------------------------------------------
+From the same /v2/pricing/prices response as fixed win/place, matched by
+product_types NAME (never id):
+  "Best Tote" / "Best Tote Place" -> tote_win / tote_place (best of its
+  NSW/VIC/QLD tote prices -- verified equal to their max). tote_product =
+  "Best Tote". (~90 products per runner exist: per-state totes, Mid Tote,
+  "Tote Win" x3 tote_ids, SP variants, Odds Surge... only these are read.)
+  "Top 2" / "Top 3" / "Top 4" (type_code TOPN, standalone bets) -> top2/3/4,
+  top_n_product = "Fixed".
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  meeting index races[id].main_market_status_id (opaque uuid, every poll).
+  4bc8fe96-296b-4b4c-aea4-85c94f63b9c6 = OPEN: on every race still before its
+  advertised start and only those (~1,700 races mapped). Post-jump:
+  6cb39fac.../766bab58... (short-lived, closed/interim), 46b6910d... resulted,
+  a8419435... rare. Anything but the OPEN uuid reads closed. The same index
+  also carries actual_start: within 1-5s of Betfair's recorded off on the
+  races checked.
+
+REFRESH CADENCE (per race; 2026-10-17)
+  /v2/pricing/prices is ~820KB per race (the ~90 products above, no filter
+  param; several market_ids in one call just concatenates them, no saving).
+  Serially, 40 races took ~6s, so a race about to jump was 10-25s stale. Now
+  the store calls fetch_racing_board every 1.5s (racing_poll_seconds) and
+  only due races are repriced, 8 in parallel: open and <=5 min to the start
+  (or late; 3 min until 2026-10-17) every call, <=10 min every 5s, far/closed every 20s -- except a
+  race Ladbrokes is backing a live arb on (racing_priority, set by the store's
+  arb pass), which is every call however far out. The meeting
+  index (~1.3MB, Cloudflare max_age=5) is reused for 5s. Live: a cold sweep
+  of 40 races 1.6s, a typical call 0.1-0.4s.
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.ladbrokes.com.au/racing/{venue-slug}/{raceId}
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

@@ -1,0 +1,175 @@
+PALMERBET (fixture.palmerbet.online) — NOTES FOR THE MLB BOOKIE CLIENT
+========================================================================
+Live probing of fixture.palmerbet.online on 2026-07-23. See palmerbet.txt for
+the general tennis shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+GET /fixtures/sports (no id) lists every sport root; baseball's id is
+b9a61a6f-4cc3-400a-8495-ccee7c7d7779 (BASEBALL_SPORT_ID). Its /matches
+listing covers every baseball league Palmerbet carries (MLB, NPB, KBO,
+Taiwan Baseball League) as one flat board -- verified live: 14 baseball
+matches on the board, only 5 of them MLB. Filtered down to MLB the same way
+tennis's tournament is read: the first isEventGroup path entry whose
+sportType == "Baseball", requiring title == "MLB" exactly (_all_matches).
+
+Every call along the MLB path -- board listing, per-match markets listing,
+per-market price call -- must carry sportType=baseball, not just the board
+listing. Verified live: querying an MLB market id with sportType=tennis 404s
+("Owner is not found"), so _get/_all_matches/_fetch_match_props all take an
+explicit `sport` param that selects the right common params throughout, not
+just at the top of the call chain.
+
+2. MARKET SHAPE
+-----------------
+Verified against a real match's full per-market sweep (Atlanta Braves v San
+Diego Padres, ~150 markets):
+
+  Line                        -> game_run_line      (board-inlined + detail;
+                                                       single line, self-
+                                                       labelled "{Team} -1.5"/
+                                                       "{Team} 1.5" -- NOTE the
+                                                       positive side has NO
+                                                       explicit "+")
+  Total Score                 -> game_total_runs     (board-inlined + detail;
+                                                       single line, "Over 8"/
+                                                       "Under 8")
+  1st Half Run Line           -> first5_run_line     ("San Diego Padres
+                                                       (+1.5)"/"Atlanta Braves
+                                                       (-1.5)" -- parens here,
+                                                       unlike Line/Total Score)
+  1st 5 Innings Total Runs    -> first5_total_runs   ("Over (+4.5)"/
+                                                       "Under (+4.5)")
+  {Team} Total Runs           -> team_total_runs     (outcomes ALREADY include
+                                                       team name AND line, e.g.
+                                                       "Atlanta Braves Over
+                                                       (+4.5)" -- no
+                                                       reattachment needed,
+                                                       unlike most other
+                                                       bookies' team-total
+                                                       markets)
+  Match Result                -> match_winner        (board-level home/away
+                                                       .win AND this per-market
+                                                       call share the same
+                                                       market id -- see #3)
+
+3. "MATCH RESULT" VERIFIED SAFE TO SHARE (unlike Betright/Tradiebet's traps)
+-----------------------------------------------------------------------------
+Betright's and Tradiebet's MLB boards each have a DIFFERENT market also
+titled "Match Result" that is secretly 3-way (an end-of-9th-innings market),
+corrupting match_winner with a Draw outcome if naively shared with tennis's
+align_key. Checked for the same trap here before shipping: Palmerbet's MLB
+"Match Result" (market id 297cead0-e88b-499a-808c-fa2f690ec21f) is the SAME
+market id as the board-level homeTeam.win/awayTeam.win moneyline, and its
+outcomes are genuinely two-way ("Atlanta Braves" 1.37 / "San Diego Padres"
+3.11, no Draw). Safe to share palmerbet_align_key directly with tennis.
+
+4. THE ALT-LINE LADDER PROBLEM -- SAME SHAPE AS SPORTSBET/POINTSBET
+-----------------------------------------------------------------------
+Four markets each flatten a WHOLE FAMILY of alternate lines into one
+market's outcome list, rather than the one-line-per-market shape every other
+market (including tennis's) has:
+
+  Alternate Run Lines            (whole game)
+  1st Half Alternate Run Lines   (first 5 innings)
+  Alternate Total Runs           (whole game)
+  1st Half Alternate Total Runs  (first 5 innings)
+
+Verified live (Atlanta Braves v San Diego Padres): "Alternate Run Lines" had
+26 outcomes across every offered magnitude for BOTH teams, e.g. "Atlanta
+Braves +7.5" ... "Atlanta Braves -7.5", "San Diego Padres +8.5" ... "San
+Diego Padres -3.5" -- all with an EXPLICIT sign on both sides (unlike the
+PRIMARY "Line" market, whose positive side omits the sign). "Alternate Total
+Runs" had 18 bare "Over N.N"/"Under N.N" outcomes, no parens, no sign.
+
+Naively building one PropLine per market would bundle unrelated propositions
+-- at magnitude 1.5 alone, "Padres +1.5"/"Braves -1.5" is one genuine pair
+and "Braves +1.5"/"Padres -1.5" is a SEPARATE one at the same magnitude.
+is_verified_market trusts game_run_line/first5_run_line as clean two-way, so
+a malformed pairing here could fabricate a false arb, not just look odd.
+Fixed with _mlb_alt_spread_lines (pairs a favourite's "{Team} -N" with the
+OTHER team's "{OtherTeam} +N" at the same magnitude) and _mlb_alt_total_lines
+(groups Over/Under by shared magnitude -- safe unpaired, since Over/Under at
+one line are always the two sides of the same bet), the same pairing/
+grouping pattern already built for sportsbet.py/pointsbet.py, adapted to
+Palmerbet's already-priced outcome dicts. Both alt-ladder markets route to
+the SAME align_key as their primary-market counterpart (Alternate Run Lines
+-> game_run_line, 1st Half Alternate Run Lines -> first5_run_line, etc.) --
+caught live before shipping: an earlier version of the mapping put "1st Half
+Alternate Run Lines" under game_run_line instead of first5_run_line, which
+would have merged first-5-innings spread lines into the whole-game category.
+
+4b. PLAYER/PITCHER PROPS -- second sweep, 2026-07-23, PARTIALLY VERIFIED ONLY
+-------------------------------------------------------------------------------
+Unlike every market above, each threshold rung here is its OWN market, titled
+with the count spelled into the words ("To Record A Hit" == 1+, "To Record 2+
+Hits", "Player To Record 2+ Hits + Runs + RBIs") rather than one market per
+stat with an internal ladder. Confirmed live for "To Record A Hit" only (this
+API's per-market price call is tightly rate-limited, ~2 req/60s, and repeated
+probing to confirm every sibling rung got 429'd): every outcome is a bare
+player name (`title` field, no threshold suffix -- the threshold belongs to
+the market, not the outcome), same self-labelled-outcome shape this file's
+other markets already use. See PALMERBET_MLB_PLAYER_PROP_TITLES in props.py
+for the full title -> (align_key, threshold) table and its caveat -- if a
+sibling rung turns out to carry the threshold on the outcome instead, the
+symptom would be a doubled-up number in the label, not a wrong player, but
+it should still be re-verified before trusting an arb flagged on anything
+past "To Record A Hit" specifically.
+
+  To Record A Hit / To Record 2+ Hits              -> player_hits
+  To Hit A Home Run / To Hit 2+ Home Runs           -> player_home_runs
+  To Record An RBI / To Record 2+ RBIs              -> player_rbis
+  To Record A Run / To Record 2+ Runs               -> player_runs
+  To Record 2+/3+/4+/5+ Total Bases                 -> player_total_bases
+  To Hit A Double                                   -> player_doubles
+  To Hit A Single                                   -> player_singles
+  To Hit A Triple                                   -> player_triples
+  To Record A Stolen Base / To Record 2+ Stolen Bases -> player_stolen_bases
+  Player To Record 1+/2+ Hits + Runs + RBIs         -> player_hits_runs_rbis
+
+"Player to Hit a Home Run in First Plate Appearance" is a narrower, distinct
+proposition and is deliberately left unmapped. "{Pitcher} - Strikeouts"/
+"{Pitcher} - Alt Strikeouts" are also left unmapped for now -- their outcome
+shape (bare Over/Under needing the market's own line/player reattached, or
+already self-labelled) was never confirmed live before the rate limit cut the
+sweep short. No batter-walks-drawn market exists on this board.
+
+5. "1ST HALF MONEY LINE"/"1ST HALF MATCH BETTING" LEFT UNMAPPED
+---------------------------------------------------------------------
+"1st Half Money Line" is a clean two-way first-5-innings moneyline (no Tie)
+with no equivalent in the shared vocabulary (same reasoning Betr/Betright
+apply to their identically-shaped MLB market). "1st Half Match Betting" is a
+genuine 3-way (Home/Tie/Away) with no two-way counterpart either. Both fall
+back to their namespaced palmerbet_only key.
+
+6. WHAT NEEDED NO CHANGES
+----------------------------
+_moneyline_outcomes, _bulk_props, _outcome_label, _detail_outcome (beyond
+factoring its price lookup into a shared _detail_price for reuse by the new
+alt-ladder splitters) are all already sport-agnostic -- title/price-driven,
+not tennis-specific. match_url was NOT extended to MLB: it hardcodes
+"/sports/tennis/" and no real MLB page URL has been confirmed live, so it
+returns None for event.sport != "tennis", same reasoning sportsbet.py's/
+tab.py's match_url uses.
+
+7. BULK TIER
+---------------
+Verified live: MLB's board-inlined `additionalMarkets` carries only "Line"
+and "Total Score" (the same two-market whole-match tier tennis's Games
+Handicap/Total Games occupies) -- none of the four alt-line ladders or the
+first-5-innings markets appear at bulk tier, so fetch_mlb_board/
+fetch_mlb_all_props reuse _bulk_props unchanged; the alt-ladder splitting
+only matters for fetch_mlb_match_props's per-match detail sweep.
+
+8. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Palmerbet + Polymarket + Kalshi +
+Sportsbet + TAB + TabTouch + Ladbrokes + Betr + Betright + PointsBet +
+Unibet + Tradiebet + Picklebet MLB boards: all 5 of Palmerbet's live games
+matched correctly against all twelve other bookies (all 13 bookies present
+in every group), 0 false positives. Some extra Polymarket/Kalshi-only
+fixtures were correctly left ambiguous rather than force-matched (back-to-
+back/doubleheader games neither exchange's own start-time metadata agrees
+on closely enough, and no sportsbook has priced them yet) -- the same
+known TIME_WINDOW limitation already documented in docs/kalshi_mlb.txt, not
+a Palmerbet-specific issue.

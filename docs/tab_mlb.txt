@@ -1,0 +1,106 @@
+TAB API — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of api.beta.tab.com.au on 2026-07-23 (same curl_cffi impersonation session as
+tab.py's tennis client -- see its module docstring for the Akamai handshake mechanics, which
+are identical here). This file only covers what's different for MLB.
+
+1. SPORT PATH AND STRUCTURE
+------------------------------
+GET .../sports/Baseball (no 403/handshake needed even on a cold session, unlike the tennis
+host quirks described in tab.py's module docstring -- confirmed live, first request 200)
+returns competitions including "Major League Baseball", "Major League Baseball Futures",
+"Japanese Baseball League", "Korea Baseball Championship", "Chinese Professional Baseball
+League", "MLB Awards".
+
+Structurally different from tennis: "Major League Baseball"'s own `tournaments` array is
+EMPTY even though `hasMarkets` is true -- there is no tournament tier at all for MLB (tennis
+nests every match under a tournament, e.g. "ATP Bastad"). The real path is the competition's
+own `_links.matches` shortcut:
+
+  GET .../competitions/Major%20League%20Baseball/matches
+
+which for TENNIS 403s (an Akamai edge-WAF block -- see tab.py's module docstring, "every
+tournament has to be fetched individually instead") but works fine here, live-confirmed.
+
+2. THE MATCH LISTING HAS NO PRICES
+--------------------------------------
+Unlike tennis's tournament call (which embeds each match's full `markets` array), the MLB
+matches listing above returns each match with `markets: []` -- team names, start time, and a
+`_links.markets`/self URL, but no prices at all. The moneyline price only appears on the
+per-match detail call:
+
+  GET .../competitions/Major%20League%20Baseball/matches/{matchName}
+  (matchName is the bare "Atlanta v San Diego" string, url-encoded -- confirmed via the
+  listing's own _links.self)
+
+This means, unlike tennis, MLB genuinely needs one call per match to get ANY price at all --
+there's no free bulk shortcut. bookies/tab.py's fetch_mlb_board therefore does the per-match
+detail fetch ONCE per match and builds both the moneyline event and its props from that same
+response, rather than fetching each match twice (once for events, once for props) the way a
+naive fetch_mlb_events + fetch_mlb_all_props composition would.
+
+3. MARKET SHAPE (verified against a real match's full 43-market sweep)
+---------------------------------------------------------------------------
+Each of the following is a genuinely clean, self-contained 2-outcome market OBJECT per line
+(unlike Sportsbet's flattened alt-line ladders -- see docs/sportsbet_mlb.txt section 4) --
+both outcomes already priced and correctly labelled (team name + signed line, or Over/Under +
+line), so no ladder-pairing logic like Sportsbet needed here:
+
+  Head To Head                    -> match_winner   (team names, HOME/AWAY positions -- same
+                                                       shape as tennis's Head To Head)
+  Line                            -> game_run_line   (one market PER alt line, e.g. "Line +1.5"
+                                                       /"Line -1.5"/"Line -2.5"/"Line -3.5" as
+                                                       four separate market objects)
+  Total Runs Over/Under           -> game_total_runs (one market per alt line, e.g. "RunOvUnd
+                                                       7.5"/"8.5"/"9.5")
+  Team Total Runs Over/Under      -> team_total_runs (one market PER TEAM PER alt line, e.g.
+                                                       "Atl TmRunsOU 3.5/4.5/5.5" and
+                                                       "SDg TmRunsOU 2.5/3.5/4.5" as six
+                                                       separate markets total)
+
+TAB does NOT offer a first-5-innings market for MLB on this sweep at all (no "1st Half"/"F5"-
+shaped betOption anywhere in the 43), so there's no first5_run_line/first5_total_runs mapping
+for TAB -- unlike Polymarket/Kalshi/Sportsbet, which all have one.
+
+Deliberately unmapped (no confirmed cross-bookie equivalent): Winning Margin, Both Teams to
+Score (+2/+3 variants), Margin, HDtoHD/OverUnder Double (SGM combo), Exact Winning Margin,
+Pitcher To Win, Pitcher Strikeouts, home run/hit/RBI player props, Race To N Runs, Total Runs
+Odd/Even, Team Runs Odd/Even.
+
+4. WHY MLB GETS ITS OWN tab_mlb_align_key (NOT SHARED WITH tab_align_key)
+------------------------------------------------------------------------------
+TAB reuses the bare betOption "Line" for baseball's run line -- but tennis already maps
+"Line" to match_games_handicap (a whole-match GAMES handicap, an entirely different
+proposition). Sharing one function the way sportsbet_align_key does for both sports would
+silently mislabel baseball's run line as a tennis games handicap on any shared code path.
+Unlike Sportsbet (whose baseball vocabulary shares zero market names with its tennis one),
+this is a real collision, so tab_mlb_align_key is a separate function.
+
+5. LABEL CLEANUP: THE TRAILING "Runs" UNIT WORD
+----------------------------------------------------
+TAB's baseball propositions all carry a trailing unit word ("Over 7.5 Runs", "Atln Over 3.5
+Runs") the same way tennis's carry "Games"/"Sets" ("S1 Over 10.5 Games") -- tab.py's existing
+_clean_outcome_label/_TRAILING_UNIT_RE already strips those for tennis's cross-bookie row
+clustering to work (props.py's _subject_name expects the line value at the bare end of the
+label). Extended _TRAILING_UNIT_RE to also strip "Runs" -- without it, "Over 7.5 Runs" doesn't
+end in a bare number at all, so the shared clustering logic can't find the line value and
+would misread "7.5 runs" as part of the outcome's subject, breaking alignment against every
+other bookie's bare "Over 7.5". Harmless for tennis (no tennis label ends in "Runs").
+
+6. MATCH_URL: LEFT UNVERIFIED (RETURNS None FOR MLB)
+------------------------------------------------------------
+No MLB page URL was confirmed against a real tab.com.au page during this rollout (out of
+scope for this pass) -- match_url now explicitly checks event.sport and returns None for
+anything but tennis. This ALSO closes a real bug the tennis-only version would have hit: its
+URL-building unconditionally unpacks event_id on the 3-part "|"-joined tennis scheme
+(competition|tournament|match) -- MLB's event_id is just the bare match name (no tournament
+tier to encode), so calling the old code on an MLB event would raise ValueError, not just
+build a wrong link. The same sport-gating fix was applied to Sportsbet's match_url too (that
+one wouldn't crash, but would silently build a page under "/betting/tennis/" for an MLB
+match -- also wrong, just quieter about it).
+
+7. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live TAB + Sportsbet + Polymarket + Kalshi MLB boards: all 5
+of TAB's live games matched correctly against all three other bookies (all 4 bookies present
+in every one of the 5 groups), 0 false positives.

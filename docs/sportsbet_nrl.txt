@@ -1,0 +1,166 @@
+Sportsbet NRL (rugby league) -- reverse-engineering notes
+Verified live 2026-07-24 against a full market sweep of Newcastle Knights v
+Sydney Roosters (eventId 10706802) and the NRL round slate.
+
+ENDPOINTS
+Same host/gateway as tennis/MLB/AFL. Rugby league is sportsId=23 (which also
+carries "Super League", "NRL Weekly Hub" etc.), filtered by
+competitionName=="NRL". Same Events / SportsCardOrResultedEvent /
+MarketGroupings endpoints; the footy fetch reuses the shared helpers.
+
+MONEYLINE (overview)
+Primary market "Head to Head", 2 team selections, no draw offered (drawn game
+refunds -> 2-way arb safe). participant1/2 == team names.
+
+CORE ARBABLE MARKETS  (align_key)
+  "Head to Head"                        -> match_winner
+  "Line"                                -> nrl_line
+       team selections, signed displayHandicap ("Sydney Roosters" -7.5 /
+       "Newcastle Knights" +7.5). Built "{team} {displayHandicap}".
+  "Total Match Points"                  -> nrl_total_points
+  "Alternative Total Match Points"      -> nrl_total_points (alt ladder)
+       primary: "Over"/"Under" + unformattedHandicap (45.5). Alternative:
+       selections bake the line into the name "Over (28.5)"/"Under (30.5)"
+       with no handicap field -> grouped Over/Under by magnitude
+       (_footy_alt_total_lines), same as MLB Alternate Total Runs.
+  "Total Tries" / "Alternative Total Tries"   -> nrl_total_tries
+  "1st Half Points"                     -> nrl_first_half_total_points
+  "2nd Half Points"                     -> nrl_second_half_total_points
+       whole-game half totals, "Over"/"Under" + unformattedHandicap.
+  "{Team} Total Points"                 -> nrl_team_total_points
+  "{Team} Total Tries"                  -> nrl_team_total_tries
+       selections are bare "Over"/"Under" -- the TEAM is only in the market
+       name, so it's re-attached as the subject ("Newcastle Knights Over
+       18.5") or every team's total would collapse into one empty-subject
+       row (same re-attach Sportsbet tennis player_games_won needs). Only
+       whole-match team totals are keyed; team half-totals and
+       "Alternative/Exact ..." team variants stay namespaced (bounded scope).
+
+PLAYER PROPS
+  "{Player} Points Scored"  -> nrl_player_points
+       win-only ladder; rungs are the SELECTIONS ("{Player} to Score N+
+       Points"), player in the market name -> "{Player} Over N-0.5".
+  "1+ Try" / "N+ Tries"     -> nrl_player_tries
+       win-only; threshold in the MARKET name, players in the selections
+       -> per-selection "{Player} Over N-0.5" (same split as AFL "N+" ladders).
+
+DELIBERATELY NAMESPACED (nrl_only:, displayed but never arbed)
+  "Big Win Little Win", "Exact Minute of 1st/Last Try", try-scorer combos
+  ("Try Scorer - Quinella", "Player Boxed Tryfecta", "Either Player ...",
+  "... Combined (A, B & C)"), "Race to N Points", "Team Leading After N mins",
+  "{Team} - Exact Total Points" / "{Team} Alternative ..." (bucket/alt team
+  variants), "Head to Head / Total Points Double" and other doubles, golden-
+  point/extra-time markets. Multiway or combo shapes -- never two-way.
+
+GOTCHAS
+- Order of checks in sportsbet_nrl_align_key matters: exact "Total Match
+  Points"/"Total Tries" first, then whole-game half totals, then exclude any
+  name containing "Half"/"Alternative"/"Exact" before the "{team} Total
+  Points/Tries" endswith test, so a team half-total or exact-bucket isn't
+  mislabelled a whole-match team total.
+
+CROSS-BOOKIE COVERAGE SWEEP (2026-07-24, train Canberra Raiders v Wests Tigers,
+retest Nth Qld Cowboys v Brisbane Broncos)
+  Six shared NRL keys added, all DISPLAY-ONLY (aligned for side-by-side price
+  comparison, never arb-verified -- see props._NRL_DISPLAY_ONLY_KEYS). Each
+  already reached the board as a per-bookie {bookie}_only: fallback on 5-11
+  books, so only the align_key mapping changed (no new fetches). Sportsbet's
+  strings for them:
+    "1st Try"                 -> nrl_first_tryscorer  (whole-match first
+        tryscorer, all players one market; scoped "1st Try - 2nd Half"/
+        "1st Try - {Team}"/"1st Try (A,B or C)" stay namespaced)
+    "1st Half Head to Head"   -> nrl_first_half_result (3-way {home,Draw,away})
+    "1st Half 2-Way Handicap" -> nrl_first_half_line   (bare-team labels here)
+    "2-Way 2nd Half Handicap" -> nrl_second_half_line
+    "Team to Score First"     -> nrl_first_to_score    (2-way; "Team to Score
+        1st Try" is a 3-way Neither-leg market and stays namespaced)
+  The mirror strings on the other books (betr/betright/crownbet/ladbrokes/
+  picklebet/playup/pointsbet/tab/tradiebet/unibet/tabtouch) and why each sibling
+  stays namespaced are documented inline in props.py next to each align fn, and
+  locked by tests/test_nrl_coverage_sweep.py.
+
+  SECOND (DEFERRED) PASS -- three more display-only families, same fixtures:
+    "Half Time/Full Time"     -> nrl_half_time_full_time (10 team-name books;
+        the 9-cell result double. Labels normalised to "{HT} / {FT}" against the
+        moneyline sides with an order index so "A/B" != "B/A" -- see
+        normalize_nrl_htft_label + the is_htft path in build_outcome_rows. Kambi
+        "2/1"/"X/2" coded form is NOT mapped: the home/away code can't be trusted
+        against an unordered canonical set.)
+    "Winning Margin"/"Winning Margin 2"/"Alternate Winning Margin 1"
+                              -> nrl_margin  (single band key, NOT AFL's
+        one-key-per-partition scheme: a band outcome "win by 1-12" is
+        self-contained, so rows cluster on the full band -- "1-12" never merges
+        with "7-12" (band-encoded point, see _nrl_margin_subject_point). Safe
+        only because display-only; arb math would need the MECE partition.)
+    "Exact Winning Margin"    -> nrl_margin_exact (per-point ladder, split off so
+        it doesn't swamp the band rows)
+    "Race to N Points"        -> nrl_race_to_N  (per-threshold family; the
+        outcomes are just team names + a Neither/Draw leg, so N lives in the key.
+        Half-scoped "First to N ... - 1st Half" and "Race To N Tries" excluded.)
+  Whole-match band margins on betr/betright/crownbet/ladbrokes/playup/pointsbet/
+  tab/tabtouch/unibet; margin combos/doubles, half margins, one-sided "N+"
+  ladders and the 3-way Tri-Bet/"Win N+ Margin" stay namespaced. betr's "... race
+  to" is left namespaced (all thresholds share one identically-labelled market).
+
+  THIRD PASS -- alternate/pick-your-own ladders folded into the MAIN keys:
+    "Pick Your Own Line"          -> nrl_line          (sportsbet/pointsbet/tab)
+    "Alternate Total Match Points"-> nrl_total_points  (pointsbet; sportsbet's
+        "Alternative Total Match Points" already mapped)
+    "Pick Your Own Total"         -> nrl_total_points  (tab)
+  These are the SAME market as Line/Total, just every line value -- so they map
+  to the arb-VERIFIED key, but only after being split per value into 2-leg
+  PropLines (props.split_line_total_ladder; pointsbet's _footy_by_point already
+  did this for any *_line/*_total key; sportsbet._footy_alt_spread_lines and a
+  tab split were added). Splitting is load-bearing: a flat many-leg "pick your
+  own" PropLine mapped to a verified key would make build_outcome_rows'
+  complement-disagreement check drop the real Line/Total market (poisoning its
+  arb). Verified live: every book's nrl_line/nrl_total_points PropLines are
+  2-leg, coverage jumped (pointsbet 1->46 line values), the arb counter still fires.
+  The "Line/Total Double" combos keep their own name and stay namespaced.
+    "Last Try" -> nrl_last_tryscorer  (mirror of first tryscorer; betr/betright/
+        playup/pointsbet/tab "Last Try Scorer"/tradiebet -- team-scoped/half
+        siblings stay namespaced). Most other try markets (tryfectas, "either
+        player", "combine for N+", exact-tries, jersey, exact-minute, most-tries
+        head-to-heads) are genuine multiway/combo exotics and stay namespaced.
+
+FULL-BOARD AUDIT PASS (2026-07-25) -- swept every bookie's whole board (all
+matches) for two failure classes: (1) mapped categories whose outcomes lost the
+line (bare "Over"/"Under"), (2) namespaced markets matching a canonical
+total/line shape. Both driven to ZERO. Fixes:
+  * ladbrokes "{Team} Total Tries" (team-FIRST naming) -> nrl_team_total_tries
+    with the handicap line reattached (was bare Over/Under -- the reported bug).
+  * Line reattached for the half handicaps that showed bare team names
+    (sportsbet/playup nrl_first/second_half_line via displayHandicap / per-sel
+    line) and the ladbrokes/sportsbet team-half totals.
+  * STRING-MISMATCH fixes (markets that never matched the align fn): betright
+    "1st Half Handicap"/"2nd Half Handicap (No Draw)" and "Race To N Points"
+    (capital T); pointsbet "Half-Time/Full-Time" (case) and "1st/2nd Half Total
+    Points Over/Under" (was "... Total MATCH Points ..."); tab "... O/U" spelling;
+    playup "Total Tries O/U"/"Alternate Total Points O/U"/"1st Half Total
+    Points"/"{Team} Total ... O/U"; Kambi half handicap criterion is
+    "Handicap - 1st/2nd Half" (the "Line - 1st Half" the sheet shows is a
+    different label field).
+  * New arb-verified keys: nrl_first/second_half_total_tries and the four
+    per-(team, half) totals (nrl_team_{first,second}_half_total_{points,tries}) --
+    each book carries the team in the market name/criterion/HOME-AWAY class and a
+    bare Over/Under, reattached in its client (Kambi prefixes, PointsBet/betr
+    home-away, picklebet HOME/AWAY marketType, ladbrokes/sportsbet/playup name).
+  Remaining namespaced markets are genuine exotics (combos/doubles, exact
+  scores, band partitions, odd/even, jersey, exact-minute, "both teams",
+  head-to-heads) with no MECE cross-book equivalent -- correctly unpaired.
+
+ARB-CORRECTNESS PASS (2026-07-25) -- ran the REAL arb detector on the live board
+(should have from the start). Found a FABRICATED 348% arb: the pick-your-own
+handicap ladder split mis-paired two FAVOURITES at the same magnitude ("Gold
+Coast -23.5" + "St George -23.5") into one "2-way market". A symmetric
+pick-your-own quotes both teams at both -N and +N; the slot logic paired
+different-SUBJECT legs at the same |line| without requiring OPPOSITE SIGNS.
+Fixed in props.split_line_total_ladder (tab) and pointsbet._footy_by_point: a
+handicap favourite "{T1} -N" now pairs only with the OTHER team's "{T2} +N"
+(opposite sign, different team); totals pair Over N with Under N.
+sportsbet._footy_alt_spread_lines and picklebet._footy_line_ladder already
+required the opposite sign and were correct. Verified live: 0 structurally
+invalid PropLines across 3034 2-leg candidate markets on the whole board; the
+fabricated arb is gone; the remaining flagged arbs are genuine small
+line-shopping edges (confirmed each book's ladder is a proper margined book).
+Regression: tests/test_nrl_coverage_sweep.py::test_ladder_never_pairs_two_same_sign_favourites.

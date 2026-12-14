@@ -1,0 +1,88 @@
+PICKLEBET (SKRILLA FIRESTORE) — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of the public skrilla-c517f Firestore project on 2026-07-23. See picklebet.txt
+for the general shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+sport==BASEBALL (same runQuery shape as sport==TENNIS) returns every baseball event Picklebet
+carries -- MLB, KBO League, NPB, CPBL, Taiwan -- as one flat list, distinguished only by
+tournamentId. Resolved via the existing (already sport-agnostic) _tournament_names() lookup
+against the whole `tournaments` collection, filtered to the tournament named "MLB".
+
+2. THE MONEYLINE OUTCOME TYPE DIFFERS -- A REAL BUG CAUGHT LIVE
+--------------------------------------------------------------------
+_moneyline_sides originally matched outcome type == "PLAYER_HOME"/"PLAYER_AWAY" exactly.
+Verified live: MLB's mainMarket outcomes use "FRANCHISE_HOME"/"FRANCHISE_AWAY" instead --
+never matches the tennis-only exact string, so _moneyline_sides would have returned None for
+every MLB event and the whole sport would have shown zero moneylines. Caught before it shipped
+by checking the raw outcome dump. Fixed by matching on the outcome type's *suffix* (_HOME/
+_AWAY) instead of the full string -- both tennis's PLAYER_HOME and MLB's FRANCHISE_HOME share
+it, so this is the part that was actually load-bearing all along, not the sport-specific
+prefix. Tennis behaviour is unchanged (its exact strings already end in _HOME/_AWAY).
+
+3. MARKET SHAPE
+-----------------
+Verified against a real match's full singly-backable sweep (17 markets on a mid-distance
+fixture, up to ~20 on games closer to start):
+
+  HANDICAP_INC_EI    -> game_run_line       (multiple alt lines; outcomes already fully
+                                              self-labelled, e.g. "Detroit Tigers (-2.5)")
+  TOTAL_INC_EI       -> game_total_runs     (multiple alt lines)
+  HOME_TOTAL_INC_EI  -> team_total_runs     (bare Over/Under -- team name reattached from
+  AWAY_TOTAL_INC_EI  -> team_total_runs      the market's own `name`, e.g. "Detroit Tigers
+                                              total (incl. extra innings)")
+  WILL_THERE_BE_EI   -> extra_innings       ("Will there be an extra inning" -- Yes/No, same
+                                              shape as Polymarket/Kalshi/Betr's equivalent)
+
+The mainMarket-derived moneyline is handled outside picklebet_align_key entirely (a hardcoded
+"match_winner" string, same as tennis), so no mapping entry was needed for it.
+
+No first-5-innings market exists on Picklebet's MLB board at all -- it ships PER-SINGLE-
+INNING markets instead ("1st inning - total", "1st inning - 1x2", both scoped to exactly one
+inning, not the first five), a genuinely different proposition with no equivalent in the
+shared vocabulary. "1x2" markets (INNINGSN_WIN_LOSE_DRAW, a 3-way team/Draw/team per inning)
+and ODD_EVEN_INC_EI, WINNING_MARGIN_INC_EI are unmapped.
+
+5b. PLAYER/PITCHER PROPS -- as of 2026-07-23's second sweep (Braves v Padres)
+------------------------------------------------------------------------------
+One marketType per stat, its `outcomes` map bundling every player's every win-only
+"N+" threshold as separate outcomes (e.g. PLAYER_NUMBEROFEVENTS_HIT's "Player Hits"
+market carries every batter's 1+/2+/3+ rows at once). The player name and threshold are
+read off each outcome's own `abbreviation` field ("Jim Jarvis 1+"), never text-parsed from
+the shared market `name` -- _build_props splits each outcome into its own single-outcome
+PropLine (_MLB_PLAYER_PROP_RE) so build_outcome_rows can't mistake two different players'
+bets for complementary legs of one market.
+
+  PLAYER_NUMBEROFEVENTS_HIT           -> player_hits
+  PLAYER_NUMBEROFEVENTSRUN            -> player_home_runs (Picklebet's own naming quirk --
+                                          this marketType is HOME RUNS, not runs scored;
+                                          outcome names read "Player home-runs - ...")
+  PLAYER_NUMBEROFEVENTS_RUNBATTEDIN   -> player_rbis
+  PLAYER_NUMBEROFEVENTS_TOTALBASES    -> player_total_bases
+  PLAYER_NUMBEROFEVENTS_DOUBLE        -> player_doubles
+  PLAYER_NUMBEROFEVENTS_SINGLE        -> player_singles
+  PLAYER_NUMBEROFEVENTS_STOLENBASE    -> player_stolen_bases
+  PLAYER_NUMBEROFEVENTS_BATTERSTRUCKOUT -> pitcher_strikeouts (subject is the pitcher who
+                                          recorded the strikeout, despite the "batter" name;
+                                          verified live, outcome names read "Pitcher
+                                          Strikeouts")
+  PLAYER_NUMBEROFEVENTS_HITALLOWED    -> pitcher_hits_allowed
+  PLAYER_NUMBEROFEVENTS_WALKALLOWED   -> pitcher_walks_allowed
+
+No player-runs-scored or batter-walks-drawn prop exists on this board -- left unmapped
+rather than guessed.
+
+4. WHAT NEEDED NO CHANGES
+----------------------------
+The "_INC_EI" ("including extra innings") market naming has zero collision with the tennis
+marketType vocabulary, so this shares picklebet_align_key directly -- no separate MLB function
+needed, unlike Betright/Tradiebet's real collisions. match_url was never overridden (returns
+the base None for both sports already).
+
+5. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Picklebet + Tradiebet + Unibet + PointsBet + BetRight +
+Betr + Ladbrokes + TabTouch + TAB + Sportsbet + Polymarket + Kalshi MLB boards: all 5 of
+Picklebet's live games matched correctly against all eleven other bookies (all 12 bookies
+present in every group), 0 false positives.

@@ -1,0 +1,50 @@
+UEFA Champions League integration (2026-11-24)
+
+Sport ucl, enabled alongside nba,nfl,epl. Collection and the live board have a
+fixed 24-hour horizon. The stale seven-day selector and reset reference were
+removed. Existing venues, recording directory and loopback bind are retained.
+
+Exact competition-scoped club aliases: internal/identity/ucl_teams.json. Shared
+clubs retain their EPL codes; unknown, women's and youth names are rejected.
+Verified soccer contracts emit ucl_* keys with independent three-way full/half
+results. Fixtures never merge across competitions. Half-goal Asian lines are EV
+eligible; whole/quarter lines remain display-only. European handicaps with a
+draw are never coerced into two-way Asian handicaps, even if the draw is unpriced.
+
+Catalog routes verified on 2026-11-24: Pinnacle 2627; Kalshi KXUCL
+GAME/TOTAL/SPREAD/BTTS; Polymarket sport ucl (series discovered from its catalog);
+Poly US ucl; Novig Champions League; 4casters CHAMPIONS-LEAGUE; Unabated 29;
+PTO EUFA_CHAMPIONS (the provider's spelling); Sportsbet soccer 29/competition 727;
+PointsBet UEFA Champions League; TAB Soccer/UEFA Champions League; Kambi
+football/champions_league (Unibet/TABtouch); Ladbrokes region uefa; Betfair 228;
+BetR UEFA Champions League. PTO uses the existing signed session and shared
+120-topic device, with no additional identities or stream capacity.
+
+Soccer card collectors admit up to 18 fixtures per sweep with bounded deadlines
+and existing pacing. BetR rotates one supplementary tab per visit to leave time
+for all base cards. Cached prices retain their real observation time and expiry.
+Sportsbet retains its shared group budget and progressive publication.
+
+The audit fixed Novig's legal club names, TAB's Bor Dortmund/SlovanBratislava,
+and Sabah aliases across sources. Captured market forms add Ladbrokes regulation
+result/BTTS/goal ladders and team totals, Sportsbet half result/goals, PointsBet
+team totals/alternate goals, and Novig team goals/corners. Combined, exact-score,
+qualification and unidentified products are not guessed into those contracts.
+Player settlement variants remain separate (including Poly US non-starter FMV).
+
+BestBook's inspected public menu has no verified soccer route. 4codds has no
+verified soccer collector and its existing access restriction is preserved.
+Both are explicitly unsupported for UCL in health. Disabled venues stay disabled.
+
+Read-only audit: backend/bin/epl-check.exe -sport ucl -venue SOURCE -out FILE.
+Source captures and diagnostics: reports/ucl_source_audit. Parser regressions:
+internal/feeds/testdata/ucl.json.gz and ucl_au.json.gz; tests cover the complete
+nine-game matchday, all three outcomes, orientation, league isolation,
+half-line eligibility and Australian market-name alignment.
+
+Research settlement uses ESPN soccer/uefa.champions and the same club table.
+Extra-time/penalty matches require actual regulation halves; missing regulation
+scores stay unsettled. Individual player props and unsupported stats remain
+unsettled. Raw live recording includes UCL independently of archive model
+selection. The historical archive's deliberately pinned builder is preserved;
+pricing ucl_* there requires an explicit archive model upgrade/rebuild.

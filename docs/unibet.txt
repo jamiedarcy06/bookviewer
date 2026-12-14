@@ -1,0 +1,278 @@
+UNIBET.COM.AU API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: hars/www.unibet.com.au_Archive [26-07-20 18-52-21].har
+  (135 entries -- Kambi offering API + shapegames config/control-panel calls,
+  plus sentry/liveperson/growthbook noise)
+Captured: 2026-07-20, single short session, Sydney/AU vantage point, loading
+the site, the Tennis listing, and two match pages.
+This is an UNOFFICIAL, traffic-derived reference. No official docs were
+consulted; field meanings are inferred from observed values, plus a full
+live sweep of the tennis schedule made after this capture (see section 7).
+Endpoints/shapes may change without notice.
+
+
+1. OVERVIEW
+-----------
+Unibet AU does not run its own odds API. The entire sportsbook is Kambi's
+white-label "offering" API, reached under the brand key `ubau`:
+
+  https://ap.offering-api.kambicdn.com/offering/v2018/ubau/...
+
+("ap" is the Asia-Pacific edge; the same paths exist under eu-offering-api.)
+Everything the app needs is two GETs on that host. The unibet.com.au domain
+itself only serves the SPA shell plus shapegames control-panel/config JSON
+(layout, SEO templates, feature flags) -- no prices at all.
+
+Live price *updates* on the real site arrive over a socket.io websocket at
+wss://push-ap.offering-api.kambicdn.com; this app ignores it and re-polls
+the REST endpoints instead, the same as every other bookie here.
+
+
+2. AUTHENTICATION / GATING
+---------------------------
+None, on any axis. No API key, no cookie, no Authorization header. Verified
+live: a bare `requests.Session()` with no TLS impersonation and no headers
+beyond the library defaults gets a normal 200 with full odds data, on both
+endpoints, repeatedly. This is the Ladbrokes situation, not the
+Betr/Sportsbet/PointsBet one -- no curl_cffi needed.
+
+The app still sends Origin/Referer for www.unibet.com.au and an Accept of
+application/json, purely so the traffic looks like the real web app's.
+
+Required query parameters (all three, on both endpoints):
+  lang=en_AU     -- localised labels. Also decides `criterion.label`; the
+                    parallel `criterion.englishLabel` is locale-independent
+                    and is what the align-key mapping keys on.
+  market=AU      -- the offering. Omitting it gets a 400.
+  channel_id=1   -- the web channel.
+The site also appends a cache-busting `ncid` timestamp; it is not required.
+
+
+3. ENDPOINT REFERENCE
+-----------------------
+
+GET /offering/v2018/ubau/listView/tennis.json?lang&market&channel_id
+    &useCombined=true
+  The whole tennis schedule -- live and pre-match together -- in ONE
+  response (~300 KB, 118-135 events across the sweeps done here). There is
+  no per-competition fan-out to do, unlike PointsBet.
+
+  `useCombined=true` is what the real site sends; it swaps the per-event
+  market columns from the default (Set Handicap / Total Sets) to the
+  combined Match / Game Line / Total Games layout. Match Odds is present
+  either way, so it makes no difference to this app, but it is kept so the
+  call matches real traffic.
+
+  Response:
+    events[]            -- each entry is {event, betOffers[], liveData?}
+      event.id          -- integer event key; the id fetch_match_props needs
+      event.homeName    -- "Krystyna Pochtovyk"; already natural name order,
+      event.awayName       no surname-first flip needed (unlike PointsBet)
+      event.name        -- "Home - Away", plus nameDelimiter
+      event.start       -- ISO8601 Z
+      event.state       -- "NOT_STARTED" | "STARTED"  (is_live)
+      event.tags[]      -- includes "MATCH" for an ordinary head-to-head
+                           fixture; also OFFERED_LIVE / BET_BUILDER /
+                           STREAMED_* / VISUALIZATION
+      event.path[]      -- 3 levels, always: sport / tour / venue, e.g.
+                           Tennis > "ITF Women Qual." > "Kursumlijska Banja".
+                           The tour and venue are joined into the one
+                           "WTA Hamburg" competition string the rest of this
+                           app uses (see _competition in bookies/unibet.py).
+    Other keys (terms, categoryGroups, activeCategories, eventTypes) drive
+    the site's own filter UI and are ignored.
+
+  Coverage check: cross-referenced against Kambi's separate live feed,
+  /offering/v2018/ubau/event/live/open.json -- every in-play TENNIS event it
+  listed (18) was already present in listView. The listing is not silently
+  truncated to a page.
+
+  NOTE the paths the site itself calls that DON'T work:
+  listView/tennis/all/matches.json and .../competitions.json both 400, and
+  the 4-segment listView/tennis/all/all/matches.json 404s. The site fires
+  the 400ing ones and ignores the failures; only the bare tennis.json form
+  is usable.
+
+GET /offering/v2018/ubau/betoffer/event/{eventId}.json?lang&market&channel_id
+  Every market for one match, in one response -- no per-market-group
+  fan-out. 32 bet offers on a typical pre-match singles event; up to ~90
+  deep in-play, once Kambi starts pricing individual games and points.
+
+  Response:
+    betOffers[]
+      criterion.englishLabel -- the market name. THE only place the market
+                                type lives (see section 5)
+      betOfferType.englishName -- "Match" | "Handicap" | "Over/Under" |
+                                "Correct Score" | "Yes/No"
+      suspended / closed    -- present only when true; skip those offers
+      outcomes[]
+        type      -- OT_ONE (home) | OT_TWO (away) | OT_CROSS (draw) |
+                     OT_OVER | OT_UNDER | OT_YES | OT_NO | OT_UNTYPED
+        label     -- player name, "Over"/"Under", "Yes"/"No", a scoreline
+                     ("2-1", "6-4"), or a bare positional "1"/"X"/"2"
+        odds      -- decimal x1000 (see section 4)
+        line      -- line value x1000, signed from THIS outcome's own side
+        status    -- "OPEN" | "SUSPENDED"
+        homeScore / awayScore -- structured scoreline on Correct Score
+                                 outcomes; used instead of parsing `label`
+    events[]     -- the same event object as the listing, for names
+    prePacks[]   -- pre-built multis; ignored
+
+  Do NOT send `range_size=1` (the site sends it on one of its calls): it
+  truncates the response to a single bet offer.
+
+Other endpoints seen in the capture and not used: prepackcoupon (multis),
+statistics, rewards, oddsLadder, group.json / highlight.json (navigation),
+and offering.sbo.fra-hub.workload.shapegamescloud.com/.../player_props
+(returned an empty list for both tennis matches captured).
+
+
+4. ODDS AND LINE ENCODING
+--------------------------
+Kambi quotes both as integers scaled by 1000:
+    odds 1030  -> 1.03 decimal        line 23500 -> 23.5
+    odds 9500  -> 9.50 decimal        line -1500 -> -1.5
+`oddsFractional` ("17/2") and `oddsAmerican` ("850") are also supplied; the
+decimal form is used directly, so no conversion arithmetic is needed here
+(unlike Ladbrokes' numerator/denominator fractions).
+
+Across a full 118-event sweep (4254 outcomes, 2172 of them carrying a line)
+EVERY line value was a multiple of 500 -- i.e. always a whole or half unit.
+The one-decimal formatting the client uses when building outcome labels is
+therefore lossless on everything observed.
+
+`odds` is absent exactly when `status` is "SUSPENDED" (29 of 4254 outcomes,
+all suspended, no other cause) -- so a missing price means "not priced",
+never "free bet".
+
+Handicap lines are signed from each outcome's own perspective: a single
+"Game Handicap" offer carries the underdog at +2.5 and the favourite at
+-2.5, so the label just appends the outcome's own line. Verified against a
+pre-match favourite/underdog pair where the odds moved monotonically the
+correct way across the whole alternate-line ladder.
+
+
+5. MARKET VOCABULARY
+---------------------
+Kambi puts the entire market identity in one string,
+`criterion.englishLabel` -- there is no separate type/period pair
+(Pinnacle), no market-class enum (Betr), and no second name field
+(PointsBet). Set-scoped markets append " - Set {n}"; the per-set
+match-winner market is the bare "Set {n}".
+
+Mapped to the shared vocabulary (props.unibet_align_key):
+    Match Odds                    -> match_winner
+    Set Handicap                  -> match_set_handicap
+    Set Betting                   -> match_set_betting
+    Total Sets                    -> match_total_sets
+    Game Handicap                 -> match_games_handicap
+    Total Games                   -> match_total_games
+    Total games won by {player}   -> player_games_won
+    Set {n}                       -> set{n}_winner
+    Total Games - Set {n}         -> set{n}_total_games
+    Game Handicap - Set {n}       -> set{n}_games_handicap
+    Correct Score - Set {n}       -> set{n}_correct_score
+
+Left namespaced under unibet_only: (no confirmed shared equivalent)
+    {player} to win their first Service Game     (Yes/No)
+    {player} to win at least one set             (Yes/No)
+    Total Break Points [- Set {n}]               (Over/Under)
+    Total Number of Tiebreaks                    (Over/Under)
+    Total number of Service breaks [- Set {n}]   (Over/Under)
+    Tie Break in Set {n} / Deuce in ... / Break Point in ...
+    Most Aces, Most Games                        (3-way: home/draw/away)
+    ...and the whole in-play game- and point-level tree (section 6).
+
+THE TRAP, and why both regexes are anchored exactly: deep in-play Kambi
+reuses the same words one level further down the match, for a completely
+different market.
+    "Set 1"                          set 1 winner        ALIGNED
+    "Set 1 - Game 5"                 game 5 winner       must NOT align
+    "Correct Score - Set 2"          set scoreline       ALIGNED
+    "Correct Score - Set 2, Game 9"  game scoreline      must NOT align
+    "Total Games - Set 1"            set games total     ALIGNED
+    "Total Points - Set 1, Game 5"   game points total   must NOT align
+The ", Game {n}" tail is the only separator. Aligning one of those against
+another bookie's set-level market would put two unrelated bets on the same
+comparison row and hand the arb detector a "price difference" that is
+really two different propositions.
+
+
+6. OUTCOME LABELS THAT NEED REBUILDING
+---------------------------------------
+props.build_outcome_rows clusters on the outcome label text alone, so three
+Kambi shapes have to be rewritten in bookies/unibet.py before they can line
+up with other bookies:
+
+  (a) Scorelines are anonymous. "Set Betting" prices "2-1"/"1-2"/"2-0"/"0-2"
+      and "Correct Score - Set 1" prices "6-4"/"4-6", naming nobody --
+      every other bookie labels these with the winner ("Vit Kopriva 2-0",
+      "Barbora Krejcikova 6-4"). The winner is derived from the structured
+      homeScore/awayScore fields, not parsed out of the label.
+  (b) Player totals name the player only on the MARKET: "Total games won by
+      Paula Badosa" with bare "Over"/"Under" outcomes. The name is
+      re-attached to each outcome, exactly as pointsbet.py, ladbrokes.py and
+      sportsbet.py do for their equivalents; without it the two players'
+      ladders collapse into one another.
+  (c) 3-way markets label outcomes positionally: "Most Aces" prices
+      "1"/"X"/"2". Substituted back to home/"Draw"/away. Only ever hit on
+      unibet_only: markets -- every aligned market labels properly.
+
+Over/Under and handicap labels are built from the outcome `type` code
+(OT_OVER/OT_UNDER/OT_ONE/OT_TWO) rather than the displayed text, so they
+survive a locale change.
+
+One thing that is NOT needed: line splitting. Kambi ships each betting line
+as its own bet offer (a totals ladder arrives as one offer per threshold),
+so one offer is one PropLine -- none of the blob-splitting pointsbet.py has
+to do. Confirmed by sweep: every aligned market's offer had exactly 2 legs,
+or 1 where the other side was suspended.
+
+
+7. LIVE VERIFICATION DONE
+--------------------------
+After the capture, against the live API:
+  * listView returns the full schedule in one call; no truncation vs the
+    separate live feed (section 3).
+  * OT_ONE == homeName and OT_TWO == awayName on the Match Odds offer, for
+    all 118 events, zero exceptions. Outcome ORDER within the offer is NOT
+    reliable (some events list OT_TWO first), so the type code is keyed on.
+  * Full market-vocabulary sweep across every event (1811 bet offers) --
+    that is where the game-/point-level lookalikes in section 5 were found.
+  * Every aligned market's line had 2 legs (or 1, suspended opponent); no
+    duplicate categories, and no label appearing twice within a category --
+    i.e. nothing that could silently overwrite a cell or fabricate a market.
+  * Cross-bookie: 106 of Unibet's matches matched 3-way against Ladbrokes
+    and PointsBet, and the detail sheet lines up on match winner, set
+    handicap, set betting, games handicap, both totals ladders, and the
+    per-set winner/totals markets. A 40-match prop-arb sweep produced no
+    structural false positives (the one large edge found was a stale
+    in-play PointsBet set price -- Unibet agreed with Ladbrokes to 2%).
+
+
+8. MATCH DEEP LINK
+-------------------
+    https://www.unibet.com.au/betting/sports/event/{eventId}
+
+The bare Kambi event id and nothing else -- no player slug, no competition
+segment, no separate live/pre-match route. This is the simplest deep link of
+any bookie in this app; nothing has to be reconstructed, so nothing can be
+reconstructed wrong.
+
+Confirmed from a real URL the user opened:
+    .../betting/sports/event/1028447839
+    == Dhakshineswar Suresh v Bruno Kuzuhara, Challenger Qual. Bloomfield
+       Hills -- which is exactly event 1028447839 in this app's own capture.
+
+The site cannot be probed to check a link: it is fully client-rendered, so a
+nonexistent event id serves the same 200 and the same self-referential
+<link rel="canonical"> as a real one, with no title, description or player
+names in the served HTML. (Both /event/{id} and /event/live/{id} return 200
+for the same reason; only the first form is attested by a real URL, so it is
+the only one used, for live and pre-match alike.) The pattern therefore
+rests on the confirmed real URL above, not on any live probe.
+
+
+SAME-GAME MULTI PRICING
+-----------------------
+See docs/sgm_pricing.txt (endpoint, payload, ids; verified 2026-11-12).

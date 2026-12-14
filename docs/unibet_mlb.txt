@@ -1,0 +1,86 @@
+UNIBET (KAMBI) — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of ap.offering-api.kambicdn.com (`ubau` brand key) on 2026-07-23. Same platform
+as TabTouch (see docs/tabtouch_mlb.txt) -- confirmed live at the data level too: Unibet and
+TabTouch's MLB events share the EXACT SAME Kambi event ids (e.g. 1024787931 for Atlanta
+Braves v San Diego Padres on both). This file only covers what's specific to Unibet or new
+since the TabTouch rollout.
+
+1. FINDING THE SPORT
+---------------------
+GET listView/baseball.json -- Unibet's own convention is a bare "listView/{sport}.json" (no
+"/all/all/all/matches" suffix like TabTouch's rwwawa brand uses), matching Unibet's own
+tennis URL shape exactly. Filtered to event.path == ["Baseball", "MLB"], same as TabTouch.
+
+2. THE SAME `closed`-IS-A-TIMESTAMP BUG, CONFIRMED HERE TOO
+------------------------------------------------------------------
+Verified live before this shipped: Unibet's betOffers carry the identical `closed` field
+shape TabTouch's do (None, or an ISO timestamp for a SCHEDULED close, not "already closed") --
+confirmed on the very same match TabTouch's bug was caught on (all fields typed as `str`
+across all 420 betOffers). Fixed with the same _is_closed helper (suspended=True is an
+immediate close; a `closed` timestamp only counts once it has actually passed), duplicated
+into unibet.py rather than shared as a module -- these two clients don't currently share any
+code despite being the same platform, matching how this codebase already keeps them separate
+files. Both the moneyline check and the props offer filter use it.
+
+3. MONEYLINE CRITERION AND MARKET SHAPE -- SAME AS TABTOUCH
+------------------------------------------------------------------
+Moneyline criterion is "Moneyline" (not tennis's "Match Odds") -- _to_normalized takes
+money_line_criterion as a parameter, same fix shape as TabTouch's. The full MLB market
+mapping is the SHARED _kambi_mlb_align_key (see props.py), reused via the unibet_mlb_align_key
+wrapper the TabTouch rollout already set up -- no new mapping work needed for what TabTouch
+had already verified.
+
+4. ONE MARKET MISSED ON THE ORIGINAL TABTOUCH SWEEP, FOUND HERE
+------------------------------------------------------------------------
+Verified live on Unibet: "Handicap - First 5 Innings" is the first-5-innings run line
+(signed-per-outcome, same shape as "Run Line" -- e.g. "Atlanta Braves -1.5"/"San Diego Padres
++1.5", multiple alt lines). This criterion wasn't in the original _KAMBI_MLB_CRITERION_MAP
+(the TabTouch sweep's market list didn't surface it under this exact wording -- easy to miss
+since the whole-game version is called "Run Line" but the first-5 version is "Handicap", not
+"Run Line - First 5 Innings" the naming pattern might suggest). Added to the SHARED map, so
+both TabTouch and Unibet benefit -- though TabTouch's OWN board genuinely doesn't offer this
+market on the game checked (confirmed directly against its raw betOffers, not a client bug --
+RWWA's product configuration differs from Unibet's even on the same underlying platform).
+
+5. WHAT NEEDED NO CHANGES
+----------------------------
+match_url was already sport-agnostic -- it's just the bare Kambi event id
+(https://www.unibet.com.au/betting/sports/event/{eventId}), no sport segment baked in, unlike
+several other bookies' MLB rollouts that needed a sport gate added.
+
+6. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Unibet + PointsBet + BetRight + Betr + Ladbrokes +
+TabTouch + TAB + Sportsbet + Polymarket + Kalshi MLB boards: all 5 of Unibet's live games
+matched correctly against all nine other bookies (all 10 bookies present in every group), 0
+false positives.
+
+7. PLAYER/PITCHER PROPS -- ADDED 2026-07-23's SECOND SWEEP
+------------------------------------------------------------
+Kambi's MLB player-prop board is two shapes, both under betOfferType "Player Occurrence Line":
+
+  Over/Under (one betOffer per player already, `outcome["participant"]` gives the player's
+  name as a STRUCTURED field -- no text-parsing needed at all): "Total Hits by the Player"
+  -> player_hits, "Total RBI by the Player" -> player_rbis, "Total Bases Recorded by the
+  Player" -> player_total_bases, "Total Stolen Bases by the Player" -> player_stolen_bases,
+  "Strikeouts thrown by the Player" -> pitcher_strikeouts, "Total Outs Recorded by the Player"
+  -> pitcher_outs_recorded.
+
+  Win-only "N+" ladder (OT_YES/OT_NO, one betOffer per player per rung, `line` already the
+  correct integer threshold): "Player to Hit a Home Run"/"...N or more Home Runs" ->
+  player_home_runs, "N+ Doubles by the Player" -> player_doubles, "N+ Runs Scored by the
+  Player" -> player_runs, "N+ Hits, Runs & RBIs Recorded by the Player" ->
+  player_hits_runs_rbis -- these four have NO Over/Under form on this board at all.
+
+  Kambi also ships a REDUNDANT win-only "N+ Hits/RBIs/Bases/Strikeouts by the Player" ladder
+  alongside each of the four Over/Under stats above -- same player, same thresholds, just
+  missing the Under leg. Deliberately left unmapped rather than aligned too: mapping both
+  would give this one bookie two different criteria landing on the same (player, point) cell,
+  clobbering one price with the other.
+
+bookies/unibet.py's _label handles both shapes with one participant-based prefix mechanism
+(MLB_PLAYER_PROP_ALIGN_KEYS) rather than the single-key prefix_align_key/prefix_re player_games_won
+already used, and normalises OT_YES/OT_NO's "N or more" to "Over N-0.5" (mlb_player_over_label's
+same conversion) so it lands on the identical point value as every other bookie's own "N+"
+notation. Confirmed identical on TabTouch (same platform, same criterion strings).

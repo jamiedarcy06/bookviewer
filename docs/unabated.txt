@@ -1,0 +1,73 @@
+UNABATED — inspected 2026-11-08
+
+Website bootstrap snapshots (separate from the licensed public API):
+https://content.unabated.com/markets/v2/league/{id}/odds.json?v={uuid4}
+https://content.unabated.com/markets/v2/league/{id}/propodds.json?v={uuid4}
+
+v is a freshly generated UUID v4, not authentication or a snapshot identifier.
+Verified in the website's public JS: module 68223 calls module 740 (UUID v4).
+Both documents also work without v. Retain v to follow the app's cache behavior.
+No website login cookies are copied or embedded in this collector.
+
+League IDs: NFL 1, NCAAF/CFB 2, NBA 3, NCAAB/CBB 4. Periods: full game 1,
+first half 2, second half 3, Q1..Q4 4..7. Each odds dictionary groups rows by
+league/period/pregame or live. eventTeams[0] is away, [1] home; si0 means
+away/Over, si1 home/Under. Resolve teams through the existing identity table.
+Player IDs resolve through people.firstName/lastName. Each source's selected
+points and each alternate's OWN points identify its rung. A parent and its
+alternate can disagree on price/last-change time; prefer the newest observation.
+Never pair different rungs, market families or periods.
+
+Snapshot files can be hundreds of MB uncompressed. Only this scheduler gets
+a larger response cap (384 MiB). Typed decoding discards unrelated fields.
+One acquisition per league/minute is shared by the soft-book screen and
+Poly US collector views. Failed refreshes share the same retry gate.
+
+Only available, enabled, unblurred lines are retained. Source game/prop status,
+source active state, disabled parent, overrideType (which can be a string or
+number), line status, expiration and live state are checked. Unknown bet types
+are not guessed. Half/quarter moneylines, second halves and unverified props
+remain excluded. Aligned: full-game ML/spread/total/team totals; 1H and Q1
+spread/total/team totals; verified full-game football/basketball O/U props.
+
+The Unabated screen preserves each conventional bookmaker in via_books and
+selects the best price per side. It is never bettable. Exclude exchanges,
+Pinnacle, synthetic Unabated/model lines, DFS and unverified source IDs.
+Use it as a fallback fair source only where no fresh complete BestBook/4codds
+screen pair already exists, avoiding another vote from the same soft books.
+
+POLY US
+market source ms111 = Polymarket US. Prices and liquidity come from the SAME
+snapshot/rung. Liquidity is already dollars of stake, not shares; preserve zero
+and null distinctly. Checked a live /book for Chase Brown 20+ rushing attempts:
+the short side's one share at .99 costs $.99; ~260 long shares at .22 cost
+~$57.2. Unabated displays liquidity in dollars in its UI, with no conversion.
+It is one reported amount at that quote, not a multi-level order book.
+American prices are rounded by Unabated, so exact native odds precision is lost.
+Refs on alternates: JSON sourceData.Kind="polymarket-us-exact-v1",
+MarketSlug plus Long => slug|long or slug|short. Some selected main lines have
+no sourceData; never fabricate an exchange slug. The complementary ask gives
+a synthetic bid; this is not an independently observed best bid.
+Poly US legs retain Via=Unabated and depth_via=unabated for recording/replay.
+Historical direct depth must not override these authoritative quotes.
+
+FRESHNESS AND WEBSITE-ONLY MODE
+The snapshots are bootstrap documents, not the website's real-time stream.
+Website-only mode polls snapshots once a minute and preserves
+snapshotStartedAtUtc as Observed. Old snapshots remain visible on the odds board
+and detail view with snapshot age and an explicit stale marker. They never set
+best-price/average/hold highlights, fair values or EV after the five-minute
+freshness cutoff. Last price-change age is deliberately not displayed.
+The website's live SSE subscription requires separate authentication. No API key
+is required for the CDN snapshot mode; no login/session token is persisted.
+Selecting Poly US automatically starts the shared Unabated collector. It creates
+no direct polymarket_us scheduler, so neither direct board nor REST depth polls
+run. The original parser remains for reference and existing captured tests.
+
+VALIDATION
+TestUnabatedCapturedPairs: live-captured NFL main/alternate/player selections,
+Over/Under and canonical home/away orientation, dollar depth, exact refs.
+TestUnabatedUnavailableAndRungs: disabled parents/blurred/expired/unavailable.
+TestUnabatedSharedFetchAndSnapshotAge: shared concurrent fetch and UUIDs,
+snapshot age preservation. TestLiveUnabated: opt-in bounded four-league audit.
+Fair and browser model tests cover duplicate-screen suppression/provenance.

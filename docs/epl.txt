@@ -1,0 +1,126 @@
+EPL integration (2026-11-21)
+
+Configuration: default sports nba,nfl,epl,ucl. EPL and US sports have a 24-hour
+collection horizon. Existing venues, data and bind preserved.
+
+Identity: exact club aliases in backend/internal/identity/epl_teams.json, also
+used by research/epl.py. Unknown names are rejected and exposed in health as
+epl_unresolved_names. Youth/women qualifiers cannot collapse into first teams.
+Result ordering: canonical team A, team B, Draw. Full/half results carry three
+outcomes through fair, consensus, recording, replay, paper bets and UI. Missing
+draws cannot become binary results. Exchange YES bids/asks stay independent.
+Power devig normalizes all three jointly.
+
+Established native transports: Pinnacle, Kalshi, Polymarket international/US,
+Novig, 4casters, Sportsbet, PointsBet AU, Ladbrokes AU, TAB, TABtouch, Unibet,
+and Betfair when enabled. Unabated uses the existing CDN snapshot. PickTheOdds
+uses the existing signed session, reserving up to 30 of 120 stream topics for
+EPL result/spread/total. No additional identity or sockets. Disabled venues stay
+disabled; unsupported venue/sport combinations are marked disabled, not polled.
+
+Scope: verified results, Asian handicap, goals/team-goals totals, BTTS, corners
+totals and half variants where available. Correct scores, double
+chance, draw-no-bet and ambiguous three-way handicaps are not coerced into these
+keys. Whole/quarter lines display and record but are not EV eligible. Binary EV
+requires half lines. ESPN eng.1 scores grade supported archived game markets;
+missing periods, quarter payouts and unsupported conditions stay unsettled.
+
+Player props (2026-11-21): regulation goals (anytime/2+/hat-trick), assists,
+shots, shots on target, tackles, fouls committed/won, saves and card/red-card
+contracts align where verified on each native feed. TAB, PointsBet, Sportsbet,
+Ladbrokes, Unibet/TABtouch, BetR and Polymarket use epl_player_* keys. Polymarket
+also has goals+assists totals. Its player child events join only to a known
+parent fixture with matching gameStartTime; Yes/No and the question's N+ must
+agree with the numeric line. N+ becomes Over N-0.5. Never invent an Under from
+other scorer prices. First/last scorer, period props, scorer combinations and
+team-named goalkeepers remain unaligned. No unverified source type IDs added.
+Full names normalize accents/punctuation; initial names and EPL-only bare
+surnames fold only to one full name on that fixture, and are reconsidered each
+delivery. Ambiguous names and corrupted text stay unmerged/rejected. Individual
+EPL player settlement is still unsupported and stays unsettled in research.
+Captured player cards: backend/internal/feeds/testdata/epl_players.json.gz;
+cross-book integration and rejection regressions: epl_players_test.go.
+
+Captured payload tests: backend/internal/feeds/testdata/epl.json.gz.
+Read-only native audit: go run ./cmd/epl-check -venue SOURCE -out FILE (backend).
+Live matching audit uses /api/markets: fixture IDs per pair, result labels,
+team-total subjects, line eligibility. PTO coverage uses the running server's
+/api/audit/pto without competing sessions. Regressions cover Go, Node UI, Python
+EPL settlement, existing research cache/storage and operations.
+
+Expanded player audit (2026-11-21): the initial seven-feed implementation was
+incomplete. Pinnacle's soccer Player Props specials are Yes/No MONEYLINE
+markets, with the open state on the special period; the market has no status.
+Parse the exact "{player} To Score" shape and retain maxRiskStake.
+Unabated player rows often carry only one eventTeam. Hydrate both teams from
+its straight snapshot by exact eventId plus start within one minute. Soccer
+stat IDs are verified against the public tools.unabated.com soccer bundle:
+86 SOT, 212 tackles, 276 assists, 277 saves, 278 goals, 1196 fouls committed,
+1452 shots, 1477 offsides, 1482 goals+assists, 1676 shots created, 1677 fouls
+won, 1678 card, 1679 red card. Never substitute American-sport stat IDs.
+PickTheOdds exposes native soccer PLAYER_PROP categories: request their player
+IDs with league ENGLISH_PREMIER (not EPL). Retain 30 EPL main topics and rotate
+up to 30 player topics inside the EXISTING 120-topic device, sharing remaining
+capacity with US leagues. Do not create another identity or extra sockets.
+Sportsbet detailed player groups add assists, cards, tackles, shots created,
+2+ goals and hat-tricks beyond the initial card. Anonymous team goalkeepers
+remain distinct from bets on a named individual.
+Player aliases are centralized in identity.EPLPlayer for every native/relay
+transport; legal names, reordered names, mononyms, transliterations and known
+source spellings are explicit. A single EPL card mixes abbreviations across
+products: unlike the US rule, listing both "A Khusanov" and "Abdukodir
+Khusanov" is not evidence of two people. Resolve only to one full-name candidate
+on that fixture; retain ambiguous initials/surnames separately.
+Availability audit: Kalshi KXEPLANYGOAL/KXEPLAST/KXEPLSOA/KXEPLFIRSTGOAL
+all returned zero open markets. Its series EXIST, so do not mistake absence of
+current offers for absence of a soccer product. Other sources retain their
+existing enabled/disabled settings and account/transport restrictions.
+
+Fresh native catalogs also now expose Novig SHOTS_ON_TARGET, PLAYER_GOALS,
+ASSISTS, GOALS_ASSISTS and SAVES. Match exact description suffix + numeric
+strike and both named Over/Under legs; retain executable complement-of-bid
+pricing, refs and depth. This was absent from the older capture.
+Poly US soccer_player_goals is also now available. Its native rules specify
+non-starter settlement at last fair market value and extra time included.
+Collect it under epl_player_goals_nonstarter_fmv, EV disabled, rather than
+silently comparing it to ordinary scorer voids. Metadata.playerName and N+
+lineLabel must agree with the native integer threshold.
+Same-card alias products merge only at the same read timestamp, preserving
+both real sides of an O/U product when another product has only an Over.
+Different timestamps replace the quote whole; an older Under is not freshened.
+
+Live 4casters native PREMIER-LEAGUE orderbook audit: 11 games, zero specials
+and zero parentGameID child games. No player offers were being filtered out.
+Fourcodds remained Cloudflare-blocked; no alternate IP/session was attempted.
+BestBook has no EPL route in its supported league catalog. Betfair remains
+outside this server's configured venue list; this change preserves that choice.
+Native audit snapshots are retained under reports/epl_source_audit.
+
+Betfair enabled on user request (2026-11-21). EPL catalogue discovery uses
+bounded 100-market requests split by product, cached five minutes; the broad
+projection can return TOO_MUCH_DATA. Native types TO_SCORE, TO_SCORE_2_OR_MORE,
+TO_SCORE_HATTRICK, SHOWN_A_CARD, SHOTS_ON_TARGET_P1/P2 are verified from official
+catalogue descriptions/rules. Each runner is an independent binary bet. Its
+back supplies Over and its own lay supplies Under, with liability converted
+to stake and refs/ladders preserved. Delayed, suspended and in-play data stay
+excluded. Live audit: 1234 quotes, 11 fixtures, zero matching issues.
+
+Kalshi correction: KXEPLGOAL (not KXEPLANYGOAL) is its established goalscorer
+series. Historical events confirm GOAL/AST/SOA schemas; KXEPLGOAL, ANYGOAL,
+AST and SOA are now polled on a five-minute cache using the existing scheduler.
+All four open-event listings returned empty at this audit. Historical/finalized
+prices are never substituted. Player events join the current result fixture
+by exact team pair and bounded occurrence time; N+ must equal floor_strike+0.5.
+Their rules settle an active player who never enters at FMV. Preserve these
+as epl_player_{stat}_nonparticipant_fmv (EV disabled), distinct from Poly US's
+non-starter FMV and ordinary bookmaker voids. Captured Kalshi finalized events
+test schema/identity only, with explicit synthetic active quotes in regressions.
+
+EV coverage audit (2026-11-21): shared Unabated subtype rejection also dropped
+soccer Milestone-Alt rows. These are ordinary named-player ladders with points
+already N-0.5, not a variant settlement; admit this exact subtype for mapped
+EPL player contracts only. End-to-end parser regression covers it.
+PTO now pins every supported player category on the nearest EPL game, then
+rotates later games inside the unchanged 60 EPL / 120 total topic limits.
+This prevents a whole-slate rotation leaving the nearest game with only one
+player-stat topic. Neither change expands the fair model's eligible sources.

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- Arb Durations</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <h1>Bookviewer &mdash; Arb Durations</h1>
+    <nav class="sport-nav">
+      <a href="{{ url_for('racing_overview') }}">Racing</a>
+      <a href="{{ url_for('racing_history') }}">History</a>
+      <a href="{{ url_for('racing_close_lag') }}" title="How long each book keeps taking bets after the off">Close lag</a>
+      <a href="{{ url_for('racing_arb_durations') }}" class="active">Arb durations</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="history-filters">
+      <label>
+        Group by
+        <select id="group-by">
+          <option value="book" selected>book</option>
+          <option value="market">market</option>
+          <option value="edge">peak edge</option>
+          <option value="code">code</option>
+          <option value="lead">time to off</option>
+          <option value="closed">closed by</option>
+        </select>
+      </label>
+      <label>
+        Market
+        <select id="market">
+          <option value="pre" selected>win + place</option>
+          <option value="win">win</option>
+          <option value="place">place</option>
+          <option value="win_post_off">after the off</option>
+        </select>
+      </label>
+      <label title="Only spells that peaked at a green (worthwhile) edge"><input type="checkbox" id="green-only" checked> Green only</label>
+      <label title="Drop spells whose back price was ever more than 60s old -- a failing poller's last-good price, not an edge"><input type="checkbox" id="drop-stale" checked> Drop stale</label>
+      <label title="Drop spells first seen within 15s of Betfair's off (prices already moving in running)"><input type="checkbox" id="drop-at-off" checked> Drop at-off</label>
+      <label title="Only spells timed to within this many seconds at both ends (the back book's and Betfair's poll interval)">
+        Max poll gap
+        <select id="max-gap">
+          <option value="0" selected>any</option>
+          <option value="3">3s</option>
+          <option value="6">6s</option>
+          <option value="15">15s</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="code-T" checked> T</label>
+      <label><input type="checkbox" id="code-H" checked> H</label>
+      <label><input type="checkbox" id="code-G" checked> G</label>
+    </span>
+    <span class="racing-note">{{ ('Last %d days' % days) if days else 'Kept forever' }}</span>
+  </header>
+
+  <div class="close-lag-note muted">
+    One <b>spell</b> = one continuous stretch a runner's back/lay arb stayed open, timed by the live-arb check that runs
+    within ~0.5s of every poll that changes a board (not the 10s history recorder). <b>Duration</b> = first check that
+    didn't see it minus the first that did. The real precision is the books' poll cadence: <b>Poll gap</b> is the worse of
+    the back book's and Betfair's poll interval at either end (a few seconds on a watched board near the jump, 60s when the
+    racing page is closed). If the best back book changes mid-arb, it's still one spell. Spells already open when the server
+    started, or never seen closing, are left out of the stats. <b>Closed by</b> says which side moved to end it -- the
+    back book coming in (it was the stale quote) or Betfair's lay moving (Betfair was); hover it for the evidence at open.
+  </div>
+
+  <div class="table-wrap">
+    <table id="summary" class="close-lag-table">
+      <thead>
+        <tr>
+          <th id="group-head">Book</th>
+          <th class="center">Spells</th>
+          <th class="center">Mean</th>
+          <th class="center">Median</th>
+          <th class="center">p75</th>
+          <th class="center">p90</th>
+          <th class="center" title="Share closed within 2s">&le;2s</th>
+          <th class="center" title="Share closed within 5s">&le;5s</th>
+          <th class="center" title="Share closed within 10s">&le;10s</th>
+          <th class="center" title="Median poll gap: how precisely these spells were timed">Median poll gap</th>
+          <th class="center">Longest</th>
+        </tr>
+      </thead>
+      <tbody id="summary-rows">
+        <tr><td class="empty" colspan="11">Loading&hellip;</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="close-lag-head">Recent spells</h3>
+    <table id="recent" class="close-lag-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Race</th>
+          <th>Opened (Sydney)</th>
+          <th>Runner</th>
+          <th>Market</th>
+          <th>Back book</th>
+          <th class="center">Back / lay</th>
+          <th class="center">Peak edge</th>
+          <th class="center">Lasted</th>
+          <th class="center">Poll gap</th>
+          <th class="center" title="How long before the recorded off it opened">Before off</th>
+          <th class="center" title="Which side moved to close the arb: the back book (its price was the stale one) or Betfair's lay (Betfair's was). Hover a row for when each side last moved, and what Betfair was trading, at the moment it opened.">Closed by</th>
+        </tr>
+      </thead>
+      <tbody id="recent-rows"></tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="statusbar"></div>
+
+  <script src="{{ url_for('static', filename='racing_arb_durations.js') }}"></script>
+</body>
+</html>

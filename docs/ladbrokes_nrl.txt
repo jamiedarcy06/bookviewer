@@ -1,0 +1,26 @@
+Ladbrokes AFL + NRL -- reverse-engineering notes (verified live 2026-07-24).
+
+AFL: GraphQL category "AUSTRALIAN_RULES", league "AFL". NRL: "RUGBY_LEAGUE",
+league "NRL" (also NRLW/Super League -> filtered by name). Same
+SportingCategoryScreen overview + /v2/sport/EventCard detail path as tennis/MLB.
+Moneyline market name is "Match Betting" (the tennis default) -- verified a
+clean 2-way HOME/AWAY, no draw. (The first "event" in each league can be a
+"Specials" pseudo-event with no teams -- _to_normalized drops it.)
+
+Needs its own ladbrokes_afl_align_key / ladbrokes_nrl_align_key: the bare
+market name "Line" already maps to MLB's game_run_line.
+  Line -> afl_line / nrl_line: market-wide SIGNED `handicap` scalar
+    (AWAY-perspective, same as MLB run line -> _signed_handicap_label).
+  Total Points -> afl/nrl_total_points: bare Over/Under entrants + handicap
+    MAGNITUDE ("Over 45.5"). "Alternate Total Points Over"/"...Under" bake the
+    line into the entrant name and are split ONE line per entrant (else a
+    false 87-leg market).
+  NRL "Total Points {Team}" -> nrl_team_total_points (team re-attached from the
+    market name; excludes "(Bands)"/"Odd-Even" variants that also start
+    "Total Points "). "Total Match Tries"->nrl_total_tries. "1st/2nd Half Total
+    Points"->nrl_first/second_half_total_points.
+  Player: AFL "To Have N+ {Disposals|Handballs|Kicks|Clearances|AFL Fantasy
+    Points}" (win-only, entrant "Tom Sparrow (Melbourne)" -> "(Team)" stripped
+    -> Over N-0.5). NRL "Anytime Try Scorer"(1)/"To Score N or More Tries"(N)/
+    "To Score a Hat-Trick"(3) -> nrl_player_tries.
+NAMESPACED: quarter/half lines, bands, odd-even, doubles, combos, "Most Goals".

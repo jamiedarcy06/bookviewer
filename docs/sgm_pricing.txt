@@ -1,0 +1,147 @@
+SAME-GAME MULTI PRICING — HOW EACH BOOK PRICES AN SGM (LOGGED OUT)
+==================================================================
+Checked live 2026-11-12 on NBA Raptors @ 76ers. For each book, a 2-leg SGM
+was built in a LOGGED-OUT browser and the pricing request captured, then
+replayed from a script with no cookies / no login (except TAB, see below).
+Every one returned a price. Nothing was ever added to a bet slip or placed.
+These are quote/enquiry endpoints only -- placement is a separate, logged-in
+call on every book.
+
+Every id these calls take is in each book's PUBLIC market data (the same
+feeds our clients already read), so any combination of legs can be priced
+algorithmically.
+
+
+1. SPORTSBET
+------------
+Logged-out builder (anonymous, works from curl):
+  POST https://www.sportsbet.com.au/apigw/multi-pricer/combinations/price
+  Headers: Content-Type: application/json, Accept: application/json,
+           apptoken: cxp-desktop-web   (x-request-id: random 32-hex, optional)
+  Body:
+    {"classExternalId":16,"competitionExternalId":19476,"eventExternalId":16927905,
+     "outcomesExternalIds":[
+       {"marketExternalId":624200496,"outcomeExternalId":2973907628},
+       {"marketExternalId":624795697,"outcomeExternalId":2976709070}]}
+  Response: {"price":{"quoteId":"<uuid>","numerator":10,"denominator":3}}
+    (fractional; decimal = 1 + num/den). Matched the logged-in slip's price
+    for the same legs exactly.
+  Ids: all from the public card
+    /apigw/sportsbook-sports/Sportsbook/Sports/Events/{id}/SportsCardOrResultedEvent
+    event.externalId / competitionExternalId / classExternalId,
+    market.externalId (= marketExternalId), selection.externalId
+    (= outcomeExternalId). Markets/events carry sameGameMultiEnabled /
+    sameMarketMultiEnabled flags. Non-first groupings come from
+    .../Events/{id}/MarketGroupings/{g}/Markets.
+
+Logged-in slip (for reference; from hars/www.sportsbet.com.au_Archive
+[26-11-12 22-20-19].har): the bet slip instead re-PUTs the whole slip to
+  PUT /apigw/acs/bets/combinations
+with headers accesstoken (JWT, expired ~7 min after capture), customer-id,
+apptoken, channel: cxp, vs-version: 1.7, x-api-version: 2.0.0. Each leg is
+sent as a single (legSort "--", price as priceNum/1000) and the SGM as one
+item with legSort "IM", all parts at 0/0, plus a selectionsList of
+{marketExternalId, outcomeExternalId, outcomeId, sgmEnabled, smmEnabled}.
+Price comes back in betCombinations[].sgmPrices[].price {numerator,
+denominator}; account boosts in enhancedOdds / betEnhancedPrice. Seen:
+SGM price capped at 1350/1, and some 7+ leg builds failing with
+betFailureCode 102514 "lp_num: INT less than min 1". Without accesstoken
+it 406s ("Field is required: accesstoken.") -- use the anonymous
+multi-pricer above instead.
+
+
+2. LADBROKES / NEDS (same Entain platform, same ids)
+---------------------------------------------------
+  GET https://api.ladbrokes.com.au/v2/same-game-multi/GetOdds?same_game_multies=<urlencoded JSON>
+  (api.neds.com.au for Neds -- identical response)
+  JSON: {"<event_id>":{"event_id":"<event_id>","selections":[
+          {"market_id":"<uuid>","entrant_id":"<uuid>"}, ...]}}
+  MUST send Content-Type: application/json even on this GET, else HTTP 500
+  "unsupported content-type".
+  Response: {"prices":{"<event_id>":{"available":true,
+     "odds":{"numerator":4,"denominator":1},
+     "redundant_selections":[{"entrant_id":..,"market_id":..}]}}}
+  redundant_selections = legs implied by another leg (e.g. Raptors H2H is
+  implied by Raptors 1-10 margin) -- priced as if absent.
+
+
+3. POINTSBET
+------------
+  POST https://pointsbet.com.au/api/v2/sgm/price
+  Body: {"EventKey":"2981251","SelectedOutcomes":[
+          {"MarketKey":"119158706","OutcomeKey":"2"},
+          {"MarketKey":"119161627","OutcomeKey":"24"}]}
+  Response: {"success":true,"price":6.0,"message":null,
+             "invalidSelections":null,"insurancePrices":[]}   (decimal)
+
+
+4. BETR (BlueBet API)
+---------------------
+  POST https://web20-api.bluebet.com.au/SameGameMultiPrice
+  Body: {"MasterEventID":2334227,"Markets":[
+          {"EventId":93759674,"OutcomeId":2,"MarketType":"WIN",
+           "BetDetailTypeCode":"WIN","FixedWin":4.4,"FixedMarketId":168774999,"Points":0},
+          ...]}
+  (the site also sends MarketTypeDesc / GroupByHeader / OutcomeName labels;
+  not required -- priced identically without them)
+  Response: {"Price":7.5,"ErrorNo":0}   (decimal)
+
+
+5. UNIBET (Kambi)
+-----------------
+  GET https://ap.offering-api.kambicdn.com/offering/v2018/ubau/onDemandPricing/event/{eventId}/outcome/{o1},{o2},....json?lang=en_AU&market=AU&channel_id=1
+  Response: selectedOdds {decimal: 6750 (= 6.75, x1000), american, fractional},
+  combinableOutcomeIds (outcomes that can still be added to this
+  combination), betOffers (the BET_BUILDER-tagged offers). Public CDN, no
+  cookies. Outcome ids = the normal Kambi offering outcome ids.
+
+
+6. TAB
+------
+  POST https://api.beta.tab.com.au/v1/pricing-service/enquiry
+  Body: {"clientDetails":{"jurisdiction":"NSW","channel":"web"},
+         "bets":[{"type":"FIXED_ODDS","legs":[{"type":"SAME_GAME_MULTI",
+           "propositions":[{"type":"WIN","propositionId":673970},
+                           {"type":"WIN","propositionId":688049}]}]}],
+         "returnValidationMatrix":true}
+  Response: bets[0].status "ok", legs[0].odds.decimal "4.50" (string).
+  No login, no auth header. Plain curl just HANGS on this host (Akamai, see
+  tab.txt), but it works through our existing TAB transport
+  (bookviewer/bookies/tab.py TabClient: curl_cffi session + HEADERS):
+  do one GET first (e.g. .../sports/Basketball/competitions/NBA/matches
+  ?jurisdiction=NSW) so the 403 handshake sets the bm_ss/bm_so cookies,
+  then POST the enquiry on the SAME session with HEADERS -> 200 first try
+  (verified 2026-11-12, matched the browser's 4.50).
+  Ids: propositionId = the proposition's `id` in the public match detail
+  .../competitions/NBA/matches/{match name}?jurisdiction=NSW
+  (e.g. Head To Head "Toronto" = 673970, "5+ Points" Jakob Poeltl = 688049).
+  Markets carry sameGame and sameGameMultipleSelections flags; propositions
+  carry sameGame.
+
+
+NOT CHECKED: PalmerBet, BetRight, PlayUp, Dabble, CrownBet, TradieBet.
+Rate limits of these pricing endpoints are untested -- only a handful of
+quotes were made per book.
+
+
+7. GO MODULE (backend/internal/sgm, 2026-11-12)
+-----------------------------------------------
+Prices one combination of canonical engine legs on EVERY book at once:
+sportsbet, ladbrokes, pointsbet, tab, betr, (not Neds: same book as Ladbrokes),
+unibet, tabtouch (Kambi brand rwwawa -- same endpoint, works).
+  - Ids: each AU parser puts "sgm:<ids>" on Leg.Ref; the card cache
+    (feeds/sgm_refs.go, sgmHarvest) moves them into sgm.Default and strips
+    them, so domain/engine/journal never see them. Keyed by venue + canonical
+    teams + market + line + side + the book's own market/selection text.
+  - Each book gets its own scheduler (pricing can't delay a board fetch).
+    TAB's browser-TLS transport accepts POST only for its enquiry URL
+    (transport.QuoteEndpoints).
+  - API (no UI): POST /api/sgm {"legs":[{"market":ID,"side":0|1},...]};
+    GET /api/sgm/health. Per book: status, combined odds, its own singles,
+    product, ratio = sgm/product, EV if independent (Pinnacle fair).
+  - Probe CLI (standalone, never touches the live server):
+    go run ./cmd/sgm-probe -sport nba [-game TOR] [-list] [-legs id:side,...]
+Book errors seen: Kambi 400 "Combination is not supported by the selected
+strategy" (ML + line), Betr ErrorNo 4527 (same), TAB status invalid
+SAME_GAME_MULTI_NOT_AVAILABLE (some player markets). Neds == Ladbrokes and
+TABtouch == Unibet on every pair checked (72 / 51): six independent pricers.

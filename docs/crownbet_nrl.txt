@@ -1,0 +1,28 @@
+CrownBet — NRL (Rugby League)
+Verified live 2026-07-24 (Newcastle Knights v Sydney Roosters + 6 fixtures).
+
+Same bulk shape / own crownbet_nrl_align_key as AFL.
+
+IDs / filter:
+  sport id = 2aa4b7f7-d328-5e37-a22c-8978d1cf0076
+  competition name == "Telstra Premiership"
+  EXCLUDE siblings "Betfred Super League", "NRL Futures", "Australia National Rugby League
+  Women" (genuinely different leagues, like MLB excludes KBO/NPB).
+Event names "{home} vs {away}".
+
+Moneyline: market name "match winner" (NOT "head to head" like AFL), 2-way, no Draw ->
+match_winner. VERIFIED. (Caller passes moneyline_names=("match winner",).)
+
+Market -> align_key  [crownbet_nrl_align_key]:
+  match winner              -> match_winner
+  total points {N}          -> nrl_total_points
+  total tries {N}           -> nrl_total_tries
+  handicap {N}              -> nrl_line
+  handicap 3-way {N}        -> crownbet_only:...   (3-way with "Handicap Tie"; the "way" token
+                               is checked first so it never reaches nrl_line)
+  match player try anytime  -> nrl_player_tries  (split per player, threshold 1)
+  match player tries {N}+   -> nrl_player_tries  (split per player, threshold N)
+  first/last tryscorer, both-halves, margins, half-time/full-time -> crownbet_only:...
+
+NRL try selection format: "Player tries - {Player} score anytime (Match)" / "...{Player} N+
+(Match)". No team totals / half totals / player points on this board.

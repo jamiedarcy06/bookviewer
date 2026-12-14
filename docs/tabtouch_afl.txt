@@ -1,0 +1,60 @@
+Unibet + TabTouch (Kambi) AFL + NRL -- notes (verified live 2026-07-24).
+
+Both brands are the identical Kambi "offering" platform (unibet=ubau,
+tabtouch=rwwawa), so ONE shared align function per sport serves both
+(props.py _kambi_afl/nrl_align_key + thin {book}_ wrappers). Same listView +
+betoffer/event shape as baseball, line/odds x1000.
+
+AFL: listView/australian_rules(.json / /all/all/all/matches.json), path
+["Australian Rules","AFL"]. Moneyline criterion "Regular Time" (clean 2-way;
+the 3-way is "... (3-way)").
+NRL: listView/rugby_league..., path ["Rugby League","NRL"]. Moneyline
+"Including Overtime".
+
+Criterion -> align_key:
+  AFL: Regular Time->match_winner; Handicap (bare only)->afl_line; Total
+    Points->afl_total_points; "Player to get at least N Disposals"->
+    afl_player_disposals, "...make at least N Tackles"->afl_player_tackles,
+    "...take at least N Marks"->afl_player_marks, "...score at least N Goals"->
+    afl_player_goals.
+  NRL: Including Overtime->match_winner; Handicap - Including Overtime->
+    nrl_line; Total Points - Including Overtime->nrl_total_points; Total Tries
+    - Including Overtime->nrl_total_tries; Total Points - 1st/2nd Half->
+    nrl_first/second_half_total_points; "Total Points/Tries by {Team} -
+    Including Overtime"->nrl_team_total_points/tries (team reattached).
+
+Encoding: Kambi's existing _label already renders the signed handicap
+(OT_ONE/OT_TWO with per-side line) and Over/Under totals. AFL player props are
+one offer per (player, threshold), OT_YES line=threshold*1000, participant =
+the player -> they ride the SAME yes/no-ladder path the MLB player props use
+(broadened gate KAMBI_AFL_PLAYER_KEYS) -> "{Player} Over N-0.5" per offer.
+
+GOTCHAS: the whole-match "Handicap"/"Total Points" are absent in-play
+(suspended) -- present pre-match. The bare "Handicap" must be exact-matched
+(scoped "Handicap - Quarter N"/"- 1st Half" stay namespaced). NRL "Try Scorer"
+is one offer listing every player (OT_UNTYPED, no per-player line) -- left
+NAMESPACED (mapping it to nrl_player_tries would forge a false many-leg
+market; 5 other bookies already cover it).
+
+DISPLAY-ONLY ALIGNMENTS (shared unibet+tabtouch, aligned but NOT arbed): criterion
+"First Goal Scorer"->afl_first_goal, "Last Goal Scorer"->afl_last_goal (bare
+players; "First Goal Scorer - Geelong"/"First Field Goal Scorer"/"Most Goals" stay
+namespaced); "Margin 1-24 & 25+"->afl_margin_25, "Margin 1-39 & 40+"->afl_margin_40.
+The finer "Winning Margin 16/25/30/40/60+" and "... 10pt/20pt bands" schemes and
+every quarter/half "Margin 1-N & M+" are other partitions -> still namespaced.
+
+MORE ALIGNMENTS (shared unibet+tabtouch, 2nd pass): criterion "Exact Winning Margin"
+(per-point +Draw)->afl_margin_exact [display-only]. "Total Goals"->afl_total_goals;
+"Total Goals by {Team}"->afl_team_total_goals (ARB-verified O/U; team reattached via
+KAMBI_AFL_TEAM_TOTAL_PREFIXES, same mechanism as the NRL team totals).
+
+COVERAGE-SWEEP ADDITION (shared unibet+tabtouch, 2026-07-30): "Total Points by
+{Team}" (bare criterion, no suffix) -> afl_team_total_points, same reattach
+mechanism as Total Goals above -- was missing from the map entirely. CRITICAL:
+unlike Goals, Points has LIVE scoped siblings on the same board -- "Total
+Points by {Team} - Quarter 1/2/3/4", "- 1st Half", "- 2nd Half" -- so both the
+Points regex AND the Goals regex above are anchored to exclude a trailing
+hyphen (`[^-]+` not `.+`); the Goals regex was defensively tightened the same
+way even though no scoped Goals sibling has been observed live yet, since an
+unanchored `.+` would silently merge such a market's data into the whole-match
+category the moment one appeared.

@@ -1,0 +1,119 @@
+PINNACLE (guest.api.arcadia.pinnacle.com) — NOTES FOR THE MLB BOOKIE CLIENT
+=============================================================================
+Live probing of the guest Arcadia API on 2026-07-23. See pinnacle.txt for the
+general tennis shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+GET /sports lists Baseball as its own sport id (BASEBALL_SPORT_ID = 3).
+GET /sports/3/matchups covers every baseball league Pinnacle carries under
+it in one sweep (verified live: 14 matchups across "MLB" (5), "Korea
+Professional Baseball" (5), "Chinese Taipei - Professional League" (1),
+"Nippon Professional Baseball" (3)) -- filtered to league name == "MLB" in
+_events_from, the same exclude-other-leagues-up-front pattern
+palmerbet.py/playup.py/crownbet.py already apply to their own boards.
+
+2. MARKET SHAPE -- ONE MATCHUP, SPLIT ONLY BY `period`
+----------------------------------------------------------
+Tennis needs TWO related matchups per event (one scored in "Sets", one in
+"Games" units) because match-level and games-level props are genuinely
+different scorelines. Baseball has no such split: every market for a game
+(moneyline, spread, total, team_total) lives on the SAME "Regular"-units
+matchup as its sibling -- the whole-game vs first-5-innings distinction is
+carried entirely by the market's own `period` field instead, verified live
+against the Atlanta Braves v San Diego Padres matchup (id 1632589862):
+
+  period 0 (whole game):
+    moneyline  -> match_winner       (home/away only, no draw -- confirmed)
+    spread     -> game_run_line      (primary -1.5, plus alternates from
+                                       -3.0 to +1.5)
+    total      -> game_total_runs    (primary 8.0, plus alternates 6.5-9.5)
+    team_total -> team_total_runs    (side read from the market key's
+                                       trailing ";home"/";away", same
+                                       convention player_games_won already
+                                       uses for tennis)
+
+  period 1 (first 5 innings -- inferred from each line roughly halving
+  between period 0 and period 1, e.g. total 8.0 -> 4.5, team_total 4.5 ->
+  2.5; Pinnacle exposes no separate label confirming the name, only the
+  numeric halving, consistent across every one of the 5 live fixtures
+  checked):
+    spread     -> first5_run_line
+    total      -> first5_total_runs
+    team_total -> LEFT UNMAPPED (see #3)
+
+  period 3 (verified live: a 3-way home/away/DRAW moneyline and a 0.5-line
+  total -- consistent with a single-inning-scoped market family, most likely
+  "1st inning"): left entirely unmapped, no equivalent in the shared
+  vocabulary and no two-way moneyline to align on.
+
+Every alternate line (the -3.0/-2.5/-2.0/-1.0/+1.0/+1.5 run-line rungs, the
+6.5-9.5 total rungs) arrives as its OWN market object sharing the same
+(units, type, period) -- unlike Sportsbet's/Palmerbet's/PointsBet's flattened
+alt-line ladders, nothing needed splitting here; the existing
+one-PropLine-per-market loop in _build_categories already appends each one
+under the shared key with zero new code.
+
+3. WHY period-1 team_total STAYS UNMAPPED
+-----------------------------------------------
+Baseball's team_total market ALSO exists at period 1 (a first-5-innings
+per-team total, e.g. Atlanta Braves 2.5 vs the whole-game 4.5). No
+first5_team_total_runs key exists in the shared vocabulary yet -- conflating
+it with the whole-game team_total_runs key would put two genuinely different
+propositions (first-5-innings vs whole-game team total) on the same row and
+could fabricate a false arb between them. Left namespaced rather than
+guessed into an existing key, per the project's core rule.
+
+4. WHAT NEEDED NO CHANGES
+----------------------------
+fetch_match_props/_build_categories/_build_line needed ZERO changes --
+verified live by calling the unmodified method against the MLB matchup id
+directly and confirming it already builds the correct categories (all
+falling to pinnacle_only: before pinnacle_align_key's MLB branch was added,
+then resolving correctly once it was). "Regular" never collides with
+tennis's own "Sets"/"Games" unit strings, so this is a new top-level branch
+in pinnacle_align_key, not a change to either existing one.
+fetch_mlb_match_props is a pure delegation to fetch_match_props, same
+pattern ladbrokes.py/playup.py use. match_url was never verified for MLB
+(no real page URL confirmed), so it now returns None for event.sport !=
+"tennis" -- the base default -- rather than silently building a wrong-sport
+link, same reasoning sportsbet.py's/tab.py's/playup.py's match_url apply.
+
+5. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Pinnacle + Polymarket + Kalshi +
+Sportsbet + TAB + TabTouch + Ladbrokes + Betr + Betright + PointsBet +
+Unibet + Tradiebet + Picklebet + Palmerbet + PlayUp + CrownBet MLB boards:
+all 5 of Pinnacle's live games matched correctly against all fifteen other
+bookies (16/16 present in every group), 0 false positives.
+
+6. RE-VERIFIED 2026-07-24 AFTER A PINNACLE MAINTENANCE OUTAGE -- ONE NEW BUG
+-----------------------------------------------------------------------------
+Pinnacle went into a load-induced-503 maintenance window shortly after
+section 5's sweep (see the raise_for_status commit on pinnacle.py), which is
+why this wasn't re-checked live until it came back. Re-ran the same
+match_events() sweep plus fetch_mlb_match_props() against every live
+Pinnacle MLB matchup:
+
+  - Game matching: still clean. 5 real MLB games, matched correctly across
+    all 17 bookies (16/16 others present in every group), 0 false positives.
+  - Sub-game markets: each real game still produces exactly the 6 documented
+    keys (match_winner, game_run_line, game_total_runs, team_total_runs,
+    first5_run_line, first5_total_runs) plus the 4 intentionally-unmapped
+    pinnacle_only: categories from section 3/period-3 above -- unchanged
+    from the pre-outage shape.
+  - NEW BUG (now fixed in _events_from): the baseball sport id's matchups
+    list carried a 6th top-level, 2-participant, league-name-"MLB" entry
+    that isn't a real game at all -- id 1632814433, "Home Runs (5 Games)"
+    vs "Away Runs (5 Games)", units "Daily Total" (a derivative bet on
+    aggregate runs across the day's slate, not a fixture). It passed every
+    existing filter (hasMarkets, no parentId, league == "MLB", exactly 2
+    participants) and would have surfaced as a bogus unmatched "match" with
+    real-looking moneyline odds in the Overview grid. Every genuine MLB game
+    matchup carries units "Regular"; _events_from now also requires that,
+    gated to sport == "mlb" (tennis's units values are unrelated and its
+    child matchups are already excluded via parentId). Not seen in the
+    section-5 sweep -- either new to the board or just not present in that
+    day's 14 baseball-sport matchups; unclear which, but the units=="Regular"
+    check is a correct invariant either way per the API shape, not a
+    one-off patch.

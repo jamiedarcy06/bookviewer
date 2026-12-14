@@ -1,0 +1,236 @@
+SPORTSBET APIGW — NOTES FOR THE HORSE-RACING BOOKIE CLIENT
+============================================================
+Live probing of www.sportsbet.com.au/apigw/... on 2026-07-26 (evening, AU
+vantage). See sportsbet.txt for the general API shape. This file is the
+source-of-truth record for SportsbetClient.fetch_racing_board /
+_to_race_event -- every field below was read off a real 200 response, not
+guessed. No racing traffic appears in this repo's HAR capture (it is a
+sports-only session), so the endpoints were discovered live (see section 1).
+
+This is an UNOFFICIAL, traffic-derived reference; shapes may change.
+
+
+1. FINDING THE ENDPOINT
+------------------------
+Racing is served from a SEPARATE apigw gateway than the sportsbook Events
+feed the tennis/MLB/AFL/NRL/NFL paths use:
+
+    sportsbook-sports/...   <- the sports Events/SportsCard API (other sports)
+    sportsbook-racing/...   <- racing (this file)
+
+The path was recovered from the racing page's embedded frontend config
+(https://www.sportsbet.com.au/racing-schedule/horse/today), which declares:
+
+    "endPoints": { ... "allRacingPath": "/sportsbook-racing/Sportsbook/Racing/AllRacing", ... }
+
+and, in the redux state, the default fixed price type:
+
+    "sortState": { "priceType": "L", ... }        <- see section 4 (odds)
+
+Headers: the same read-only header set every other Sportsbet call uses
+(apptoken=cxp-desktop-web, channel=cxp) works with no auth/session cookie --
+a plain requests.Session is enough, same as the rest of the client. The
+client reuses its own self._get_json (raise_for_status before .json()).
+
+
+2. MEETINGS LISTING  ->  the day's card, NO odds
+-------------------------------------------------
+    GET /apigw/sportsbook-racing/Sportsbook/Racing/AllRacing/{YYYY-MM-DD}
+
+The date path segment is REQUIRED -- calling AllRacing with no/blank date
+404s ("/Sportsbook/Racing/AllRacing does not exist"); a bad date 400s
+("Invalid Date"). The date is the AU (Sydney) calendar date; the client
+passes datetime.now(_SYDNEY).date().isoformat(). One call returns the whole
+day's card for every code (thoroughbred/harness/greyhound), international
+included.
+
+Response shape (only the fields the client reads shown):
+
+    {
+      "dates": [
+        {
+          "meetingDate": 1784989800,             # unix sec (not used)
+          "sections": [
+            {
+              "displayName": "Horses",
+              "raceType": "horse",               # "horse"|"harness"|"greyhound"
+              "meetings": [
+                {
+                  "id": 584,
+                  "name": "Sale",                # meeting/venue name
+                  "className": "Horses - Aus/NZ",
+                  "regionName": "Australia",      # jurisdiction -> AU filter
+                  "isInternational": false,
+                  "events": [
+                    {
+                      "id": 10737094,            # race event id -> Racecard call
+                      "raceNumber": 1,
+                      "startTime": 1785031200,   # unix sec (scheduled jump)
+                      "statusCode": "R",         # "A"=open, "R"=resulted
+                      "result": "2,8,1",         # present once resulted
+                      "httpLink": "Sportsbook/Racing/Events/10737094/Racecard",
+                      "type": "horse",
+                      "distance": "2200",
+                      ...
+                    }, ...
+                  ]
+                }, ...
+              ]
+            }, ...
+          ]
+        }
+      ]
+    }
+
+  section.raceType values seen on 2026-07-26:
+    "horse"      -> THOROUGHBRED (galloping). classIds 1 "Horses - Aus/NZ",
+                    2 "Horses - International", 134 "Horses - Asia".  KEPT.
+    "harness"    -> harness (classId 3 / 355).  EXCLUDED.
+    "greyhound"  -> greyhounds (classId 4 / 112). EXCLUDED.
+  So the thoroughbred/harness/greyhound split is the SECTION-level raceType,
+  clean and explicit -- no need to infer it from classId.
+
+  meeting.regionName values seen: Australia, New Zealand, USA, Asia, Turkey,
+  Spain, Italy, France, South Africa, United Kingdom, Americas, Others. The
+  client restricts to "Australia" (the domestic card the other AU books also
+  price) -- an international race carries no local book prices to arb against.
+
+  event.statusCode: "A" = open for betting, "R" = resulted (the listing keeps
+  the whole day's card, resulted races included, so this must be filtered).
+  The client keeps only "A".
+
+  The listing carries NO runner odds at all (an event object here has no
+  selections/prices). Those live only on the per-race Racecard call below.
+
+
+3. RACE DETAIL (Racecard)  ->  the field + odds
+------------------------------------------------
+    GET /apigw/sportsbook-racing/Sportsbook/Racing/Events/{id}/Racecard
+
+Returns one race with its full field. Top-level fields the client reads:
+
+    {
+      "id": 10740359,
+      "raceNumber": 1,
+      "startTime": 1785117600,             # unix sec, aware-UTC via fromtimestamp
+      "competitionName": "Ballarat Synthetic",   # -> RaceEvent.venue
+      "country": "Australia",              # -> RaceEvent.country
+      "type": "horse",
+      "statusCode": "A",
+      "bettingStatus": "PRICED",
+      "markets": [ { "name": "Win or Place", "selections": [ ... ] } ],
+      ...
+    }
+
+  There is exactly ONE market, name "Win or Place", holding the field. The
+  client selects it by name (falling back to the first market with selections
+  rather than assuming markets[0]).
+
+Each selection (one runner):
+
+    {
+      "runnerNumber": 1,                   # SADDLECLOTH number -> RaceRunner.number
+      "name": "Deputy John Stone",         # horse name       -> RaceRunner.name
+      "drawNumber": 6,                     # barrier draw      -> RaceRunner.barrier
+      "isOut": false,                      # SCRATCHED flag    -> RaceRunner.scratched
+      "statusCode": "A",                   # "A" active, "S" reserve/suspended
+      "jockey": "...", "trainer": "...", "weightGram": 59500,   # not used
+      "prices": [
+        { "priceCode": "MDP", "winPrice": 51 },                 # tote-ish, IGNORED
+        { "priceCode": "TMD", "winPrice": 176 },                # tote-ish, IGNORED
+        { "priceCode": "L",                                     # FIXED odds, USED
+          "winPrice": 23, "placePrice": 4.5,
+          "winPriceNum": 22, "winPriceDen": 1,                  # fractional form (ignored)
+          "placePriceNum": 7, "placePriceDen": 2 }
+      ]
+    }
+
+
+4. ODDS MAPPING (no conversion needed)
+---------------------------------------
+A selection's `prices` list carries several priceCodes. Verified against the
+frontend's own default (redux "priceType":"L") and by shape:
+  - "MDP" / "TMD"  = tote-style dividends (mid-day price / top-market
+                     dividend). Carry only winPrice, no place. IGNORED.
+  - "L"            = the FIXED win/place price the racing UI displays. It is
+                     the ONLY code that also carries a decimal placePrice.
+                     winPrice / placePrice are ALREADY DECIMAL (e.g. 23.0,
+                     4.5), so NO odds-format conversion is done. (The
+                     winPriceNum/Den + placePriceNum/Den fractional fields are
+                     present but unused -- the decimal winPrice already equals
+                     Num/Den + 1.)
+
+  RaceRunner.win_odds   = L.winPrice   (float, None if that price absent)
+  RaceRunner.place_odds = L.placePrice (float, None if absent)  <- place IS carried
+  RaceRunner.scratched  = bool(selection.isOut)
+  RaceRunner.barrier    = selection.drawNumber
+  RaceRunner.number     = selection.runnerNumber
+
+  A selection with only MDP/TMD (no "L") or an absent price yields
+  win/place None -- the same "report the price when present, carry scratched
+  separately for the dutch to exclude" rule tab.py uses.
+
+
+5. SCRATCHINGS / statusCode
+----------------------------
+`isOut` (boolean, on every selection) is Sportsbet's own scratched/out flag
+-> RaceRunner.scratched. It was uniformly false on the 2026-07-26 evening
+card (scratchings firm up nearer the jump), so a live scratched example
+wasn't captured; isOut is the explicit and only per-runner scratched flag in
+the payload, mapped directly. Selection statusCode "S" was seen on reserve /
+emergency runners (e.g. a South African card's numbers 15-17) which still
+carry a valid "L" price -- these are legitimate backable prices and are NOT
+treated as scratched (only isOut is). Reserve runners with an EMPTY prices
+list simply yield win/place None.
+
+
+6. WINDOW / SWEEP BOUNDING (mirrors tab.py)
+--------------------------------------------
+Because each race costs its own Racecard call, fetch_racing_board bounds the
+sweep to races jumping soon: RACING_UPCOMING_WINDOW = 75 min ahead, plus a
+RACING_JUST_JUMPED_GRACE = 3 min behind (to catch a slightly-late jump),
+capped at RACING_MAX_RACES = 40 per sweep. A meeting/race whose Racecard
+fetch fails is skipped, never allowed to abort the whole sweep -- one bad
+race is the same safe "no price from this book" state as a race Sportsbet
+isn't pricing. Single-date call, same as tab.py (a race in the last ~75 min
+before Sydney midnight would sit on the next date's card and be missed -- an
+accepted limitation the reference shares).
+
+
+7. LIVE VERIFICATION (2026-07-26 evening AU)
+---------------------------------------------
+fetch_racing_board() returned 0 at the time of writing (AU night: the day's
+AU thoroughbred races had all resulted, nothing jumping within 75 min). The
+detail-parse path was verified directly against real current AU thoroughbred
+Racecards, and the full board path against the same card with the window
+widened for the test. Sample (Ballarat Synthetic R1, event 10740359):
+
+    RaceEvent bookie=sportsbet id=10740359 venue='Ballarat Synthetic' R1
+      country=Australia start=2026-07-27T02:00:00+00:00 #runners=14
+        #1  Deputy John Stone   win=23.0 place=4.5  scratched=False barrier=6
+        #2  Pull My Finger      win=2.8  place=1.3  scratched=False barrier=9
+        #3  Strum               win=23.0 place=4.5  scratched=False barrier=7
+
+EXTRAS -- TOTE / TOP-N (RaceRunner.extras, display-only; verified live 2026-10-15)
+------------------------------------------------------------------------------
+TOTE: Win or Place selection prices[] priceCode "NTS" -> tote_win (winPrice
+  only, no place). Equal to TAB's pool approximate for every runner checked.
+  (The older "MDP"/"TMD" codes in the notes above no longer appear.)
+  tote_product = "NTS tote".
+TOP-N: Racecard.srmExoticsMarketList[] markets named "Top 2"/"Top 3"/"Top 4",
+  fixed priceCode "L" winPrice. Selections carry NO runnerNumber -> joined to
+  the field by selection name (same string as the Win or Place market).
+  top_n_product = "SRM leg".
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  AllRacing listing events[].statusCode / bettingStatus, every poll: A/PRICED
+  while taking bets, S/OFF once the race goes, then R (resulted) -- live
+  2026-10-16. S races are kept (no Racecard call; the last open card stands,
+  marked closed); R dropped.
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.sportsbet.com.au/{horse-racing|harness-racing|greyhound-racing}/australia-nz/{venue-slug}/race-{n}-{eventId}
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

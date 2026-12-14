@@ -1,0 +1,362 @@
+TAB.COM.AU API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: hars/www.tab.com.au_Archive [26-07-19 00-42-08].har
+  (68 entries, mostly cmsapi.tab.com.au CMS/content noise; the odds API of
+  interest is api.beta.tab.com.au)
+Captured: 2026-07-19, single short session, Sydney/AU vantage point, browsing
+the Tennis nav then three tournament pages then one match page.
+This is an UNOFFICIAL, traffic-derived reference. No official docs were
+consulted; field meanings are inferred from observed values, plus live
+spot-checks made after this capture (see section 8). Endpoints/shapes may
+change without notice.
+
+
+1. OVERVIEW
+-----------
+All odds traffic goes to api.beta.tab.com.au/v1/tab-info-service/... — a
+separate host from www.tab.com.au (cross-site, like Betr's bluebet.com.au;
+unlike Sportsbet's same-origin apigw). Fronted by Akamai (`AkamaiGHost`
+server header, `ak_bmsc`/`bm_s`/`bm_so`/`bm_sz`/`bm_sv`/`bm_mi` cookies — the
+same Akamai Bot Manager cookie family as Sportsbet, but here it's actually
+enforced): a plain `requests` call against the tennis-sport endpoint doesn't
+get a 403 or a challenge page, it just hangs and times out — no cookies, no
+challenge response, nothing to react to. curl_cffi's TLS/HTTP2 impersonation
+(`impersonate="firefox135"`, same as Betr) gets a normal 200 — but as of
+2026-07-21 only on a persistent Session, since the host now requires a
+cookie handshake (first request 403s and sets `bm_ss`; the next one
+succeeds). Cookie-less requests worked when this was captured and no longer
+do — see section 8. PascalCase-ish path segments
+("tab-info-service", "MasterCategory"-style elsewhere is Betr not this),
+camelCase JSON field names.
+
+
+2. AUTHENTICATION / IDENTITY
+-----------------------------
+No API key or Authorization header. Every captured request carries a large
+Cookie header (Akamai bot-mitigation cookies, Adobe Experience Cloud MCMID/
+MCAID tracking, a PIM-SESSION-ID) but none of it is required for the
+read-only endpoints in section 3 — confirmed live: a cookie-less curl_cffi
+session with just the headers below returns full odds data. Headers sent on
+every call (kept when reproducing requests):
+  Accept: application/json, text/plain, */*
+  Referer: https://www.tab.com.au/
+  Origin: https://www.tab.com.au
+  User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0
+The User-Agent must be an explicit, CURRENT browser version string, pinned
+by this app rather than left to curl_cffi's impersonate default — see
+section 8, this was the actual root cause of a 403 that first looked like
+an IP-level Akamai block. `jurisdiction=NSW` is a required query param on
+every tab-info-service call
+(the site geolocates the visitor to a state for licensing purposes; NSW was
+what this session resolved to — a `telize-service/geoip` call earlier in the
+capture is what drives that resolution in the real web app, not needed here
+since NSW is a fixed, valid jurisdiction for anyone).
+
+
+3. ENDPOINT REFERENCE
+-----------------------
+All paths relative to https://api.beta.tab.com.au/v1/tab-info-service
+All are GET, `?jurisdiction=NSW` on every call. Response content-type:
+application/json.
+
+GET /sports/Tennis
+  Response: { id, name, spectrumId, _links, competitions: [ { id, name
+    ["ATP"|"WTA"|"Challenger"|"WTA 125 Tour"|"WTA Doubles"|"ATP Doubles"|
+    "WTA 125 Doubles"|"ITF Mens"|"ITF Womens"|"WTA Futures"|"US Open
+    Futures"|"Australian Open Futures"|...], spectrumId, _links, tournaments:
+    [ { id, name [e.g. "ATP Bastad"], spectrumId, _links, sameGame? } ],
+    hasMarkets, sameGame? } ] }
+  Purpose: the top of the tree — every competition (tour/grade) currently
+  offering tennis, each with its live list of open tournaments. 12
+  competitions observed live at check time. `_links` on both the sport and
+  each competition advertise a `matches` shortcut
+  (".../competitions/{comp}/matches") that looks like it would return every
+  match for a whole competition in one call — it does NOT work: confirmed
+  live, this returns a hard Akamai edge-WAF 403 ("Access Denied", server
+  AkamaiGHost, an edgesuite.net reference id), not a bot challenge or rate
+  limit — nothing to get past, it's a positive block rule on that specific
+  path shape. Telling: the real web app never calls it either (absent from
+  this capture) — the per-tournament endpoint below is the only way in.
+
+GET /sports/Tennis/competitions/{competition}/tournaments/{tournament}
+    [?numTopMarkets=5]
+  Response: { id, name, spectrumId, matches: [ { id, name [e.g. "Aguilar D v
+    Dzumhur" — SHORT form, initials not full first names], spectrumId,
+    spectrumUniqueId, round, broadcastChannel(s), startTime [ISO8601 UTC,
+    "Z" suffix], _links, contestants: [ { name [short form], position
+    ["HOME"|"AWAY"], isHome } ], competitors: [short names], openMarketCount,
+    futureMarketCount, nonFutureMarketCount, inPlay, goingInPlay, markets: [
+    ...see below... ] } ] }
+  Purpose: THE main per-tournament odds call — every match in the
+  tournament with every open market's full price detail already inline, no
+  further per-match call needed for the main grid. `numTopMarkets=5` is a
+  param the web app's tournament-listing page sends, presumably to cap
+  markets-per-match for a lighter payload on that view — but confirmed live,
+  it has NO effect: omitting it entirely still returns every open market
+  (39 for a live semi-final, matching the count with the param present in
+  the capture) — this app's client omits it. There is no equivalent
+  "everything for the whole sport" call; every tournament must be fetched
+  individually (12 competitions x several tournaments each = ~30 calls for a
+  full sweep at capture time — noticeably more than Betr/Sportsbet/
+  Pinnacle's 1-2 calls, but there's no shortcut available, see the `matches`
+  link note above).
+
+GET /sports/Tennis/competitions/{competition}/tournaments/{tournament}/matches/{matchName}
+  Response: same one match object shown inline above (id, name, markets,
+  etc.), just not nested in a tournament's `matches` array. `{matchName}` is
+  the match's own `name` field (URL-encoded, spaces -> %20, doubles' "/"
+  between two players' names -> %2F) — NOT the `id`/`spectrumId` field,
+  which is an unrelated short code (e.g. id "AgrDvDzmr" vs name "Aguilar D v
+  Dzumhur") never used in any URL. Confirmed live: this returns the exact
+  same markets array as the tournament call already had inline for that
+  match (77KB / 56 markets for the one match spot-checked) — this app's
+  client uses it for the match-detail fetch (`fetch_match_props`) since it's
+  the natural one-match-at-a-time call, even though the tournament call
+  already has the same data.
+
+Market object shape (embedded in both calls above):
+  { id, name [internal, abbreviated, e.g. "ATP Umg AguilarD-Dzumhur
+    GmesOvUn 20.5" — not shown to users, but the ONLY place a per-set number
+    appears for set-scoped markets, as a bare "S1"/"S2"/... token], betOption
+    [the human category name, e.g. "Head To Head", "Line", "Set Line", "Set
+    Total Games Over/Under" — see section 5 for the full vocabulary observed
+    and its mapping to this app's align_key], betOptionSpectrumId,
+    marketUniqueId, closeTime, bettingStatus ["Open" on everything captured
+    — always seen "Open" even where an individual proposition inside was
+    suspended, so this field alone isn't a reliable per-price signal, same
+    caveat as Sportsbet's event-level bettingStatus], isFuture [false on
+    every per-match market observed], propositions: [ { id, name [outcome
+    label, e.g. "Aguilar D -3.5 Games", "S1 Over 10.5 Games" — see section 5
+    for the label-cleanup this app applies], returnWin [decimal odds, 0 when
+    suspended], returnPlace, bettingStatus ["Open"|"Suspended"], isOpen
+    [bool — the reliable per-outcome tradeable flag, false seen together
+    with returnWin 0 and bettingStatus "Suspended" on one live-checked
+    example; this app filters on isOpen the same way Betr filters
+    IsOpenForBetting and Sportsbet filters selection statusCode], number,
+    sortOrder, position? [only on Head To Head propositions: "HOME"/"AWAY",
+    matching the match's own contestants[].position] } ] }
+
+
+4. SPORT/COMPETITION IDS
+-----------------------------
+Tennis sport id/spectrumId: "11". Competition ids observed live: ATP=302,
+WTA=303, Challenger=309, WTA 125 Tour=320, WTA Doubles=3254, ATP
+Doubles=3255, WTA 125 Doubles=321, ITF Mens=319, ITF Womens=318, WTA
+Futures=3262, US Open Futures=3316, Australian Open Futures=3319. Not used
+by this app's client — competition/tournament *names* (not ids) are what
+the URL path segments and `_links` templates actually take.
+
+
+5. DATA MODEL SUMMARY / ALIGN_KEY MAPPING
+-----------------------------------------
+Sport (Tennis) -> Competition (e.g. "ATP") -> Tournament (e.g. "ATP Bastad")
+  -> Match (e.g. "Aguilar D v Dzumhur") -> Market (betOption, e.g. "Head To
+     Head") -> Proposition (one outcome, e.g. "Daniel Merida Aguilar",
+     returnWin 1.42 [decimal odds throughout, same as Betr/Sportsbet,
+     contrast Pinnacle's American-odds format])
+
+betOption strings observed (single non-live match, 56 markets, plus a few
+more only seen on the one in-play match captured) and this app's mapping
+via bookviewer.props.tab_align_key:
+  "Head To Head"                    -> match_winner
+  "Line", "Extra Line"               -> match_games_handicap (whole-match
+                                         games handicap; "Extra Line" is
+                                         just further alternate lines at the
+                                         same betOption-family, TAB splits
+                                         them into separate market objects
+                                         unlike Betr/Sportsbet's single
+                                         market with many outcomes)
+  "Set Line"                         -> match_set_handicap (handicap in SETS
+                                         for the whole match, e.g. "Aguilar D
+                                         -1.5" — NOT the per-set games line;
+                                         disambiguated from "Set Game Line"
+                                         below by name alone)
+  "Total Games Over/Under"           -> match_total_games
+  "Total Sets Over/Under"            -> match_total_sets
+  "Player Total Games Over/Under"    -> player_games_won
+  "Set Winner"                       -> set{N}_winner (N read from the "S{n}"
+                                         token in the market's `name` field,
+                                         e.g. "...S1 SetWnr" -> set1_winner;
+                                         only S1 observed pre-match — later
+                                         sets' winner markets don't exist
+                                         until the match reaches them)
+  "Set Total Games Over/Under"       -> set{N}_total_games (same S{n} token
+                                         extraction, e.g. "...S1 SetTGOU
+                                         10.5")
+  "Set Game Line"                    -> set{N}_games_handicap (same
+                                         extraction; only seen on the one
+                                         in-play match in this capture, e.g.
+                                         "...S1 GmeLne -1.5")
+  "Set Correct Score"                -> intentionally NOT aligned, unlike
+                                         Betr/Ladbrokes/Sportsbet's own
+                                         equivalent. TAB labels each scoreline
+                                         with the player in "Surname Initial"
+                                         form ("S1 Aguilar D 6-4"): the kept
+                                         surname ("Aguilar") isn't the part
+                                         the other bookies show ("Daniel
+                                         Merida") so it can't cluster with
+                                         them, and the lone initial ("D")
+                                         would wrongly token-merge that
+                                         player's rows into a same-first-
+                                         letter opponent ("Dzumhur"). Left
+                                         namespaced so TAB's own rows still
+                                         render intact. See the comment in
+                                         props.tab_align_key.
+  "Set Betting" ("Mayar Sherif 2-0") -> match_set_betting (the shared
+  whole-match set scoreline, aligning with Betfair/Sportsbet/Ladbrokes/Betr/
+  Kalshi).
+  "Set by Set" -> match_set_exacta (the ordered per-set winner sequence,
+  distinct from the 2-0/2-1 set score above; aligns with PlayUp's "Set Exacta".
+  Aligned for side-by-side display, NOT arb-verified -- see is_verified_market:
+  the two books spell their scoreline outcomes differently so the rows aren't a
+  guaranteed shared MECE set).
+  Everything else (Exact Total Sets, To Win A Set, Set Correct
+    Score, Grouped Set Correct Score, Head to Head/Both Players
+    Win Set, HDtoHD/OverUnder Double, Player To Win Most Games, Total Games
+    Odd/Even, Player Leading After X Games, Tiebreak in Match, Tiebreak in
+    Set, Player Hold 1st Service Game, Win 1st Service Game/1st Set & Match,
+    Both Players To Hold First Service Game, Head To Head/First Set Correct
+    Score, Set Head To Head/Over Under Double, First Service Break, Set
+    Score after N Games, plus in-play-only ones: Next Game Winner, Next Set
+    Winner, Next Game Correct Score, Set Race To (Games), Set Player to win
+    on a Tiebreak, Set Total Games 3-way, Set Total Games Odd/Even, Total
+    Games 3-Way)
+                                      -> not on this app's align_key
+                                         vocabulary (bookviewer/props.py) --
+                                         left unaligned, rendered under
+                                         their own TAB betOption label, same
+                                         treatment Sportsbet gives its BYO/
+                                         scoreline markets.
+
+  NOTE on "Set Score after N Games": Ladbrokes/Palmerbet/Sportsbet/PlayUp DO
+  align this market (set{n}_score_after_{m}), but TAB is deliberately left out
+  of it -- for exactly the reason "Set Correct Score" is (see above). TAB spells
+  each outcome in the lossy "Set 1 Aksu A 4-2" form (a "Set N" prefix plus the
+  "Surname Initial" player), whose kept surname isn't the name the other bookies
+  show and whose lone initial spuriously token-matches a same-first-letter
+  opponent surname -- so it can't cluster with them anyway and would risk
+  overwriting a price. Left namespaced so TAB's own rows still render intact.
+
+LABEL CLEANUP: unlike Betr/Sportsbet/Pinnacle, TAB's own proposition `name`
+strings embed extra tokens the shared alignment logic in props.py doesn't
+expect — a leading "S{n} " set-marker ("S1 Over 10.5 Games"), a trailing
+"S{n}" on Set Winner outcomes ("Daniel Merida Aguilar S1"), and a trailing
+unit word on games/sets lines ("Aguilar D -3.5 Games", "Over 2.5 Sets")
+where every other bookie's label ends with the bare number. Left as-is,
+these would either fail to parse a trailing line value at all (breaking
+handicap-ladder clustering) or, worse, silently parse the trailing set
+number as if it were the line's point value. This app's client strips both
+before building PropOutcome.label — the same category of fix as Pinnacle's
+_strip_unit_suffix() for its "(Games)"/"(Sets)" participant-name suffix, see
+bookviewer/bookies/pinnacle.py.
+
+
+6. MATCH PAGE URL
+---------------------
+https://www.tab.com.au/sports/betting/Tennis/competitions/{competition}/tournaments/{tournament}/matches/{matchName}
+Confirmed against this capture's own `main-notification.data.json` calls,
+which carry the real page's path verbatim in a `webPagePath` query param on
+every navigation (not guessed) — e.g.:
+  webPagePath=/sports/betting/Tennis/competitions/ATP/tournaments/ATP Umag/matches/Aguilar D v Dzumhur
+Path segments are the competition/tournament/match `name` fields exactly
+(not slugified — TAB embeds the display names with spaces %20-encoded,
+unlike Sportsbet/Pinnacle's hyphenated slugify() convention).
+
+
+7. SECURITY / PRIVACY OBSERVATIONS
+-------------------------------------
+- No API key/bearer token. The large Cookie header is Akamai bot-mitigation
+  state plus Adobe Experience Cloud tracking (MCMID/MCAID/session ids) —
+  confirmed live not required for the read-only endpoints this app uses, so
+  this app's client sends none of it. What IS required: curl_cffi's TLS/
+  HTTP2 impersonation, AND an explicit, current User-Agent string matching
+  it — see section 8, a stale default UA is what a 403 that first looked
+  like a block turned out to actually be.
+- Response bodies contain odds/listing data only; no PII observed.
+
+
+8. LIVE VERIFICATION (post-capture)
+----------------------------------------
+After building the client from this HAR, the following were checked
+directly against the live site (not just the capture) to confirm
+assumptions before relying on them:
+  - A plain `requests` call (no impersonation) against
+    /sports/Tennis?jurisdiction=NSW hangs and times out (15s) rather than
+    returning any response at all — confirms Akamai is actually blocking it
+    at the TLS/transport level, not just serving a challenge page.
+  - The same call via curl_cffi (impersonate="firefox135"), no cookies at
+    all, returns 200 with full data immediately.
+  - /sports/Tennis/competitions/ATP/matches (the competition-level `matches`
+    shortcut from _links) returns a hard Akamai edge-WAF 403, distinct from
+    a bot-challenge response — confirmed this is a genuine access block, not
+    something curl_cffi's impersonation (or any other client-side trick)
+    can get past, since the same session's other calls succeed immediately
+    before and it's a "you don't have permission" edge rule, not a
+    fingerprint challenge.
+  - /sports/Tennis/competitions/ATP/tournaments/ATP%20Bastad without
+    numTopMarkets returns every open market (39) for its one match, not a
+    capped subset — confirms the param is a no-op for this app's purposes.
+  - A doubles tournament (ATP Bastad Doubles) returns contestants/
+    proposition names in "PlayerA/PlayerB" form (no spaces around the "/"),
+    consistent with bookviewer/text_normalize.py's existing doubles-name
+    handling (already built for Betr/Sportsbet's own "/"-joined pairs).
+  - IMPORTANT, found after this client was already deployed and appeared to
+    stop working entirely (every sports/* call 403ing, racing/* on the same
+    host still fine): this was NOT an IP-level Akamai block, despite
+    strongly looking like one at first (see the retracted note this
+    replaced, kept in spirit here as a warning against jumping to that
+    conclusion too fast). The actual cause: curl_cffi's
+    impersonate="firefox135" spoofs that version's TLS/HTTP2 fingerprint but
+    defaults to a matching "Firefox/135.0" User-Agent *header string* if one
+    isn't explicitly set — and that string had gone stale relative to
+    current real traffic (this app's own HAR capture shows the real site
+    sending "Firefox/152.0"). Once Akamai has any reason to scrutinize a
+    client (plausibly the earlier `/matches` shortcut hit), it appears to
+    check whether the UA's claimed browser version is current, and rejects
+    ones that aren't. Confirmed with a reproducible A/B/A test: identical
+    request, only the User-Agent header changed, gave 403/200/403 in that
+    exact sequence, twice. A full cookie jar copied from a live, working
+    browser session was tried first and also got a 200 — which looked like
+    "cookies are required" — but a cookie-less request with just the
+    current UA string also returned 200, isolating the User-Agent, not the
+    cookies, as what actually mattered. Fix: HEADERS now pins an explicit
+    User-Agent (see section 2) rather than trusting curl_cffi's preset
+    default to stay current — that default WILL go stale again as real
+    Firefox versions advance, so if sports/* calls start 403ing again while
+    racing/* (or any other Akamai-fronted endpoint) stays fine on the same
+    session, check this header first before assuming a fresh IP block.
+  - SUPERSEDES the note above as the cause of a *later* total outage
+    (2026-07-20/21), where TAB again showed 0 events. This one had the
+    opposite signature and a different cause: sports/* AND racing/* both
+    403'd while www.tab.com.au stayed 200, and no User-Agent, curl_cffi
+    impersonation target (ff135/ff144/ff147/firefox, matched and mismatched
+    against the UA string) or other header change made any difference.
+    Akamai had begun requiring a COOKIE HANDSHAKE on api.beta.tab.com.au:
+    the first request of a fresh session returns the 403 "Access Denied"
+    edge page AND sets `bm_ss`/`bm_so`, and any subsequent request carrying
+    those cookies returns 200. The client was sending stateless, session-less
+    requests (a property section 1 had verified as fine, and which had been
+    fine), so it discarded the handshake cookie every time and every call
+    arrived cold. Fix: TabClient now holds a persistent curl_cffi Session
+    per instance and retries a 403 once. Verified: 170 events in 2.6s.
+    Diagnostics worth reusing, in order of how much time they'd have saved:
+      * READ THE 403 BODY AND HEADERS. The set-cookie on the denial page is
+        the entire answer here and was visible on the first probe.
+      * The www.tab.com.au vs api.beta.tab.com.au split is NOT a useful
+        discriminator on its own — it held for both this and the UA outage.
+        sports/* vs racing/* on the API host is the one that separates them:
+        racing/* healthy => suspect the UA; racing/* also dead => suspect
+        something session/transport-wide like this.
+      * If idling for hours changes nothing, it is not a rate limit and not
+        a reputation penalty — both decay. A missing credential doesn't.
+    A retracted diagnosis is recorded in tab.py's constants block: this
+    outage was misread as rate limiting (the stateless 403s correlate with
+    probing volume, which mimics a degradation curve convincingly), and the
+    client briefly grew a throttle and a multi-minute cooldown for a limit
+    that does not exist. Measured after the fix: 20 tournament fetches
+    back-to-back with no spacing, 20/20 at 200 in 1.1s.
+
+
+SAME-GAME MULTI PRICING
+-----------------------
+See docs/sgm_pricing.txt (endpoint, payload, ids; verified 2026-11-12).

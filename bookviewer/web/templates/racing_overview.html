@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- Racing</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <h1>Bookviewer &mdash; Racing</h1>
+    <nav class="sport-nav">
+      <a href="{{ url_for('racing_overview') }}" class="active">Racing</a>
+      <a href="{{ url_for('racing_history') }}" title="Past races: results, closing prices, arbs seen, price movement">History</a>
+    </nav>
+    <nav class="sport-nav">
+      {% for s in sports %}
+        <a href="{{ url_for('overview', sport=s) }}">{{ s|upper if s in ('mlb', 'afl', 'nrl', 'nfl', 'nba', 'ncaab', 'ncaaf') else s|capitalize }}</a>
+      {% endfor %}
+    </nav>
+    <nav class="sport-nav">
+      <a href="{{ url_for('analytics') }}" title="Every request the server makes, live">Requests</a>
+      <a href="{{ url_for('bet_logs') }}" title="Deposits, withdrawals and bets placed">Logs</a>
+    </nav>
+    <div class="spacer"></div>
+    <button type="button" id="restart-server" title="Restart the server on the code on disk (like scripts
+acing.ps1 restart). History is kept; back in ~10s.">Restart</button>
+    <label title="A Windows toast when a new green racing arb appears. Click the toast to open the race."><input type="checkbox" id="arb-alerts" checked> Desktop arb alerts</label>
+    <label title="Play a chime with each new arb alert. Off = silent cards/toasts; scanning is unaffected."><input type="checkbox" id="arb-alert-sound" checked> Sound</label>
+    <span class="racing-note">Thoroughbred / Harness / Greyhound &middot; Arb = back bookie / lay Betfair</span>
+  </header>
+
+  <div class="table-wrap">
+    <table id="grid">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Race</th>
+          <th>Country</th>
+          {% for col in bookie_columns %}<th class="center">{{ col }}</th>{% endfor %}
+          <th>Arb</th>
+          <th>Jump (Sydney)</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td class="empty" colspan="{{ bookie_columns|length + 5 }}">Starting&hellip;</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="statusbar">Starting&hellip;</div>
+
+  <script>
+    window.BOOKIE_COUNT = {{ bookie_columns|length }};
+  </script>
+  <script src="{{ url_for('static', filename='restart_button.js') }}"></script>
+  <script src="{{ url_for('static', filename='racing.js') }}"></script>
+  <script src="{{ url_for('static', filename='arb_alerts.js') }}"></script>
+</body>
+</html>

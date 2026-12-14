@@ -1,0 +1,35 @@
+La Liga integration (2026-12-01)
+
+Sport laliga, built exactly like ucl (docs/ucl.txt): same soccer contracts
+(laliga_result three-way, halves, Asian lines, totals, BTTS, team totals,
+players), 24-hour horizon, fixtures never merge across competitions.
+
+Club identity: backend/internal/identity/laliga_teams.json -- ESPN soccer/esp.1's
+2026-27 roster (incl. promoted Deportivo, Malaga, Racing Santander) plus every
+venue spelling seen in the live audit: Kalshi's bare "Santander"/"Vallecano"/
+"Bilbao", Novig's legal names (Real Club Celta de Vigo, Reial Club Deportiu
+Espanyol), Poly US "RC Deportivo A Coruna", 4casters/Unabated "Real Sociedad
+San Sebastian", PointsBet "Sociedad", TAB "RClb Santander"/"Deprt La Coruna".
+Exact aliases only; B teams/Castilla resolve to nothing. ATM/BAR/BET/RMA/VIL
+share their Champions League codes.
+
+Catalog routes verified 2026-12-01: Pinnacle league 2196; Kalshi KXLALIGA
+GAME/TOTAL/SPREAD/BTTS (no player series); Polymarket sport "lal"; Poly US
+league "lal"; Novig "La Liga"; 4casters LA-LIGA; Unabated league 26; Betfair
+competition 117; Sportsbet competition 1029 ("Spanish La Liga"); PointsBet
+"Spanish La Liga"; TAB "Spanish Primera Division"; Kambi football/spain/la_liga
+(Unibet/TABtouch); Ladbrokes region spain / "Spanish La Liga"; BetR "Spanish
+La Liga".
+
+Unsupported: PickTheOdds (its LeagueEnum, read off picktheodds.app's web bundle,
+has no Spanish football -- ptoLeague returns "" and SupportsSport says no, so
+discovery never sends an invalid enum, which would fail PTO for every league);
+BestBook and 4codds as for UCL.
+
+Audit (2026-12-01, 120h window): all 15 venues returned the same 7 fixtures, 0
+issues, 0 unresolved names. No game sat inside 24h at the time, so the audit
+binary was linked with an override the server never sets:
+  go build -ldflags "-X bookviewer/internal/domain.auditHorizon=120h" -o epl-check.exe ./cmd/epl-check
+  epl-check.exe -sport laliga -venue <venue>
+
+Settlement: research uses ESPN soccer/esp.1 and the same club table.

@@ -1,0 +1,144 @@
+Tradiebet (api.public.tradie.bet) — HORSE RACING notes
+======================================================
+
+Source of truth for TradiebetClient.fetch_racing_board (bookies/tradiebet.py).
+Confirmed against LIVE responses on 2026-07-27 (Sydney), corroborated by the
+capture hars/www.tradie.bet_Archive [26-07-20 22-55-40].har (which caught the
+racing next-to-go/batch board and several per-race markets calls). Nothing here
+is guessed; fields not observed live are not mapped — a wrong runner number is
+far worse than a missing race.
+
+Racing rides the SAME backend as the sports feed (docs/tradiebet.txt:
+api.public.tradie.bet, ungated — a plain requests.Session with an Origin/Referer
+of https://www.tradie.bet gets a 200). Two calls, both confirmed live.
+
+
+1. THE TWO CALLS
+----------------
+
+(a) Board index — the soonest races per racing code. Full race meta + runners,
+    but NO odds.
+    POST https://api.public.tradie.bet/api-events/public/next-to-go/batch
+        body: {"EventList":[{"EventType":"horse-racing",
+                             "EventSubType":["aus-nz"],
+                             "Group":"racing","Name":"Horse Racing"}],
+               "ResultLimit":50}
+    Response { "Events":[ ... ] }, each event:
+        ID, MasterEventKey ("2026-07-27-h-ballarat-au"),
+        EventKey ("2026-07-27-h-ballarat-au-1")   <- the markets-call key,
+        StartTime (epoch MILLISECONDS as a string, "1785117600000"),
+        Name ("BALLARAT R1"), Number (int RACE number),
+        Venue ("BALLARAT"), State ("VIC"), Country ("AU"),
+        EventType ("horse-racing"), EventSubType ("aus-nz"), Open (bool),
+        Competitors[]: { Number (saddlecloth), Name, Scratched (bool),
+                         Barrier (int), Jockey, Trainer, Weight, ... }   <- NO odds
+    NOTE the key's code letter follows EventType, not gallop-vs-trot: "h" =
+    horse-racing (thoroughbred), "t" = harness/trot, "g" = greyhound. Do NOT
+    classify by the letter — classify by EventType (see §2).
+    ResultLimit is effectively CAPPED at ~20 races per code regardless of the
+    number asked for (verified live: 40 and 100 both returned 20). This is an
+    honest "next to go" board — the soonest ~20 AU thoroughbred races — which is
+    then horizon-filtered and capped at RACING_MAX_RACES like the other books.
+
+(b) Race detail — one race's priced field.
+    GET https://api.public.tradie.bet/api-events/public/markets/{EventKey}
+        (URL-encode the EventKey — venue segments contain spaces,
+         "2026-07-28-h-swan hill-au-1")
+    Response { "Markets":[ one market ] }; Markets[0]:
+        Description ("BALLARAT R1"),
+        MarketTypes (["fixed","sp","midtote","trifecta",...]),
+        Status ("Open"),
+        Outcomes[]: { Number (saddlecloth), Name, Scratched,
+                      Prices:[ {MarketType, WinPrice, PlacePrice}, ... ] }
+    The "fixed" MarketType entry is the FIXED win/place decimal price. The
+    sibling "midtote"/"sp" entries are tote/pool prices — NOT comparable fixed
+    odds — so ONLY "fixed" is read; reading a tote price would fabricate arbs
+    against the other books' fixed prices. A WinPrice/PlacePrice of 0/None/<=1
+    (unpriced/suspended, e.g. before the book posts fixed odds for a next-day
+    meeting) is left None.
+
+
+2. RACING CODE (EventType) — thoroughbred only
+----------------------------------------------
+Thoroughbred = EventType "horse-racing". Harness ("harness") and greyhound
+("greyhounds") are SEPARATE EventTypes in the batch request and are never mixed
+into "horse-racing", so filtering EventType == "horse-racing" yields thoroughbred
+only. Only thoroughbred is carried; the others never cross-match.
+
+
+3. AU FILTER
+------------
+The event's own Country == "AU". The "aus-nz" EventSubType also carries NZ
+meetings (Country "NZ"), excluded by the country check. State ("VIC"/"NSW"/...)
+is the AU jurisdiction; not needed for the filter but carried on the event.
+
+
+4. FIELD MAPPING (JSON path -> model)
+-------------------------------------
+RaceEvent (per race):
+    bookie        = "tradiebet"
+    event_id      = event.EventKey            ("2026-07-27-h-ballarat-au-1")
+    race_type     = "thoroughbred"
+    venue         = event.Venue               ("BALLARAT")
+    meeting_name  = same
+    race_number   = event.Number
+    start_time    = epoch-ms(event.StartTime) -> aware UTC   (_start_time)
+    country       = event.Country             ("AU")
+RaceRunner (per markets Outcome, barrier joined from the board Competitors by Number):
+    number     = Outcome.Number               (REQUIRED — dropped if absent)
+    name       = Outcome.Name
+    win_odds   = Outcome.Prices[MarketType=="fixed"].WinPrice   (None if <=1/absent)
+    place_odds = Outcome.Prices[MarketType=="fixed"].PlacePrice (None if <=1/absent)
+    scratched  = Outcome.Scratched
+    barrier    = board Competitor[Number].Barrier   (0 treated as absent -> None)
+Odds conversion: none — WinPrice/PlacePrice are already decimal.
+
+
+5. SCOPE / BOUNDING (see the constants block in tradiebet.py)
+-------------------------------------------------------------
+- Thoroughbred only (EventType), AU only (Country == "AU").
+- next-to-go is a rolling "next to go" feed, so it is horizon-filtered directly
+  (RACING_JUMP_GRACE .. RACING_BOARD_HORIZON, shared in racing.py) — NOT
+  board_dates. The soonest ≤20 AU thoroughbred races then cost one markets call
+  each; the ~20/code server cap means the board can be smaller than
+  RACING_MAX_RACES.
+- The board POST failing returns [] (a failed tick); a single race's markets
+  failure is skipped, never aborting the sweep.
+
+
+6. LIVE VERIFICATION (2026-07-27, ~13:00 UTC)
+---------------------------------------------
+fetch_racing_board() returned 18 AU thoroughbred races (Ballarat/Albury/...),
+full fields with saddlecloth numbers/barriers/scratchings — runner sets that
+line up with PlayUp's identical fields (e.g. Albury R1 #1 Lord Chapel, #2
+Prophet's Promise, #3 Spietata). At this hour (late AU night) the book had NOT
+yet posted FIXED odds for the next day's AU meetings, so win/place came back
+None (only "midtote" tote prices were up) — the honest "no fixed price yet"
+state. The fixed-odds parse itself was verified live on the imminent
+international card (which the AU filter excludes), e.g.:
+    UTTOXETER R1 (GB)  runners=9
+      #1 Vietnorm          win=1.75 place=1.08 barrier=1
+      #2 Al Za'ama         win=41.0 place=5.5  barrier=2
+      #3 Hello Garda       win=34.0 place=4.8  barrier=3
+Re-check that AU fixed win/place populate during AU racing hours (they will use
+the identical "fixed" MarketType path).
+
+EXTRAS -- TOTE / TOP-N (RaceRunner.extras, display-only; verified live 2026-10-15)
+------------------------------------------------------------------------------
+TOTE: Outcome.Prices[] MarketType "victote" (seen live; win AND place equal
+  to TAB's pool) or "midtote" -> tote_win / tote_place, first known one in the
+  book's own order. "sp" is starting price, not carried.
+  tote_product = "VIC tote" / "Mid Tote". No Top-N.
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  next-to-go event Open (bool) and the race market's Markets[0].Status
+  ("Open"; also IsLive, BettingDeadline). A shut (Open false) race is kept
+  from its last open card, marked closed.
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.tradie.bet/markets/racing/{horse-racing|harness|greyhounds}/aus-nz/{meetingKey, url-encoded}/{n}
+  -- meetingKey is the event id minus its trailing "-{n}" (it can hold spaces).
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

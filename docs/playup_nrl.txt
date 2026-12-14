@@ -1,0 +1,25 @@
+PlayUp — NRL (Rugby League)
+Verified live 2026-07-24 (Newcastle Knights v Sydney Roosters, 7 fixtures).
+
+Same JSON:API path / name-based playup_nrl_align_key as AFL. Per-match tier, rate-limits hard.
+
+IDs:
+  sport id 9 "Rugby League", competition "NRL" id 68 (exclude Super League/NRL Futures/NRLW)
+  Head To Head type.id 688  (2-way, no Draw -> match_winner; VERIFIED)
+
+Market name -> align_key  [playup_nrl_align_key]:
+  Head To Head                                 -> match_winner
+  Match Line / Alternate Line                  -> nrl_line   (per-selection signed `line` field)
+  Total Points Over/Under / Alternate ...       -> nrl_total_points
+  Total Tries Over/Under                        -> nrl_total_tries
+  1st/2nd Half Total Points Over/Under          -> nrl_first/second_half_total_points
+  Total {Team} Points Over/Under                -> nrl_team_total_points  (reattach team from name)
+  Total {Team} Tries Over/Under                 -> nrl_team_total_tries   (reattach team)
+  Anytime Try Scorer / Player to Score N+ Tries -> nrl_player_tries  (bare players, thr in name)
+  Player Points Scored                          -> nrl_player_points (selection "{Player} N+ Points"
+                                                   -> split per selection)
+  First/Last Try Scorer, Winning Margin, 3-way halves, {Team} To Score N+ Tries (yes/no),
+    Most Tackles/Metres Group -> playup_only:...
+
+No per-player Tackles / Run-Metres Over/Under (only pick-the-player "Most ... Group" exotics),
+so nrl_player_tackles / nrl_player_run_metres are unavailable on PlayUp.

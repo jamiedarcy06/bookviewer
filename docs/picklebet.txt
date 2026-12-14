@@ -1,0 +1,263 @@
+PICKLEBET (picklebet.com) — tennis API notes
+=============================================
+
+Source of truth for bookies/picklebet.py and props.picklebet_align_key.
+Built by inspecting the live public Firestore REST API plus
+hars/picklebet.com_Archive [26-07-21 00-34-35].har. Every string below is
+real, from a live sweep of the tennis board on 2026-07-21.
+
+
+1. BACKEND: PUBLIC FIRESTORE (no bespoke odds endpoint)
+-------------------------------------------------------
+Picklebet is a skin of Skrilla. Its entire odds board is a Google Firestore
+database, project `skrilla-c517f`, database `skrilla-sydney`. The web app
+subscribes to documents over the Firestore *Listen* channel (long-poll
+gRPC-web) — that's all the HAR captured: Listen handshakes plus Sentry /
+Segment analytics, no REST odds call and no event-list call (the page was
+already loaded, only live subscriptions and analytics fired during capture).
+
+The same documents are served by the ordinary Firestore REST API with **no
+API key, cookie or auth of any kind** (confirmed live — a bare GET returns
+200 with full data). So there is nothing to reverse-engineer: the client
+just reads Firestore documents.
+
+  Base: https://firestore.googleapis.com/v1/projects/skrilla-c517f/
+        databases/skrilla-sydney/documents
+
+Firestore REST wraps every scalar in a one-key type tag
+(`{"stringValue": ...}`, `{"doubleValue": ...}`, `{"integerValue": "3"}` —
+note integers arrive as *strings*, booleanValue, timestampValue, nullValue)
+and nests maps/arrays the same way. _firestore_value() unwraps the tree.
+
+
+2. OVERVIEW — one runQuery on `bettingEvents`
+---------------------------------------------
+POST {base}:runQuery with a structuredQuery on collection `bettingEvents`,
+filtered to:
+    sport == "TENNIS"  AND  mainMarket.status == "ACTIVE"
+
+Two *equality* filters are served by Firestore's zigzag merge join over the
+default single-field indexes — no composite index needs to exist (verified:
+returns 200 with the full set, 58–61 events live). `mainMarket.status ==
+ACTIVE` is what separates the live board from the thousands of SETTLED /
+DEACTIVATED past events also in the collection (an unfiltered query hits the
+500-row cap on old junk). A near-live match whose odds are momentarily
+suspended drops out until re-activated — acceptable, it means "no tradeable
+price right now".
+
+Each returned event document already embeds its **moneyline**, so the whole
+overview is this single request. Relevant event-doc fields:
+
+    scheduledStartTimeTs : timestampValue, e.g. "2026-07-20T14:35:00Z"
+    scheduledStartTime   : stringValue "2026-07-20T14:35Z" (fallback)
+    sport                : "TENNIS"
+    tournamentId         : uuid → tournaments/{id}.name (see §5)
+    competitors          : map {competitorId → {name, type:"PLAYER", nationality}}
+    mainMarket           : the WINNER market (moneyline) — see §3
+
+Event id = the document's own uuid (the last path segment of `name`).
+
+
+3. mainMarket = the singly-backable moneyline
+---------------------------------------------
+`mainMarket` is a WINNER market with `allowedSelectionTypes:["SingleOutcome"]`
+and two `outcomes`, each:
+
+    type       : "PLAYER_HOME" | "PLAYER_AWAY"   ← fixes side_a/side_b
+    name       : full player name, "Wawrinka, Stan"  (clean even for doubles:
+                 "Paul J / Seggerman R", where the competitors map is messy)
+    odds       : doubleValue, ALREADY DECIMAL (2.7) — no conversion anywhere
+    active     : bool — false ⇒ that side isn't tradeable ⇒ odds None
+    competitorId, openingOdds, result, attributes
+
+side_a = PLAYER_HOME.name, side_b = PLAYER_AWAY.name. The detail tab's Match
+Winner category re-reads this same mainMarket (see §4), so orientation is
+identical between overview and detail.
+
+
+4. MATCH DETAIL — the `markets` subcollection, filtered to backable markets
+---------------------------------------------------------------------------
+GET {base}/bettingEvents/{id}/markets?pageSize=300  (no pagination needed;
+~14–20 backable markets per match, well under one page).
+
+THE ONE REAL TRAP — identical to tradiebet's. Every market ships TWICE:
+
+  * the singly-backable copy: `allowedSelectionTypes` contains
+    "SingleOutcome" (a couple are "Exotic"). THESE are the real prices.
+  * the same market as a same-event-multi *leg*:
+    `allowedSelectionTypes == ["SameEventMulti"]`, under a DIFFERENT and
+    richer-looking marketType vocabulary. Priced to be combined into a
+    multi, not backed alone. Reading these as prices would fabricate arbs on
+    bets nobody can place.
+
+Only markets whose allowedSelectionTypes ∩ {SingleOutcome, Exotic} ≠ ∅ are
+read — the same filter the web app's own Firestore query uses
+(ARRAY_CONTAINS_ANY [SingleOutcome, Exotic]). A market must also have
+status == "ACTIVE".
+
+The two vocabularies (SGM name → its singly-backable twin), for reference:
+
+    SGM-only marketType              singly-backable twin
+    ------------------------------   ------------------------------
+    MATCH_WINNER                     (mainMarket WINNER — §3)
+    GAMESOVERUNDERMATCH              TOTAL_GAMES        (per line)
+    HANDICAPGAMESMATCH               GAME_HANDICAP      (per line)
+    HANDICAP_SETS_MATCH              SET_HANDICAP       (per line)
+    SETS_OVER_UNDER_MATCH*           TOTAL_SETS
+    PLAYER_GAMES_OVER_UNDER_MATCH    HOME_/AWAY_TOTAL_GAMES
+    SET_WINNER                       SETN_WINNER
+    GAMES_OVER_UNDER_SET             SETN_TOTAL_GAMES
+    (—)                              SETN_GAME_HANDICAP
+    SETS_CORRECT_SCORE_MATCH         CORRECT_SCORE
+    GAMES_CORRECT_SCORE_SET          SETN_CORRECT_SCORE
+    HANDICAPPOINTSMATCH              (none — SGM only)
+    PLAYER_SETS_OVER_UNDER_MATCH     (none — SGM only)
+
+  * SETS_OVER_UNDER_MATCH is a redundant, singly-backable duplicate of
+    TOTAL_SETS with a "Match sets - Over 2.5" label, present alongside it on
+    a couple of fixtures. BOTH map to match_total_sets, but the client
+    dedupes per threshold, preferring TOTAL_SETS (bare "Over 2.5",
+    attrs.threshold) and stripping the "Match sets - " prefix off the other
+    -- so the two copies can't land two identical "Over 2.5" rows or
+    double-count the arb, yet a match that ships ONLY the SETS_OVER_UNDER_MATCH
+    copy (the near-tape shape) still aligns its total sets. Prices kept are
+    the canonical TOTAL_SETS's; the two copies' odds differ slightly
+    (Over 2.5 seen at 2.70 vs 2.63 live).
+
+WATCH OUT: right at the tape (a match about to start), the SingleOutcome
+copies get pulled and only the SGM legs remain. Such a match legitimately
+shows few or no props — correct, not a parse failure. (The very first HAR
+event, Wawrinka, was one of these; every one of its markets was SGM-only.)
+
+Structure of a singly-backable market document:
+
+    marketType   : stable machine name — align keys read THIS, not `name`
+    name         : human label, "Game handicap", "1st set - winner"
+    status       : "ACTIVE"
+    attributes   : {threshold: 22.5}  for over/under
+                   {handicap: 4.5}     for handicaps (magnitude; the SIGN is
+                                       already in each outcome's own name)
+                   {period:"SET", periodType:1}  for set-scoped — see below
+    outcomes     : map {outcomeId → outcome}, each:
+                     type   : OVER|UNDER | PLAYER_HOME|PLAYER_AWAY | YES|NO | ...
+                     name   : SELF-DESCRIBING and used as the cluster label:
+                              "Over 22.5", "Van Assche, Luca (-4.5)",
+                              "Ferreira Silva, Frederico"  — full names, and
+                              the signed line already in the string
+                     odds   : doubleValue, decimal
+                     active : bool
+                     competitorId
+
+Because each ladder rung is ITS OWN market document (one threshold /
+handicap each = exactly two outcomes), there is nothing to split — each
+market is already one clean betting line, so it becomes one PropLine and, for
+the verified market shapes, one candidate 2-way for arb math. (Contrast the
+SGM copies, which bundle the whole ladder into one document.)
+
+
+5. tournamentId → competition name
+----------------------------------
+Event docs carry only `tournamentId`. GET {base}/tournaments?pageSize=1000
+returns the whole collection (228 docs, 21 tennis, no pagination) in one
+request; `name` is e.g. "Atp Estoril, Portugal Men Singles". Fetched once per
+overview poll and mapped. A failure here is non-fatal — events still show,
+labelled the generic "Tennis" (competition is display-only; the matcher keys
+on player names).
+
+
+6. align-key mapping  (props.picklebet_align_key — set_number from §7)
+---------------------------------------------------------------------
+    TOTAL_GAMES          → match_total_games
+    GAME_HANDICAP        → match_games_handicap
+    SET_HANDICAP         → match_set_handicap
+    TOTAL_SETS           → match_total_sets
+    SETS_OVER_UNDER_MATCH→ match_total_sets   (deduped vs TOTAL_SETS, see §4)
+    HOME_TOTAL_GAMES     → player_games_won   (name re-attached, see §8)
+    AWAY_TOTAL_GAMES     → player_games_won
+    CORRECT_SCORE        → match_set_betting  (winner-named, see §6a)
+    SETN_WINNER          → set{n}_winner
+    SETN_TOTAL_GAMES     → set{n}_total_games
+    SETN_GAME_HANDICAP   → set{n}_games_handicap
+    SETN_CORRECT_SCORE   → set{n}_correct_score  (winner-named, see §6a)
+    (mainMarket WINNER)  → match_winner   (tagged in the client, not the map)
+
+Everything else → picklebet_only:{marketType}, rendered under its own label
+but never aligned with or arbed against another bookie. That covers:
+
+    HANDICAPPOINTSMATCH   Points Handicap — no canonical equivalent
+    EXACT_SETS            "2"/"3" — count form of total sets; a would-be
+                          duplicate of TOTAL_SETS, left out to avoid the
+                          collision rather than translated
+    DOUBLE_RESULT         1st-set/match combo
+    ODD_EVEN_GAMES        odd vs even — not a line-based MECE market
+    HOME_TO_WIN_A_SET     per-player Yes/No; names the player in the market
+    AWAY_TO_WIN_A_SET     name, so the two stay separate categories
+
+
+6a. SCORELINE MARKETS: rebuilt to winner-named labels (client-side)
+-------------------------------------------------------------------
+CORRECT_SCORE (whole-match set score) and SETN_CORRECT_SCORE (per-set game
+score) ARE markets the other bookies price, and match_set_betting /
+set{n}_correct_score already cluster across them for side-by-side display.
+But picklebet prices each outcome as a BARE home:away scoreline with no
+player — "2:1", "0:2", "6:4", "7:6" — using ":" where the others use "-".
+Mapping the key alone would leave rows that never line up.
+
+The fix (bookies/picklebet.py::_scoreline_label, the same job unibet.py does
+for Kambi's bare scorelines): each outcome is tagged with the *winning*
+competitor's id, so the winner is known outright and the winner-perspective
+score is just max-min — home:away order never has to be resolved. Rebuilt to
+"<winner> hi-lo":
+
+    "2:1" (cid=home) → "Rocha, Henrique 2-1"
+    "0:2" (cid=away) → "Martinez, Pedro 2-0"     ← NOT "0-2", NOT the home side
+    "5:7" (cid=away) → "Martinez, Pedro 7-5"     (per-set game score)
+
+competitorId == winner is verified structurally: the same-event-multi sibling
+markets (SETS_CORRECT_SCORE_MATCH / GAMES_CORRECT_SCORE_SET) spell the winner
+into the outcome name ("Sets correct score - Wawrinka 2-1") with that same
+id, and a live sweep found 0 mismatches / 0 missing ids across 274 scoreline
+outcomes. An outcome whose winner can't be named (unknown id, unparseable
+score) is DROPPED rather than shown as a bare "2:1" — neither key is
+arb-verified (props.is_verified_market), so the only thing riding on this is
+display alignment, never a fabricated or missed arb.
+
+
+7. set number lives in `attributes`, under an INCONSISTENT key
+--------------------------------------------------------------
+The SINGLY-BACKABLE set markets (SETN_*) store the set number in
+`periodType` (an int) and the literal "SET" in `period`:
+    SETN_WINNER          attrs {period:"SET", periodType:1}
+    SETN_TOTAL_GAMES     attrs {threshold:9.5, periodType:1, period:"SET"}
+    SETN_GAME_HANDICAP   attrs {handicap:2.5, period:"SET", periodType:1}
+The SGM copies use the OPPOSITE convention ({period:1, periodType:"SET"}),
+but those are dropped before we read them. _set_number() is robust either
+way: it takes whichever of the two keys is an int, and falls back to the
+ordinal spelled into the market name ("1st set - winner"). Requires
+1 ≤ n ≤ 5, else the market is left namespaced rather than mis-scoped.
+
+
+8. per-player games total re-attaches the name  (like sportsbet/ladbrokes)
+--------------------------------------------------------------------------
+HOME_TOTAL_GAMES / AWAY_TOTAL_GAMES name the player only in the market name,
+"Ferreira Silva, Frederico total games", and their outcomes are a bare
+"Over 8.5" / "Under 8.5" with no competitorId. The player is re-attached
+onto each outcome label ("Ferreira Silva, Frederico Over 8.5") so
+props.build_outcome_rows can cluster the two players' ladders separately and
+align each with other bookies' player_games_won. player_games_won IS
+arb-verified, so getting this right matters.
+
+
+9. LINKS
+--------
+No match-page URL pattern was captured (the HAR recorded no navigation), so
+match_url() is left at the base-class None rather than guessing one. A wrong
+deep link is worse than none.
+
+
+10. USABLE / arb
+----------------
+picklebet is in arb.USABLE_BOOKIES — an Australian onshore corporate book the
+user can place on and collect from, so its legs count toward realisable arbs.
+No taker fee (unlike Polymarket); the displayed price is itself the price you
+place.

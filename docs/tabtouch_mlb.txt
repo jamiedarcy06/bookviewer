@@ -1,0 +1,102 @@
+TABTOUCH (KAMBI) — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of ap.offering-api.kambicdn.com (rwwawa brand key) on 2026-07-23. See
+tabtouch.txt for the general Kambi API shape -- this file only covers what's different for
+MLB, plus a real bug this rollout caught that affects tennis too.
+
+1. FINDING THE SPORT
+---------------------
+Same listView/betoffer shape as tennis, "baseball" sport segment:
+  GET listView/baseball/all/all/all/matches.json
+returns every baseball league Kambi carries in one response (NPB, KBO League, MLB, ...) --
+confirmed live, 13 baseball events across 3 leagues on this sweep. Filtered to MLB via each
+event's own `path` field: `["Baseball", "MLB"]` (a 2-level path, vs tennis's 3 -- _competition
+already joins path[1:], so MLB's competition string is simply "MLB"). Team names arrive in
+full ("Atlanta Braves"), no truncation handling needed.
+
+The moneyline criterion is "Moneyline" for baseball, NOT "Match Odds" like tennis --
+_to_normalized takes money_line_criterion as a parameter now (defaults to "Match Odds" so the
+tennis call site is unchanged).
+
+2. MARKET SHAPE
+-----------------
+Verified against a real match's full sweep (Atlanta Braves v San Diego Padres, 416 betOffers
+once the closed-timestamp bug below was fixed -- see section 3). Every mapped market is
+already a clean, complete 2-outcome betOffer, both outcomes pre-labelled and pre-signed --
+same "one offer is one PropLine" shape tennis already relies on, no ladder-pairing logic
+needed (unlike Sportsbet's flattened alt-line markets):
+
+  Moneyline                    -> match_winner
+  Run Line                     -> game_run_line   (multiple offers, one per alt line --
+                                                     e.g. -1.5/-2.0/-3.5, each its own
+                                                     complete betOffer)
+  Total Runs                   -> game_total_runs  (multiple alt lines, same shape)
+  Total Runs - First 5 Innings -> first5_total_runs
+  "Total Runs by {Team}"       -> team_total_runs  (bare Over/Under outcomes, team name
+                                                     re-attached from the criterion text --
+                                                     same construction as tennis's "Total
+                                                     games won by {Player}")
+
+Shared with Unibet (same Kambi platform, same criterion.englishLabel vocabulary, see
+props.py's _kambi_mlb_align_key) via two thin wrapper functions
+(tabtouch_mlb_align_key/unibet_mlb_align_key) -- this groundwork means Unibet's MLB rollout
+should mostly be plumbing once its client is touched.
+
+Deliberately NOT mapped (no confirmed cross-bookie equivalent, or a shape that doesn't fit
+the existing vocabulary):
+  "Lead After 5 Innings"           3-way (home/tie/away) -- same shape as Kalshi's KXMLBF5/
+                                    Sportsbet's "1st Half Match Betting"; a first-5-innings
+                                    tie is real, no 2-way key fits.
+  "Draw No Bet - First 5 Innings"  2-way but has NO run line at all (line: None) -- a
+                                    push-on-tie WINNER market, a genuinely different
+                                    settlement convention from first5_run_line's handicap
+                                    shape, not the same proposition just differently worded.
+  "Run Line"/"Total Runs" - Inning 1/3/7, "Draw No Bet"/"Lead After" - 3/7 innings
+                                    Scoped to innings counts with no confirmed equivalent
+                                    (only "First 5" has one, matching Polymarket/Sportsbet/
+                                    Kalshi's first5_* keys).
+  "Match Odds ({Pitcher} must start)"
+                                    Conditional/void-if-pitcher-scratched variants of the
+                                    moneyline -- a different (conditional) proposition from
+                                    the unconditional Moneyline market already mapped.
+  Every per-player prop (hits/RBIs/home runs/strikeouts/total bases, "Including Extra
+  Innings"), "Total Runs Odd/Even", "{Team} to Score 1st and Win", "{Team} to Score a Run -
+  Inning 1", "First to N Runs" -- no cross-bookie equivalent yet.
+
+3. REAL BUG CAUGHT: `closed` IS A TIMESTAMP, NOT A BOOLEAN (AFFECTS TENNIS TOO)
+------------------------------------------------------------------------------------
+The existing tennis code (and this rollout's first MLB draft) filtered offers with
+`if offer.get("suspended") or offer.get("closed"): continue` -- treating any non-None
+`closed` value as "already closed". Live-verified this is wrong: `closed` is None when there's
+no scheduled close, or an ISO timestamp for WHEN the offer is due to close (e.g. at first
+pitch) -- not whether it already has.
+
+Caught concretely: for Atlanta Braves v San Diego Padres (starting ~2h after the sweep),
+LITERALLY ALL 416 of its betOffers carried `closed` set to the match's own start time, and the
+truthiness check silently dropped every single one -- the match showed zero mapped MLB
+categories at all on the first pass, despite Run Line/Total Runs/Moneyline/etc. all being
+genuinely open and priced. A second match fetched closer to its own start had a `closed` field
+on far fewer offers and mostly worked, which is what made this look like a per-match fluke
+before the real cause (any future-dated `closed` is treated as past) was found.
+
+This is the SAME field tennis already reads the same wrong way -- confirmed live against 3
+real tennis events, all showing the identical None-or-future-ISO-timestamp shape. It's the
+same latent bug, just less visible there: tennis offers are typically fetched close enough to
+a match's live window that fewer carry a still-future `closed` timestamp at fetch time, so it
+rarely bit, but nothing about the field's meaning is tennis- or MLB-specific.
+
+Fixed via bookies/tabtouch.py::_is_closed, used by both fetch_tennis_events'/_to_normalized's
+moneyline check and _build_categories' offer filter (shared code, so tennis benefits from the
+fix too): suspended=True is still an immediate close; a `closed` timestamp only counts if it
+has actually passed (parsed and compared against now(), UTC); an unparseable value is treated
+conservatively as closed rather than guessed.
+
+4. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live TabTouch + TAB + Sportsbet + Polymarket + Kalshi MLB
+boards: all 5 of TabTouch's live games matched correctly against all four other bookies (all 5
+bookies present in every group), 0 false positives.
+
+Player/pitcher props: identical to Unibet's (same Kambi platform, same criterion strings,
+same participant field) -- see docs/unibet_mlb.txt section 7 for the full breakdown. No
+TabTouch-specific differences found.

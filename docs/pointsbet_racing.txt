@@ -1,0 +1,144 @@
+POINTSBET RACING API — NOTES FOR THE HORSE-RACING BOOKIE CLIENT
+================================================================
+Live probing of api.au.pointsbet.com on 2026-07-26 (evening AU vantage). See
+pointsbet.txt for the general API shape / TLS gating. This file is the
+source-of-truth record for PointsbetClient.fetch_racing_board / _to_race_event
+— every field below was read off a real 200 response, not guessed.
+
+This is an UNOFFICIAL, traffic-derived reference; shapes may change.
+
+
+1. FINDING THE ENDPOINT
+------------------------
+PointsBet has a first-class racing product on the SAME host as the sports API
+(api.au.pointsbet.com), under /api/racing/v4. The endpoint was found in this
+repo's HAR capture (hars/pointsbet.com.au_Archive*.har):
+
+    GET /api/racing/v4/races/nextup?racingType=7&region=3&raceCount=10&runnerCount=0&fixedPricesOnly=true
+
+Same TLS gating as the rest of the client: a plain requests call gets a 403
+HTML page; curl_cffi impersonation gets a 200. The client reuses its own
+self._get (the ConditionalGetCache-backed GET) and HEADERS.
+
+
+2. THE "nextup" FEED — one call does the WHOLE board (index + field + odds)
+---------------------------------------------------------------------------
+Unlike TAB/Sportsbet (a meetings listing with NO odds, then one detail call per
+race), "nextup" is a SINGLE call that, with runnerCount>0, embeds every race's
+full field AND its win/place prices. So fetch_racing_board is one download with
+no per-race fan-out.
+
+    GET /api/racing/v4/races/nextup
+        ?racingType=7 &region=3          # the web app's params — see note below
+        &raceCount=500                   # cap on the returned list (generous)
+        &runnerCount=50                  # per-race field cap (AU max field ~24)
+        &fixedPricesOnly=true
+
+  It is a ROLLING, globally time-sorted index of the SOONEST upcoming races that
+  currently have fixed odds — across EVERY code and country. At a quiet time it
+  returned ~85 races total spanning ~28h forward; raising raceCount past that
+  returns no more (the cap is availability, not the param). Because it's a
+  rolling index (not date-keyed), fetch_racing_board horizon-filters it and
+  takes the soonest RACING_MAX_RACES — it does NOT use board_dates.
+
+  IMPORTANT: the racingType=7 / region=3 params do NOT restrict the response —
+  it returns every code (Thoroughbred/Harness/Greyhound) and every country
+  regardless. The thoroughbred + AU filter is therefore done CLIENT-SIDE on the
+  fields below. (The params are kept only to match real site traffic.)
+
+Response is a TOP-LEVEL JSON ARRAY of race objects (fields the client reads):
+
+    [
+      {
+        "raceId": "112554077",                    -> RaceEvent.event_id
+        "racingType": "Thoroughbred",             -> "Thoroughbred"|"Harness"|"Greyhound"; KEEP Thoroughbred
+        "countryName": "Australia",               -> AU filter (also "United Kingdom","France",...)
+        "countryCode": "AUS",
+        "venue": "Ballarat Synthetic",            -> RaceEvent.venue (surface suffix handled by normalize_venue)
+        "number": 1,                              -> RaceEvent.race_number
+        "tradingStatus": "Open",
+        "advertisedStartTimeUtc": "2026-07-27T02:00:00Z",   -> RaceEvent.start_time (ISO Z)
+        "meetingStartTimeUtc": "...",
+        "runners": [ ... ],                       -> the field (see 3)
+        "markets": [ ... ],                       -> the odds (see 4)
+        "resultStatus": "NoResult"
+      }, ...
+    ]
+
+
+3. RUNNERS (the field)
+-----------------------
+    "runners": [
+      {
+        "runnerId": "RS:112554077/12",   -> JOIN KEY to markets' selections
+        "runnerName": "Daily Reward",     -> RaceRunner.name
+        "number": 12,                     -> RaceRunner.number (SADDLECLOTH — required; drop if null)
+        "barrier": 2,                     -> RaceRunner.barrier
+        "isScratched": false,             -> RaceRunner.scratched
+        "weight": 55.0, "trainer": "...", "jockey": "...", "shortForm": "7X"   # not used
+      }, ...
+    ]
+  Every runner observed carried a non-null `number`; none was missing. `barrier`
+  is the draw (distinct from `number`). isScratched is the explicit scratched
+  flag (uniformly false on the 2026-07-26 night card — scratchings firm up
+  nearer the jump — but it is the per-runner flag, mapped directly).
+
+
+4. MARKETS / ODDS (no conversion needed)
+-----------------------------------------
+    "markets": [
+      { "marketType": "FixedWin",  "status": "Open",
+        "selections": [ { "runnerId": "RS:112554077/12", "price": 2.3,  "legacyMarketId": "..." }, ... ] },
+      { "marketType": "FixedPlc",  "status": "Open",
+        "selections": [ { "runnerId": "RS:112554077/12", "price": 1.25, "legacyMarketId": "..." }, ... ] },
+      { "marketType": "SameRaceMulti", "status": "Suspended", "selections": [] }   # ignored
+    ]
+
+  marketType values seen: "FixedWin" (every race), "FixedPlc" (most), and
+  "SameRaceMulti" (a same-race-multi product — IGNORED). The client reads ONLY
+  markets with status == "Open" (a Suspended FixedWin right before the jump
+  carries stale prices; its runners fall to win/place None). Prices are keyed to
+  each runner by `runnerId` and are ALREADY DECIMAL, so no odds conversion.
+
+  RaceRunner.win_odds   = FixedWin selection price by runnerId   (None if absent/0)
+  RaceRunner.place_odds = FixedPlc selection price by runnerId   (None if absent/0)
+  RaceRunner.scratched  = runner.isScratched
+  RaceRunner.barrier    = runner.barrier
+  RaceRunner.number     = runner.number
+
+
+5. WINDOW / SWEEP BOUNDING (shared bounds in racing.py)
+--------------------------------------------------------
+fetch_racing_board horizon-filters the rolling nextup list to
+[now - RACING_JUMP_GRACE, now + RACING_BOARD_HORIZON], sorts by start, and takes
+the soonest RACING_MAX_RACES. Because the whole board is ONE call (odds
+embedded), the cap bounds only how many RaceEvents are built, not request count
+— the sweep is always exactly one HTTP call.
+
+
+6. LIVE VERIFICATION (2026-07-26, window widened to tomorrow's card)
+--------------------------------------------------------------------
+It was AU night, so the imminent card had resulted; the soonest AU thoroughbred
+races were ~13h out (Ballarat Synthetic / Albury on the 27th) and fell inside
+the 18h horizon. fetch_racing_board() returned 18 RaceEvents. Sample:
+
+    Ballarat Synthetic R1  start=2026-07-27T02:00:00+00:00  country=Australia  runners=13  id=112554077
+      #12 Daily Reward     win=2.3  place=1.25  scratched=False barrier=2
+      #2  Pull My Finger   win=2.7  place=1.35  scratched=False barrier=8
+      #11 Tous             win=6.0  place=2.1   scratched=False barrier=13
+
+Cross-checked against Unibet's Frankel feed for the same race: every runner's
+name+barrier aligns by saddlecloth number (e.g. #2 Pull My Finger win 2.7 on
+both), confirming the number is the shared cross-bookie key.
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  nextup race tradingStatus ("Open") and its FixedWin market status ("Open" /
+  "Suspended" at the jump). Open only while both say Open. nextup drops a race
+  soon after it closes.
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://pointsbet.com.au/racing/{Thoroughbred|Harness|Greyhound}/AUS/{Venue, url-encoded}/race/{eventId}
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

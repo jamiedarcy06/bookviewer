@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- Race</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <a class="back" href="{{ url_for('racing_overview') }}">&larr; Racing</a>
+    <a class="back" href="{{ url_for('racing_history') }}">History</a>
+    <div class="spacer"></div>
+    <label title="A Windows toast when a new green racing arb appears. Click the toast to open the race."><input type="checkbox" id="arb-alerts" checked> Desktop arb alerts</label>
+    <label title="Play a chime with each new arb alert. Off = silent cards/toasts; scanning is unaffected."><input type="checkbox" id="arb-alert-sound" checked> Sound</label>
+    <label><input type="checkbox" id="hide-betfair-only" checked> Hide Betfair-only lines</label>
+    <label><input type="checkbox" id="as-percentage"> Show prices as implied probability %</label>
+    <label><input type="checkbox" id="collapse-markets"> Collapse markets (titles only)</label>
+    <label><input type="checkbox" id="arb-only"> Only arbable markets</label>
+    <label title="Every arb already seen on this race, including ones that have since closed (from the history record)"><input type="checkbox" id="show-past-arbs" checked> Show past arbs</label>
+    <span id="race-arb" class="racing-note"></span>
+  </header>
+
+  <div class="detail-head">
+    <div class="row">
+      <div>
+        <div class="title-line">
+          <span class="title" id="race-title">Race</span>
+          <span class="jumped-flag" id="race-jumped" hidden>JUMPED</span>
+        </div>
+        <div class="subtitle" id="race-sub"></div>
+      </div>
+      <div class="spacer"></div>
+      <a class="button-link" href="{{ url_for('racing_history_race_page', key=key) }}"
+         title="Price movement, closing prices, arbs seen and the result for this race">Price history</a>
+      <button id="refresh">Refresh</button>
+    </div>
+  </div>
+
+  <div class="arb-summary" id="arb-summary" hidden></div>
+  <div class="arb-summary past-arbs" id="past-arbs" hidden></div>
+
+  <div class="status" id="status">Loading&hellip;</div>
+
+  <div class="table-wrap">
+    <table id="sheet">
+      <thead>
+        <tr id="sheet-head">
+          <th>Runner</th>
+        </tr>
+      </thead>
+      <tbody id="sheet-rows"></tbody>
+    </table>
+    <!-- Inside the sheet's scroll pane so it scrolls with the runners. -->
+    <section class="exotics" id="exotics" hidden>
+      <div class="exotics-head open" id="exotics-head">
+        Exotics <span class="muted" id="exotics-source"></span>
+      </div>
+      <div id="exotics-body"></div>
+    </section>
+  </div>
+
+  <div class="statusbar" id="statusbar"></div>
+
+  <script>
+    window.RACE_KEY = {{ key|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='racing_common.js') }}"></script>
+  <script src="{{ url_for('static', filename='racing_arb_modal.js') }}"></script>
+  <script src="{{ url_for('static', filename='racing_detail.js') }}"></script>
+  <script src="{{ url_for('static', filename='racing_exotics.js') }}"></script>
+  <script src="{{ url_for('static', filename='arb_alerts.js') }}"></script>
+</body>
+</html>

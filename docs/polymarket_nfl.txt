@@ -1,0 +1,125 @@
+POLYMARKET GAMMA API — NOTES FOR THE NFL BOOKIE CLIENT
+============================================================
+Structural probing of https://gamma-api.polymarket.com on 2026-07-26. See polymarket.txt for
+the general Gamma API shape (odds-as-probability, bestBid/bestAsk/spread, the index-0/index-1
+complement rule) and polymarket_mlb.txt for the per-game *series* discovery pattern this file
+mirrors -- this file only covers what's different for NFL.
+
+IN-SEASON RE-VERIFICATION (2026-08-07) -- SUPERSEDES THE OFFSEASON NOTES BELOW
+------------------------------------------------------------------------------
+Re-checked on the first day of the 2026 season with a live 65-game board. TWO of the
+offseason conclusions were WRONG, both because an empty board looks identical to a
+correct-but-unpopulated one:
+
+(a) SERIES ID. series_id=1 (slug "nfl") is NOT the game board. It holds only ARCHIVED
+    2021 games, all closed -- so /events?series_id=1&closed=false&active=true returns
+    zero FOREVER, which the offseason made indistinguishable from "no games yet". The
+    live board is a SEASON-SCOPED series:
+        GET /series?slug=nfl-2026  ->  {"id": "12185", "slug": "nfl-2026", "title": "NFL 2026"}
+        GET /events?series_id=12185&closed=false&active=true&limit=100&offset=N  -> 65 games
+    Next season this becomes "nfl-2027", so the client RESOLVES IT BY SLUG at runtime
+    (PolymarketClient._resolve_nfl_series_id) rather than pinning an id -- a pinned id
+    would silently empty the column again every September. It tries this season's slug
+    then last season's, so the lookup survives the between-seasons gap.
+    NOTE: /series?limit=500 returns only ~50 rows and does NOT include nfl-2026, so the
+    series list cannot be walked to find it -- the ?slug= lookup is the way.
+
+(b) MARKETS PER GAME. The offseason note said "moneyline only, no spread/total per
+    game". False -- that was read off a board with no per-game markets of ANY kind.
+    In season each game carries the same three sportsMarketType values MLB does:
+        moneyline   -> match_winner        outcomes ["Seahawks","Patriots"] (aliases)
+        spreads     -> nfl_line            4 rungs, each its own market + `line`
+        totals      -> nfl_total_points    5 rungs, bare Over/Under + `line`
+    Example (Patriots vs. Seahawks, Week 1):
+        spreads: "Spread: Seahawks (-1.5)" line=-1.5, outcomes ["Seahawks","Patriots"]
+                 ... also -3.5, -4.5, -6.5
+        totals:  "Patriots vs. Seahawks: O/U 41.5" line=41.5, outcomes ["Over","Under"]
+                 ... also 43.5, 44.5, 46.5, 47.5
+    The `line` is signed from outcomes[0]'s perspective, exactly MLB's run-line
+    convention, so nfl_line joins polymarket.py::_HANDICAP_ALIGN_KEYS. That membership
+    is LOAD-BEARING: the spread outcomes carry only the bare team alias, so without it
+    all four rungs render identical labels, collapse into ONE row, and cluster a -1.5
+    leg against another bookie's -6.5 -- a fabricated arb across two different lines.
+    totals needs no such entry; its bare "Over"/"Under" pick the line up via _BARE_OU_RE.
+
+Verified live: the spread rungs cluster onto the right rows (polymarket's -3.5 sits with
+the 9 other books quoting -3.5; its -1.5 and -6.5 rungs stand alone, unmatched), and the
+per-market arb scan reports 0 on those fixtures -- i.e. no fabricated edge.
+
+DUPLICATE LISTINGS. Polymarket sometimes lists one game TWICE under two event ids with
+the sides swapped (seen live: "Seahawks vs. Cowboys" id 684079 with real liquidity, and
+"Cowboys vs. Seahawks" id 800931 quoting 50/50 on a 0.09@0.91 book with no volume). The
+matcher correctly refuses to pair either one against another bookie's single fixture
+(two mutually-valid candidates -> ambiguous -> rejected), which costs that one row.
+Note _events_from applies NO dead-book spread filter (DEAD_BOOK_MIN_SPREAD is used only
+in the props path), so the junk listing still becomes an event. Its executable prices are
+awful, so it cannot fabricate an arb -- it only blocks the match.
+
+--------------------------------------------------------------------------------
+ORIGINAL OFFSEASON NOTES (2026-07-26) -- KEPT FOR THE REASONING, SEE ABOVE FOR CORRECTIONS
+
+OFFSEASON CAVEAT
+-----------------
+Verified 2026-07-26, which is the NFL OFFSEASON. GET /events?series_id=1&closed=false&active=true
+currently returns ZERO per-game events, so fetch_nfl_events() legitimately returns 0 games right
+now. This is EXPECTED and CORRECT, not a bug -- the game-by-game board repopulates when the
+season's schedule goes live (~September). The market *shape* below is therefore verified
+structurally (series routing + the alias fix reasoned from the teams[] schema), not against a
+live priced slate the way the MLB notes were. Re-confirm the moneyline outcomes/teams alignment
+against a real game once the board is populated.
+
+1. FINDING THE GAMES
+---------------------
+tag_slug=nfl does NOT surface individual games -- only season-long futures (Super Bowl champion,
+MVP, division winners, etc), exactly like tag_slug=mlb. Individual games live under a Gamma
+*series* instead:
+  GET /series  ->  {"id": "1", "slug": "nfl", "ticker": "nfl"}   (analog of MLB's series id 3)
+  GET /events?series_id=1&closed=false&active=true&limit=100&offset=N
+      ->  one event per game, paginated the same 100-per-page way as tennis/MLB
+          (see polymarket.txt section 2 -- Gamma silently caps each page at 100).
+NFL_SERIES_ID = 1 in polymarket.py is the sole config difference from the MLB fetch path.
+
+2. MARKET SHAPE ON THE MAIN GAME EVENT
+----------------------------------------
+MONEYLINE-ONLY. Each NFL game event carries a single market with
+sportsMarketType == "moneyline", outcomes = the two team names ordered [away, home]. Polymarket
+does NOT offer per-game spread ("nfl_line") or total ("nfl_total_points") markets, so
+polymarket_nfl_align_key (in props.py) maps only moneyline -> match_winner and namespaces
+anything else as polymarket_only:{type}. There is deliberately no nfl_line/nfl_total_points
+handling here.
+
+  sportsMarketType   align_key       outcomes                   line
+  ---------------------------------------------------------------------
+  moneyline          match_winner    [away alias, home alias]   None
+
+3. THE ALIAS-VS-NAME FIX (the one real NFL-specific gotcha)
+------------------------------------------------------------
+NFL moneyline `outcomes` are the team ALIAS ("Bills", "Chiefs"), NOT the full teams[].name
+("Buffalo Bills", "Kansas City Chiefs"). MLB/tennis outcomes carry the full name and match it.
+
+_side_names' order-mismatch guard returns a_is_outcome0 by comparing the side picked as "a"
+against outcomes[0]. On the MLB/tennis path that compares full name vs full name. If NFL reused
+that path unchanged it would compare full name ("Buffalo Bills") vs alias ("Bills") -> ALWAYS
+False -> the guard silently misfires and side_a is priced off the wrong outcome index, re-
+introducing the exact fabricated-arb price/side swap the guard exists to prevent (see the
+San Diego @ Atlanta bug documented in polymarket.py::_side_names and test_polymarket_mlb_props.py).
+
+FIX: _side_names now takes by_alias=True on the NFL path. In that branch it matches the
+outcome<->team by teams[].alias (which equals the outcome string) while still returning the full
+teams[].name as side_a/side_b (so cross-bookie name matching in matching.py sees "Buffalo Bills",
+not "Bills"). MLB/tennis keep the original full-name comparison -- the alias branch is additive
+and NFL-only, so MLB is not regressed (test_polymarket_mlb_props.py still passes).
+
+4. WHAT'S UNCHANGED
+---------------------
+- bestBid/bestAsk/spread, the index-0/index-1 complement rule, executable-price math, the
+  >=4c-spread midpoint-vs-bid@offer display, DEAD_BOOK_MIN_SPREAD grey-out, and
+  clobTokenIds/conditionId drill-down are all shared verbatim via _build_line / _events_from /
+  _outcome_price_and_display -- fully sport-agnostic, untouched.
+- Event home/away tagging (teams[].ordering), gameStartTime parsing (_parse_game_start), and the
+  paged /events walk are identical to MLB.
+- match_url() -> https://polymarket.com/event/{slug} works the same (slug captured in
+  _events_from's _slug_by_event_id map).
+- The fetch_nfl_events / fetch_nfl_board / fetch_nfl_match_props / fetch_nfl_all_props methods are
+  straight copies of the MLB equivalents with series_id=1, sport="nfl", by_alias=True, and the
+  _nfl_align_key function.

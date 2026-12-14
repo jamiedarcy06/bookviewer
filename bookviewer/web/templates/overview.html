@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- Odds Comparison</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <h1>Bookviewer &mdash; Odds Comparison</h1>
+    <nav class="sport-nav">
+      {% for s in sports %}
+        <a href="{{ url_for('overview', sport=s) }}" class="{{ 'active' if s == sport else '' }}">{{ s|upper if s in ('mlb', 'afl', 'nrl', 'nfl', 'nba', 'ncaab', 'ncaaf') else s|capitalize }}</a>
+      {% endfor %}
+      <a href="{{ url_for('racing_overview') }}" title="Horse racing -- the home screen">Racing</a>
+    </nav>
+    <nav class="sport-nav">
+      <a href="{{ url_for('analytics') }}" title="Every request the server makes, live">Requests</a>
+      <a href="{{ url_for('bet_logs') }}" title="Deposits, withdrawals and bets placed">Logs</a>
+    </nav>
+    <div class="spacer"></div>
+    <button type="button" id="restart-server" title="Restart the server on the code on disk (like scripts
+acing.ps1 restart). History is kept; back in ~10s.">Restart</button>
+    <label><input type="checkbox" id="load-live"> Load live</label>
+    <label><input type="checkbox" id="as-percentage"> Show prices as implied probability %</label>
+    <label title="Matches starting further out than this aren't background-scanned for markets (moneyline is unaffected); opening a match still fetches it live regardless.">
+      <input type="checkbox" id="scan-horizon-enabled"> Only scan within
+      <input type="number" id="scan-horizon-hours" min="0" step="1" style="width:3.5em">h
+    </label>
+  </header>
+
+  <div class="table-wrap">
+    <table id="grid">
+      <thead>
+        <tr>
+          <th>Match</th>
+          <th>Volume<br><small>{{ volume_bookies }}</small></th>
+          <th>Competition</th>
+          {% for col in bookie_columns %}<th class="center">{{ col }}</th>{% endfor %}
+          <th>Arb</th>
+          <th>Starts (Sydney)</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td class="empty" colspan="{{ bookie_columns|length + 5 }}">Starting&hellip;</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="statusbar">Starting&hellip;</div>
+
+  <script>
+    window.BOOKIE_COUNT = {{ bookie_columns|length }};
+    window.POLY_COLUMN = {{ poly_column }};
+    window.SPORT = {{ sport|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='arb_modal.js') }}"></script>
+  <script src="{{ url_for('static', filename='restart_button.js') }}"></script>
+  <script src="{{ url_for('static', filename='overview.js') }}"></script>
+</body>
+</html>

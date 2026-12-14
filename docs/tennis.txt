@@ -1,0 +1,90 @@
+Tennis integration, Go backend (2026-12-01)
+
+User's call: tennis for BIG matches only -- ATP/WTA tour main draws (Grand
+Slams, Finals, 1000s, 500s, 250s, United Cup); never qualifying,
+Challengers, ITF, WTA 125s, UTR or exhibitions, so the books don't see an
+account picking them off on small matches. Every market the books list that
+is a clean two-way is mapped.
+
+GATE / IDENTITY (backend/internal/identity/tennis.go, feeds/tennis_schedule.go)
+  The player pool is the main SINGLES draw of every tour event running now,
+  refreshed every 15 min off ESPN's scoreboards
+  (site.api.espn.com/apis/site/v2/sports/tennis/{atp,wta}/scoreboard?dates=
+  yesterday/today/tomorrow). ESPN lists each event whole, per grouping; only
+  "Men's Singles"/"Women's Singles" count, and every round named
+  "Qualifying..." is dropped. ESPN's ATP scoreboard has no Challengers; its
+  WTA one DOES carry WTA 125s, so a WTA event counts only if the WTA's own
+  calendar (api.wtatennis.com/tennis/tournaments, which names each level)
+  has a WTA 250/500/1000/Grand Slam/Finals event in the same week at the same
+  city (ESPN venue) or under the same title. Unknown = excluded.
+  A fixture exists only when BOTH players are in the same event's main draw
+  (identity.TennisGame, applied in feeds.fixture) -- so nothing else is ever
+  fetched, streamed or priced. Codes are "ATP-{espn id}"/"WTA-{espn id}".
+  Names resolve on the whole surname plus a compatible given name/initial
+  ("Alcaraz C.", "C. Alcaraz", "Alcaraz, Carlos", Kalshi's bare surname,
+  "Zhang Zhizhen"), unique in the pool or nothing. Inside one match a looser
+  rule picks between its two players (Betfair's "Vero Podrez",
+  identity.TennisLoose). Names that fail while their opponent resolved are
+  in /api/health tennis_unresolved_names; the pool in tennis_schedule.
+  Doubles never resolve. Books' competition names pre-filter which
+  tournaments are read at all (feeds.tennisTourCompetition) -- only to save
+  requests; the gate is the authority.
+  The engine merges a tennis fixture across venues within 24h (other sports
+  3h): starts are order-of-play estimates, and two players meet once a
+  tournament.
+
+MARKETS (feeds/tennis.go)
+  match_winner, tennis_set1_winner, tennis_set_line (set handicap),
+  tennis_game_line, tennis_total_sets, tennis_total_games,
+  tennis_set1_game_line, tennis_set1_total_games, tennis_games_won (one
+  player's games, subject = player code; deliberately not "_player_"),
+  tennis_tiebreak (TAB "Tiebreak in Match"), tennis_total_odd_even (TAB).
+  Exhaustive set counts ("2 Sets"/"3 sets", Betfair "Two Sets") become
+  Under/Over 2.5 only for a two-outcome best-of-3 book. Not mapped: set
+  betting / correct scores / score-after-N / to-win-a-set / per-set markets
+  past set 1 / first service game (multi-way or unverified).
+  Retirement rules differ by book (void vs settle) -- accepted as noise.
+
+VENUES
+  pinnacle     sport 33: "Sets" matchup (moneyline p0/p1, spread = sets,
+               total = sets) + "Games" child (spread/total p0/p1, team_total).
+  betfair      event type 2: MATCH_ODDS, SET_WINNER (only "Set 1 Winner"),
+               HANDICAP, COMBINED_TOTAL, NUMBER_OF_SETS. Ladder rungs kept
+               only when both sides have a real back (thin books carry a
+               stray back on one side of every rung).
+  sportsbet    sportsId 13; names per legacy docs/sportsbet.txt.
+  ladbrokes    category TENNIS; HOME's own line = -market.handicap.
+  tab          /sports/Tennis -> competitions -> tournaments (one tournament
+               read = all its matches with markets; the competition-level
+               matches shortcut is an Akamai 403).
+  pointsbet    /api/v2/sports/tennis; Betgenius vs OddsFactory names, OF's
+               "Set X" template classes read off eventName.
+  unibet/tabtouch  Kambi listView/tennis.json, criterion labels.
+  kalshi       KX{ATP,WTA}MATCH, SETWINNER (set 1), GTOTAL ("Over N games"),
+               GSPREAD ("{Player} -5.5 games" = Yes at -5.5). Shapes read off
+               settled ATP/WTA Finals events (testdata/tennis).
+  polymarket   gamma series 10365 (ATP) / 10366 (WTA): moneyline,
+               tennis_first_set_winner, tennis_set_totals,
+               tennis_match_totals, tennis_set_handicap, tennis_game_handicap
+               (outcome 0 at `line`). An event's endDate is the tournament's.
+  Not wired: Poly US (lists atp/wta, but reaches the server through the
+  Unabated relay), Novig (no tennis), 4casters, BestBook, 4codds, PickTheOdds.
+
+AUDIT (off-season has no tour draw)
+  go build -o epl-check.exe ./cmd/epl-check
+  epl-check.exe -sport tennis -venue <venue> [-passes N]
+  builds the pool from Pinnacle's whole board (Challengers/ITF included,
+  identity.SetTennisAuditPool) and flags any two-way whose no-vig price is
+  >15pp off Pinnacle's for the same pair/market/line (a flipped side or a
+  mislabelled market). 2026-12-01: every venue 0 issues (Ladbrokes 110,
+  TAB 203, PointsBet 284, Unibet/TABtouch 230, Sportsbet 76, Betfair 49
+  two-ways checked; the only Betfair flags were empty 1.03/1.03 ITF books).
+  A scratch server can run on the same pool with BOOKVIEWER_TENNIS_AUDIT=1
+  (never the live server).
+
+TODO when the season starts (~28 Dec, United Cup / Brisbane): confirm the
+ESPN pool fills (health tennis_schedule), the WTA-level join admits United
+Cup/Brisbane/Adelaide and the Australian Open, and re-run every audit
+against real tour matches (Kalshi/Polymarket extra markets only appear near
+the match). Bet-log auto-settlement (research/cache.py) has no tennis
+results source yet.

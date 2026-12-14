@@ -1,0 +1,142 @@
+SPORTSBET APIGW — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of www.sportsbet.com.au/apigw/... on 2026-07-23. See sportsbet.txt for the
+general API shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+No sport-listing endpoint was found reachable without a session (GET .../Sportsbook/Sports
+404s even with the Referer/apptoken headers the Events endpoint accepts). sportsId was found
+by probing small integers against the Events endpoint and reading back competitionName:
+sportsId=18 returns "Japanese Baseball"/"Korean Baseball"/"Chinese Taipei Baseball"/"Major
+League Baseball" -- ONE shared sportsId for baseball overall (same pattern tennis's
+TENNIS_SPORTS_ID=13 uses), MLB events filtered by competitionName == "Major League Baseball".
+Team names arrive in full ("San Diego Padres", not truncated) -- no matching accommodation
+needed, unlike Kalshi's abbreviations.
+
+2. THE LIVE-EVENTS 404 (SHARED BUG, NOT MLB-SPECIFIC)
+---------------------------------------------------------
+_get_events' includeLiveEvents=true call returns an ERROR OBJECT, not an empty list, whenever
+nothing is currently live for that sportsId -- {"message": "404 ...", "code": "ERR_BAD_REQUEST"}.
+Confirmed live: this hit immediately on MLB (baseball games run ~3h and Australian daytime
+often has none in progress), crashing the naive `for e in live` list comprehension. This is a
+LATENT BUG in the shared _get_events helper, not something MLB introduced -- tennis rarely
+hits it because something is nearly always live somewhere, but the same crash would occur
+there too on a dead slate. Fixed in _get_events itself (falls back to [] when the response
+isn't a list), so both sports benefit.
+
+3. MARKET SHAPE
+-----------------
+Verified against a live event's full SportsCardOrResultedEvent dump (~130 markets across ~20
+groupings). Only the following map to the shared align_key vocabulary; everything else
+(per-inning hits/correct-score/odd-even/result/lead-after, pitcher strikeouts, batter props,
+race-to-N-runs, winning margin, same-game-multi "Double" markets, "3/7 Innings" variants) has
+no confirmed cross-bookie equivalent and stays namespaced -- a much longer tail than tennis
+(baseball's prop market count per bookie dwarfs tennis's).
+
+  Money Line                          -> match_winner
+  Run Line                            -> game_run_line  (primary line)
+  Alternate Run Lines                 -> game_run_line  (ladder -- see section 4)
+  Total Runs                          -> game_total_runs  (primary line)
+  Alternate Total Runs                -> game_total_runs  (ladder)
+  1st Half Run Line                   -> first5_run_line  ("1st Half" is Sportsbet's own
+  1st Half Alternate Run Lines        -> first5_run_line   naming for first-5-innings --
+  1st 5 Innings Total Runs            -> first5_total_runs confirmed live: "1st 5 Innings
+  1st Half Alternate Total Runs       -> first5_total_runs Total Runs" sits in the SAME
+                                                            "1st Half Markets" grouping as
+                                                            "1st Half Run Line")
+  "{Team} Total Runs"                 -> team_total_runs  (e.g. "San Diego Padres Total Runs")
+
+Deliberately NOT mapped despite superficially similar names:
+  "1st Half Match Betting"    3-way (team/Tie/team) -- same shape as Kalshi's KXMLBF5, no
+                               2-way key fits a market where a tie is real.
+  "3 Innings Total Runs" / "7 Innings Total Runs" / "3 Innings Line" / "7 Innings Line"
+                               Whole-match-scoped-to-N-innings, N != 5 -- genuinely different
+                               propositions from first5_*, no confirmed equivalent elsewhere.
+  "N Inning Total Runs" (1st-8th)
+                               NOT a team/game total at all -- its selections are a per-inning
+                               "0 Runs"/"1 Run"/"2 Runs Or More" bucket market. Caught live:
+                               an earlier, narrower exclusion regex (only "1st "-prefixed) let
+                               "2nd Inning Total Runs" through "8th Inning Total Runs" slip
+                               past and get mislabelled as team_total_runs -- see props.py's
+                               _SPORTSBET_TEAM_TOTAL_RUNS_RE for the fix (excludes any
+                               "{ordinal} Inning"/"N Innings" prefix, not just "1st ").
+
+4. THE ALTERNATE-LINE LADDER SHAPE (THE MAIN GOTCHA)
+---------------------------------------------------------
+Unlike every other market here, "Alternate Run Lines"/"1st Half Alternate Run Lines" and
+"Alternate Total Runs"/"1st Half Alternate Total Runs" are each ONE market whose `selections`
+flatten EVERY alt line for BOTH teams (or both directions) into a single flat list -- verified
+live: one "Alternate Run Lines" market had 25 selections spanning magnitudes 1.5 through 8.5
+for both Padres and Braves together, not 2 selections like the primary "Run Line".
+
+Naively building one PropLine per market (the same one-PropLine-per-market shape every other
+market here uses, since those all have exactly 2 selections already) bundles unrelated
+propositions into one "line". Caught live before this shipped: at magnitude 1.5 alone there
+are FOUR selections -- "Padres +1.5"/"Braves -1.5" is one genuine complementary pair (same real
+bet, priced from each side: 1.84 vs 1.86, close net of vig) and "Braves +1.5"/"Padres -1.5" is
+a SEPARATE pair at the identical magnitude (favouring the other team) -- a flat grouping by
+magnitude alone would merge all four into one four-outcome "line", which both misrenders the
+sheet AND can fabricate a false arb (is_verified_market trusts game_run_line as clean two-way,
+so backing two outcomes that aren't real complements isn't a hedge).
+
+Fixed via bookies/sportsbet.py's _mlb_alt_spread_lines: pairs each favourite-side ("{Team} -N")
+selection with the OTHER team's underdog ("{OtherTeam} +N") at the same magnitude. A side with
+no listed complement (Sportsbet doesn't always quote both ends of an extreme line, e.g. a lone
+"Padres +8.5" with no "Braves -8.5" offered) still renders alone rather than being dropped or
+mismatched. Totals don't have this team-crossing ambiguity (_mlb_alt_total_lines) -- Over and
+Under at the same magnitude are always the only two possible sides, so a plain grouping by
+magnitude is safe there.
+
+5. LABEL CONSTRUCTION FOR THE PRIMARY (NON-LADDER) LINES
+--------------------------------------------------------------
+Unlike tennis, whose Sportsbet handicap selections already embed the line in `name` (e.g.
+"Daniel Merida (-3.5)" -- see extract_point's docstring), baseball's PRIMARY Run Line/Total
+Runs/1st-half selections carry a BARE name ("San Diego Padres", "Over") with the line in a
+separate field: unformattedHandicap (the bare magnitude, e.g. "8.5" for a total, "-1.5"/  a
+signed value for a spread) and displayHandicap (pre-signed per side for spreads, but
+DECORATIVE and always "+N.5" for BOTH Over and Under on totals -- not usable there). So Run
+Line uses displayHandicap directly (already correct per side); Total Runs/team totals use
+unformattedHandicap's magnitude, unsigned. A selection with unformattedHandicap == None means
+the line is already in `name` (every "Alternate ..." market) -- used as-is. See
+bookies/sportsbet.py::_mlb_outcome_label.
+
+6. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Sportsbet + Polymarket + Kalshi MLB boards: all 5
+Sportsbet games (its only 7-day-window slate size at the time of the sweep) matched correctly
+against both other bookies, 0 false positives, 16 total 2+-bookie groups across the three.
+
+7. PLAYER/PITCHER PROPS -- ADDED 2026-07-23's SECOND SWEEP
+------------------------------------------------------------
+The bulk of Sportsbet's MLB board (~140-180 markets on a typical fixture) is player/pitcher
+props. Two shapes:
+
+  Bundled (EVERY player on both teams as separate selections of ONE market, win-only, no
+  Under side -- the market's own name spells the implicit threshold): "To Record A Hit"/"To
+  Record N+ Hits" -> player_hits, "To Hit A Home Run"/"To Hit N+ Home Runs" -> player_home_runs,
+  "To Hit A Single"/"A Double"/"A Triple" -> player_singles/player_doubles/player_triples,
+  "To Record An RBI"/"N+ RBIs" -> player_rbis, "To Record A Run"/"N+ Runs" -> player_runs,
+  "To Record N+ Total Bases" -> player_total_bases, "To Record A Stolen Base"/"N+ Stolen Bases"
+  -> player_stolen_bases, "Player To Record N+ Hits + Runs + RBIs" -> player_hits_runs_rbis.
+  bookies/sportsbet.py's _mlb_player_prop_lines splits these into one PropLine per selection
+  (never one shared PropLine -- the rungs aren't mutually exclusive, and different players are
+  never the same bet at all). Only N=1's literal wording ("To Record A Hit") is a fixed dict
+  entry; every higher rung is matched by a digit-capturing regex (see
+  sportsbet_mlb_player_prop in props.py) rather than enumerated, after an earlier fixed-dict
+  version missed "3+"/"4+" rungs that appeared on a later re-check of the same match as it got
+  closer to first pitch.
+
+  Per-pitcher, already self-labelled ("Chris Sale Over +7.5"/"Chris Sale Under +7.5"), no
+  restructuring needed: "Chris Sale - Strikeouts" -> pitcher_strikeouts, "Chris Sale Outs
+  Recorded" -> pitcher_outs_recorded. "Chris Sale - Alt Strikeouts" is the SAME stat's extra
+  ladder rungs bundled as separate win-only selections ("Chris Sale 3+ Strikeouts") for one
+  pitcher -- not mutually exclusive with each other, so _mlb_alt_strikeouts_lines splits these
+  too, same reasoning as the bundled multi-player markets above.
+
+Deliberately left unmapped (no confirmed equivalent, or a genuinely different proposition):
+every per-inning market (1st-9th Inning Result/Total Runs/Hits/Correct Score/Odd-Even/Run
+Line), "1st PA" (first-plate-appearance props, a narrower stat than the whole-match one),
+"Players To Combine For..." (multi-player combo bets, not a single-player prop),
+"Chris Sale Pitching Specials" (grab-bag), "To Hit a Laser (110+ MPH)" (exit velocity),
+"Total Home Runs"/"Total Home Runs - {team}" (team-level, not per-player).

@@ -1,0 +1,135 @@
+{
+  "ALA": [
+    "Alavés",
+    "Alaves",
+    "Deportivo Alavés",
+    "Deportivo Alaves",
+    "CD Alaves",
+    "D. Alaves"
+  ],
+  "ATH": [
+    "Athletic Club",
+    "Athletic Bilbao",
+    "Athletic",
+    "Athletic Club Bilbao",
+    "Athletic Club de Bilbao",
+    "Ath Bilbao",
+    "Bilbao"
+  ],
+  "ATM": [
+    "Atlético Madrid",
+    "Atletico Madrid",
+    "Atletico",
+    "Club Atletico de Madrid",
+    "Atlético de Madrid",
+    "Atlético",
+    "Atletico de Madrid",
+    "Atl Madrid"
+  ],
+  "BAR": [
+    "FC Barcelona",
+    "Barcelona",
+    "Barcelona FC",
+    "Barca"
+  ],
+  "CEL": [
+    "Celta Vigo",
+    "Celta",
+    "Celta de Vigo",
+    "RC Celta",
+    "RC Celta de Vigo",
+    "Real Club Celta de Vigo"
+  ],
+  "DEP": [
+    "Deportivo La Coruña",
+    "Deportivo",
+    "Deportivo La Coruna",
+    "Deportivo A Coruña",
+    "Deportivo A Coruna",
+    "RC Deportivo",
+    "RC Deportivo La Coruna",
+    "RC Deportivo de La Coruna",
+    "Deportivo de La Coruna",
+    "RC Deportivo A Coruna",
+    "Deportivo Coruna",
+    "Deportivo De La Coruna",
+    "Deprt La Coruna"
+  ],
+  "ELC": [
+    "Elche",
+    "Elche CF"
+  ],
+  "ESP": [
+    "Espanyol",
+    "RCD Espanyol",
+    "RCD Espanyol de Barcelona",
+    "Espanyol Barcelona",
+    "Reial Club Deportiu Espanyol"
+  ],
+  "GET": [
+    "Getafe",
+    "Getafe CF"
+  ],
+  "LEV": [
+    "Levante",
+    "Levante UD"
+  ],
+  "MAL": [
+    "Málaga",
+    "Malaga",
+    "Malaga CF",
+    "Málaga CF"
+  ],
+  "OSA": [
+    "Osasuna",
+    "CA Osasuna",
+    "Club Atletico Osasuna"
+  ],
+  "RAC": [
+    "Racing Santander",
+    "Racing",
+    "Racing de Santander",
+    "Real Racing Club",
+    "Real Racing Club de Santander",
+    "Santander",
+    "RClb Santander"
+  ],
+  "RAY": [
+    "Rayo Vallecano",
+    "Rayo",
+    "Rayo Vallecano de Madrid",
+    "Vallecano"
+  ],
+  "BET": [
+    "Real Betis",
+    "Betis",
+    "Real Betis Balompie",
+    "Real Betis Balompié",
+    "Real Betis Seville"
+  ],
+  "RMA": [
+    "Real Madrid",
+    "Real Madrid CF",
+    "Real Madrid FC"
+  ],
+  "RSO": [
+    "Real Sociedad",
+    "Real Sociedad de Futbol",
+    "Real Sociedad de Fútbol",
+    "Real Sociedad San Sebastian",
+    "Sociedad"
+  ],
+  "SEV": [
+    "Sevilla",
+    "Sevilla FC",
+    "Seville"
+  ],
+  "VAL": [
+    "Valencia",
+    "Valencia CF"
+  ],
+  "VIL": [
+    "Villarreal",
+    "Villarreal CF"
+  ]
+}

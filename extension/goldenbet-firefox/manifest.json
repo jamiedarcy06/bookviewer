@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Bookviewer GoldenBet bridge",
+  "version": "0.1.0",
+  "description": "Reads GoldenBet888 tennis odds from your own logged-in browser session and forwards them to the local Bookviewer app. No spoofing: the page fetches the data as usual, this just relays the response.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "goldenbet-bridge@bookviewer",
+      "strict_min_version": "115.0"
+    }
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "*://api.goldenbet888.com.au/*",
+    "http://127.0.0.1:4000/*"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  }
+}

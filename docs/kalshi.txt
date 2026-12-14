@@ -1,0 +1,172 @@
+KALSHI (api.elections.kalshi.com) API -- NOTES
+=======================================================
+Source: direct live queries against the production API, 2026-07-19 (no HAR
+capture -- unlike Betr/Pinnacle/Sportsbet/TAB, Kalshi publishes an official
+API and this is documented at https://docs.kalshi.com). Field meanings below
+are confirmed against real responses, not just the docs, since the docs
+site doesn't enumerate every field.
+
+
+1. OVERVIEW
+-----------
+Base URL: https://api.elections.kalshi.com/trade-api/v2
+
+Despite the "elections" host, this production API serves every Kalshi
+category -- Sports, Economics, Climate, etc. -- not just election markets;
+confirmed live by pulling the Sports-category series list and walking
+into real tennis events.
+
+No authentication is required for market-data reads (series/events/markets
+list + detail, orderbooks). Only trading/portfolio endpoints (placing
+orders, account balance) need the RSA-keypair auth scheme Kalshi's docs
+describe -- irrelevant here since this app is read-only.
+
+
+2. TENNIS COVERAGE
+-------------------
+Tennis series are tagged `"tags": ["Tennis"]` in GET /series?category=Sports.
+There are ~100+ tennis series covering tournament-winner futures, prop
+ladders (set/game winner, spreads, totals), and per-match markets. The ones
+this client uses:
+
+  KXATPMATCH  - "ATP Tennis Match"  -- main ATP tour, per-match moneyline
+  KXWTAMATCH  - "WTA Tennis Match"  -- main WTA tour, per-match moneyline
+
+Per-match prop series (surfaced in the detail sheet alongside the moneyline
+-- see _TENNIS_PROP_SERIES in bookies/kalshi.py). Every one shares the
+moneyline event's {code} suffix, so its sibling event is found by substituting
+the series prefix, exactly as the MLB prop series are (verified live 2026-07-23
+against real ATP/WTA matches):
+
+  KXATPEXACTMATCH / KXWTAEXACTMATCH  exact set-score -> match_set_betting (see 5)
+  KXATPSETWINNER  / KXWTASETWINNER   per-set winner  -> set{n}_winner (see 5a)
+  KXATPGTOTAL                        total games O/U -> match_total_games (5b)
+  KXATPGSPREAD                       games handicap  -> match_games_handicap (5b)
+
+WTA currently lists only the exact-score and set-winner prop series; the game
+total/spread series exist for ATP only (KXWTAGTOTAL/KXWTAGSPREAD returned no
+open events on the sweep), so _TENNIS_PROP_SERIES lists each tour's confirmed
+series rather than assuming a shared set. Note also two legacy empty spellings
+seen in the series list, KXATPGAMETOTAL / KXATPGAMESPREAD -- NOT the live ones
+(GTOTAL/GSPREAD are), and left out.
+
+Deliberately NOT polled (out of scope, to match what this app's other
+bookies quote -- main tour singles only):
+  KXCHALLENGERMATCH / KXATPCHALLENGERMATCH / KXWTACHALLENGERMATCH (Challenger)
+  KXITFMATCH / KXITFWMATCH (ITF)
+  KXATPDOUBLES / KXWTADOUBLES (doubles)
+  KXATPACES / KXATPTIEBREAK / KXATPANYSET / ... (per-match series with no
+    verified equivalent in the shared vocabulary, and none open on the sweep)
+
+
+3. EVENT / MARKET SHAPE (per-match moneyline)
+-----------------------------------------------
+GET /events?series_ticker=KXATPMATCH&status=open&with_nested_markets=true
+  (paginate via the returned `cursor` string; empty/absent cursor == last page)
+
+Each event is one match, with exactly two nested binary markets (one per
+player), `"mutually_exclusive": true`:
+
+  event_ticker         "KXATPMATCH-26JUL19RUBDAR"  (date + both players'
+                        3-letter-ish codes -- opaque, don't parse it)
+  product_metadata.competition   "ATP Bastad"  (tournament + tour)
+  title / sub_title     "Rublev vs Darderi" / "Rublev vs Darderi (Jul 19)"
+
+  markets[i]:
+    ticker              "KXATPMATCH-26JUL19RUBDAR-RUB"
+    market_type         "binary"
+    status              "active" while tradeable
+    yes_sub_title        the player's full name, e.g. "Andrey Rublev"
+    yes_bid_dollars / yes_ask_dollars   strings, e.g. "0.9100" / "0.9200"
+                        -- this side's OWN real order-book bid/ask, already
+                        the probability of that player winning (0-1 as
+                        dollars). Unlike Polymarket's single 2-outcome
+                        market, Kalshi models each player as an
+                        independent market with its own book -- no
+                        index-1-is-the-complement trick needed (verified
+                        live: e.g. Rublev's yes_bid 0.91 and Darderi's
+                        yes_bid 0.08 are each that market's own book, not
+                        mechanically derived from the other).
+    occurrence_datetime   match start estimate, ISO 8601 with trailing "Z"
+    volume_24h            integer contracts traded on THIS side's book in the
+                        last 24h. No event-level aggregate exists, so the two
+                        markets' volume_24h are summed for the match's size
+                        figure (KalshiClient._event_volume). Each contract
+                        settles at $1, so the count is comparable to
+                        Polymarket's USD volume shown in the same column.
+                        (`volume` is the lifetime count -- 24h is used
+                        instead so the figure reflects current activity.)
+
+
+4. SINGLE-EVENT FETCH
+----------------------
+GET /events/{event_ticker}?with_nested_markets=true
+  -> {"event": {...same shape as above, including "markets"...}}
+  404 (JSON {"error": {"code": "not_found", ...}}) if the ticker doesn't
+  exist -- used to opportunistically probe each sibling prop-series event
+  (KXATPEXACTMATCH-{code}, KXATPSETWINNER-{code}-{n}, ...) without a separate
+  existence check.
+
+
+5. EXACT MATCH SCORE (prop category, not the overview moneyline)
+-------------------------------------------------------------------
+KXATPEXACTMATCH-{code} / KXWTAEXACTMATCH-{code} -- same event_ticker code
+suffix as the moneyline event for that match (verified live for several
+matches on both tours). One binary market per (player, set-score) pair,
+e.g. 4 markets for a best-of-3 match: "Andrey Rublev wins 2-0", "...2-1",
+"Luciano Darderi wins 2-0", "...2-1". yes_sub_title is already the fully
+self-describing label ("Andrey Rublev wins 2-0"), same bid/ask/dollars
+shape as the moneyline markets.
+
+This is the whole-match set scoreline the sportsbooks call "Set Betting", so
+it aligns to match_set_betting (the "wins" wording still clusters against the
+other bookies' "Rocha 2-0" via token containment). It's aligned for
+side-by-side display, NOT arb-verified -- see is_verified_market in props.py.
+
+
+5a. SET WINNER (per-set prop category)
+-------------------------------------------------------------------
+KXATPSETWINNER-{code}-{n} / KXWTASETWINNER-{code}-{n} -- the ONLY per-match
+series whose ticker isn't just {series}-{code}: each set is its own event with
+a trailing "-{set number}" (verified live: -1 and -2 present for an in-play
+best-of-3, up to -5 for best-of-5). Each is a mutually-exclusive 2-way event
+shaped exactly like the moneyline (one yes-framed binary market per player),
+so the same _build_line is reused. The set number is read off the ticker (not
+the series) to build the shared set{n}_winner key -- a clean two-way, so it's
+aligned AND arb-verified against the other bookies' set winner markets.
+
+
+5b. TOTAL GAMES / GAME SPREAD (whole-match games ladders, ATP only so far)
+-------------------------------------------------------------------
+KXATPGTOTAL-{code}  "Total Games" -> match_total_games
+KXATPGSPREAD-{code} "Game Spread" -> match_games_handicap
+
+Both are LADDERS: mutually_exclusive is False and each market is its own
+independent Yes/No proposition (bid/ask on both yes_* and no_* dollars), just
+like the MLB run-line/total ladders. Each rung's No side is the verified
+mathematical complement of its Yes side (.5 lines throughout, so no push):
+
+  GTOTAL rung: floor_strike 22.5, yes_sub_title "Over 22.5 games"
+    -> Over 22.5 (yes) / Under 22.5 (no). The strike is read from floor_strike,
+       not the text, so no " games" unit word leaks into the label (which would
+       leave props.extract_point unable to read the trailing point and silently
+       unalign the rung against other bookies).
+  GSPREAD rung: floor_strike 5.5, yes_sub_title "Alexander Bublik -5.5 games"
+    -> "Alexander Bublik -5.5" (yes) / "Alex Molcan +5.5" (no). The favoured
+       player is only in the text, so it's parsed out (_TENNIS_GSPREAD_RE) and
+       the opponent recovered from the event title ("X vs Y: Game Spread"),
+       exactly as the MLB spread ladder does.
+
+These are clean two-ways, so aligned AND arb-verified. See
+_tennis_ladder_labels + _ladder_line in bookies/kalshi.py.
+
+
+6. DISPLAY CONVENTION
+------------------------
+Same rule as Polymarket (see bookies/polymarket.py's docstring): Kalshi
+quotes prices in cents/dollars the same way, so a market whose bid/ask
+spread is under 4 cents shows the midpoint's decimal odds as the headline
+price with "(bid@ask)" alongside; a wider spread shows only "bid@ask" with
+no trustworthy headline number. The only difference from Polymarket's
+implementation is that Kalshi already gives each side its own real
+bid/ask directly, so there's no need for Polymarket's index-1 mirror-math.

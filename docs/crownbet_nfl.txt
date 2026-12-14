@@ -1,0 +1,86 @@
+CrownBet -- NFL: IN-SEASON RE-VERIFICATION
+==========================================
+IN-SEASON RE-VERIFICATION (2026-08-07). Re-checked on the first day of the 2026
+season, against a real listed NFL slate. Findings below SUPERSEDE the offseason
+notes that follow.
+
+MONEYLINE NAME (corrected). The rollout guessed "match winner" / "head to head"
+(crownbet's tennis/footy spellings). Neither appears on the NFL board. The real
+name, read off a live in-progress NFL fixture, is:
+
+    "win match inc overtime"
+
+-- the same "including overtime" convention unibet/tabtouch/tradiebet use for
+NFL. crownbet_nfl_align_key and CrownbetClient.NFL_MONEYLINE_NAMES now accept it
+(the two guesses are kept alongside: both lists are EXACT-match, so an arm that
+never fires is harmless).
+
+BLOCKING ISSUE -- NO PREMATCH AMERICAN-FOOTBALL MARKETS AT ALL.
+events(competition_id) inlines each event's markets, which is how every other
+CrownBet sport is priced. For American Football it inlines them ONLY for
+`inprogress` events. Every `prematch` fixture comes back with markets: [].
+Measured live 2026-08-07:
+
+    NFL   competition 255f8c2e...  50 events -> 1 inprogress WITH markets,
+                                                49 prematch ALL EMPTY
+    CFL   competition c174dcde...   3 events -> 3 prematch ALL EMPTY
+                                                (incl. a game kicking off in hours)
+    NCAAF competition 93746735...  29 events -> 29 prematch ALL EMPTY
+    NFL Futures 13bf329c...         3 events -> 3 prematch WITH markets (outrights)
+
+    AFL   (control) 7 prematch events -> ALL 7 WITH markets
+
+So it is specific to American-Football MATCH events, not to NFL, not to the
+offseason, and not to this client's filtering. Confirmed server-side: querying
+the single competition directly, with a minimal `markets { id }` selection,
+still returns []. There is no alternative route -- the schema has no per-event
+markets query (Query.event and Query.markets do not exist; Query.market takes a
+market id we never receive, and EventView carries header metadata only).
+
+CONSEQUENCE: CrownBet's NFL column stays BLANK (fixtures listed, no prices) until
+CrownBet starts serving prematch American-Football markets. Nothing in this
+client can change that. The competition-id resolution, event names and fixture
+list are all correct and verified.
+
+STILL UNVERIFIED: the total/line arms of crownbet_nfl_align_key remain STRUCTURAL
+guesses. The one in-progress fixture carried only live markets (quarter/half
+winners, odd-or-even, first/last team to score, total touchdowns) -- no full-game
+handicap or total to check them against. Re-verify when a prematch board lists.
+--------------------------------------------------------------------------------
+ORIGINAL OFFSEASON NOTES (2026-07-26) -- KEPT FOR THE REASONING
+
+CrownBet — NFL (American Football)
+Verified STRUCTURALLY 2026-07-26. CrownBet's NFL match board is EMPTY/OFFSEASON
+right now: the only NFL competition on the board is "NFL 2027 Futures" (outrights).
+So fetch_nfl_events returns 0 games today — EXPECTED/correct. It activates when NFL
+match markets open (~Aug/Sept). Re-verify market names/moneyline against live data then.
+
+bmapollo GraphQL (see docs/crownbet.txt). Same four-method bulk shape as MLB/AFL/NRL
+(events/board/match_props/all_props), one competition-tree walk yields moneyline +
+props inline. Own crownbet_nfl_align_key because footy "handicap N" collides with the
+MLB branch of crownbet_align_key (there it's a run line).
+
+IDs / filter:
+  sport id = 3c0af513-0b5a-5af5-9a85-a94d51cebc65  (sport name "American Football")
+  competition name == "NFL"  (EXACT match, NOT substring)
+    -> a substring filter would wrongly swallow the sibling "NFL 2027 Futures" outrights.
+       Exact match keeps only the real match league; CFL / NCAA siblings excluded too.
+  Re-derive-on-miss keyword = "american football"  (NOT bare "football": CrownBet lists
+    a separate soccer sport literally named "Football" that bare "football" would grab).
+
+Event names "{home} vs {away}" (" vs "), selections positional (unverified live — matches
+every other CrownBet sport, so structurally sound).
+
+Moneyline: market name accepted as either "match winner" or "head to head" (lowercased),
+2-way, no Draw -> match_winner. Both passed because which one CrownBet uses for NFL is
+unverified offseason; crownbet_nfl_align_key accepts both, so no mis-key risk either way.
+
+Market -> align_key  [crownbet_nfl_align_key]:
+  match winner / head to head -> match_winner
+  total points {N}            -> nfl_total_points
+  handicap {N}  (2-way, "way" NOT in name) -> nfl_line
+  3-way handicap ("...way..." in name)     -> crownbet_only:...  (tie handicap, stays namespaced)
+  No player-prop keys mapped for NFL (none verified).
+
+match_url: None for NFL. The /sports/event/{eventId} URL shape is only hand-verified for
+AFL (base rule: a wrong link is worse than none), so NFL falls through to None.

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- Close Lag</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <h1>Bookviewer &mdash; Close Lag</h1>
+    <nav class="sport-nav">
+      <a href="{{ url_for('racing_overview') }}">Racing</a>
+      <a href="{{ url_for('racing_history') }}">History</a>
+      <a href="{{ url_for('racing_close_lag') }}" class="active">Close lag</a>
+      <a href="{{ url_for('racing_arb_durations') }}" title="How long arbs stay open">Arb durations</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="history-filters">
+      <label title="What 'after the off' is measured from: Betfair's recorded off, or the field's close -- the median book's first closed sighting on that race (robust when Betfair itself suspends late)">
+        From
+        <select id="reference">
+          <option value="betfair" selected>Betfair off</option>
+          <option value="field">field close</option>
+        </select>
+      </label>
+      <label title="Only count a race when the book was polled at most this many seconds apart around its close (its open and closed sightings bracket the close)">
+        Max gap
+        <select id="max-gap">
+          <option value="0">any</option>
+          <option value="10">10s</option>
+          <option value="20" selected>20s</option>
+          <option value="60">60s</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="code-T" checked> T</label>
+      <label><input type="checkbox" id="code-H" checked> H</label>
+      <label><input type="checkbox" id="code-G" checked> G</label>
+    </span>
+    <span class="racing-note">{{ ('Last %d days' % days) if days else 'Kept forever' }}</span>
+  </header>
+
+  <div class="close-lag-note muted">
+    Each book's <b>own</b> open/closed flag from its API, against Betfair's off.
+    <b>Open after</b> = the last poll the book still said open, minus the off: it was still taking bets at least that long
+    after the jump. <b>Closed by</b> = the first poll it said closed. The truth is between the two; the books are polled about
+    every 5s while the racing page is open (60s otherwise), so watch races for tight numbers. Measured <b>from</b> Betfair's off,
+    or from the field's close (the median book's close on that race) -- use the latter when Betfair itself suspended late.
+    A flag saying "open" is not proof a bet would be accepted, and a bet struck after the off can still be voided.
+  </div>
+
+  <div class="table-wrap">
+    <table id="summary" class="close-lag-table">
+      <thead>
+        <tr>
+          <th>Book</th>
+          <th class="center" title="Races with a recorded off where this book was seen open, then closed, within the max gap">Races</th>
+          <th class="center" title="Share of those races where the book still said open more than 2s after Betfair's off">Open after off</th>
+          <th class="center">&ge;10s</th>
+          <th class="center">&ge;30s</th>
+          <th class="center" title="Median of 'open after' (negative = had closed before the off)">Median open after</th>
+          <th class="center" title="Median of 'closed by'">Median closed by</th>
+          <th class="center">Longest open after</th>
+        </tr>
+      </thead>
+      <tbody id="summary-rows">
+        <tr><td class="empty" colspan="8">Loading&hellip;</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="close-lag-head">Longest open after the off</h3>
+    <table id="worst" class="close-lag-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Race</th>
+          <th>Off (Sydney)</th>
+          <th>Book</th>
+          <th class="center">Open after</th>
+          <th class="center">Closed by</th>
+          <th>Book's status (open &rarr; closed)</th>
+          <th class="center" title="How late the race went vs its scheduled start">Went late</th>
+        </tr>
+      </thead>
+      <tbody id="worst-rows"></tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="statusbar"></div>
+
+  <script src="{{ url_for('static', filename='racing_close_lag.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+LADBROKES.COM.AU API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: hars/www.ladbrokes.com.au_Archive [26-07-19 23-39-32].har
+  (99 entries -- api.ladbrokes.com.au GraphQL router + REST calls, plus
+  amplitude/status-page noise)
+Captured: 2026-07-19, single short session, Sydney/AU vantage point, browsing
+the Tennis category listing, one competition page, then one match page.
+This is an UNOFFICIAL, traffic-derived reference. No official docs were
+consulted; field meanings are inferred from observed values, plus live
+spot-checks made after this capture (see section 8). Endpoints/shapes may
+change without notice.
+
+
+1. OVERVIEW
+-----------
+All odds traffic goes to api.ladbrokes.com.au, split across two surfaces:
+  /gql/router          -- a persisted-query GraphQL endpoint (Apollo-style
+                           Automatic Persisted Queries: the actual query
+                           document is never sent over the wire, only its
+                           sha256 hash + variables; the server resolves the
+                           hash against its own cache) used for the overview
+                           listing (SportingCategoryScreen) and the in-play
+                           feed (SportingInPlayEvents).
+  /v2/sport/EventCard   -- an ordinary REST GET (not GraphQL) used for the
+                           match-detail page; a flat, denormalized dump
+                           (markets/entrants/prices as sibling id-keyed
+                           dicts joined by id references) rather than a
+                           nested tree.
+Server: `cloudflare` on every response. camelCase field names on the
+GraphQL side, snake_case on the REST side -- these are evidently two
+different backend services behind one API gateway, not one schema
+presented two ways.
+
+Unlike TAB, Betr, or Sportsbet, NONE of this is gated at all -- confirmed
+live (section 8): a bare `requests.get` with no cookies, no custom headers
+beyond an explicit `content-type` on the EventCard call, and no TLS
+impersonation library gets a normal 200 with full odds data, every time.
+Cloudflare fronts the host (per the `server` response header) but nothing
+about these specific read-only calls trips any bot-mitigation challenge.
+
+
+2. AUTHENTICATION / IDENTITY
+-----------------------------
+No API key or Authorization header anywhere. The real web app's captured
+requests carry `graphql-client-name`/`graphql-client-build`/
+`graphql-client-version` headers and the ordinary `Referer`/`Origin` pair,
+but none of it is required -- confirmed live, identical calls with none of
+these headers still return 200 with full data (see section 8).
+
+The one header that IS required: EventCard needs an explicit
+`content-type: application/json` on the GET request, or it 500s with body
+`"unsupported content-type"` -- confirmed live. GraphQL calls need no
+headers at all beyond the query string itself.
+
+
+3. ENDPOINT REFERENCE
+-----------------------
+
+GET /gql/router?operationName=SportingCategoryScreen
+    &variables={category,statuses,excludeCategoryIds,includeUpcomingEvents,
+                upcomingEventsCount,upcomingEventsGroupBy,
+                upcomingEventsStatuses,futuresGroupBy}
+    &extensions={"persistedQuery":{"version":1,"sha256Hash":
+                "63c055ddd1abae99bce8b74c2fb9d42134fc00935db6c3ab693fa2705292d3b4"}}
+  Response: { data: { category: {...}, upcomingEvents: { events, leagues: {
+    nodes: [ { id, name [e.g. "WTA Athens"], url [e.g.
+    "/sports/tennis/wta-athens"], hasInPlayEvents, region, events: { nodes:
+    [ Event, ... ] } } ] }, futures } } }
+  Event shape: { id ["SportingEvent:{uuid}"], name [e.g. "Barbora
+    Krejcikova vs Maria Sakkari"], url [full relative match-page path, see
+    section 6], advertisedStart [ISO8601 UTC], eventType, bettingStatus,
+    status ["OPEN"|"LIVE"], phase, inPlay, sportCategory, competition,
+    teams: [ { id, name, locale ["HOME"|"AWAY"], colour, icon } ],
+    marketCount, markets: { nodes: [ Market, ... ] } }
+  Market shape (as embedded here): { id, name [e.g. "Match Betting"],
+    marketTypeId, handicap, isPrimary, isSuspended, status, entrantCount,
+    entrants: { nodes: [ { id, name, isSuspended, role ["HOME"|"AWAY"],
+    price: { id, odds: { numerator, denominator } } } ] } }
+  Purpose: the ONE call that returns every currently-open tennis league,
+  grouped, each with up to `upcomingEventsCount` of its own upcoming
+  matches -- and each match already carries its "Match Betting" moneyline
+  market's live prices inline, no further per-match or per-league call
+  needed for the overview grid. This is the best-case shape among every
+  bookie in this app: TAB needs one call per tournament (~30 for a full
+  sweep), Sportsbet/Betr need one flat call; Ladbrokes needs exactly one
+  call for the whole sport. The real web app sends
+  upcomingEventsCount=18, which silently truncates any league with more
+  matches than that -- confirmed live: raising it to 250 still returns
+  every match (largest single league observed live was 11), the same
+  truncation pattern as Sportsbet's numEventsPerClass (see
+  docs/sportsbet.txt). `includeLeagues` and `includeUpcomingEvents` are
+  two different fields of the SAME persisted query (both resolve to this
+  identical sha256Hash, confirmed live) -- the query document evidently
+  requests every optional field behind `@include` directives keyed off the
+  variables, so both can be requested together in one round trip rather
+  than needing the separate calls the real web app's screen-by-screen
+  navigation happens to make.
+  Odds are a FRACTION ({numerator, denominator}), not decimal or American
+  -- decimal = 1 + numerator/denominator (e.g. {23,20} -> 2.15). Filter
+  entrants on `isSuspended` (both market- and entrant-level) the same way
+  every other bookie's own suspended-flag is filtered; no case of an
+  actually-suspended price was captured live to confirm the exact shape
+  when one occurs (see section 8), so this app's client also treats a
+  missing/absent price as unavailable, defensively.
+
+GET /gql/router?operationName=SportingInPlayEvents
+    &variables={category,excludeCategoryIds,includeGroupedInPlayEvents,
+                includeInPlayEvents,includeInPlayFilters}
+    &extensions={"persistedQuery":{"version":1,"sha256Hash":
+                "3b5b4043a8534891a2f323673175af773b86d21677298d3354be6a9ed0b389c2"}}
+  Response: { data: { inPlayEvents: { count, filters, events: { nodes: [
+    Event, ... ] } } } }
+  Purpose: the separate in-play feed -- same Event/Market/entrant shape as
+  SportingCategoryScreen above, but flat (no league grouping) and, per
+  live checks, returns every currently-live tennis match with no
+  pagination/truncation (`count` matched `len(events.nodes)` exactly, 28
+  and separately 30 at two different live checks). Disjoint from the
+  upcoming-events call above: `upcomingEventsStatuses:["OPEN"]` on that
+  call excludes anything already LIVE, so this app's client doesn't
+  de-duplicate between the two feeds.
+
+GET /v2/sport/EventCard?id={event uuid, no "SportingEvent:" prefix}
+  Response: { entrants: { {entrant_id}: { id, name, visible, sort_order,
+    market_id } }, event_participants, events: { {event_id}: { id, name,
+    match_status, advertised_start, slug, competition: {id,name,
+    sort_order,region}, market_type_group_ids, market_type_group_markets,
+    market_count, main_markets, market_ids, category_id, participant_ids }
+    }, market_type_groups: { {group_id}: {id,category_id,name [e.g. "Top
+    Markets"|"Set 1 Markets"|"Handicap Markets"|"Games Markets"|"Totals
+    Markets"|"Match Markets"|"Set Markets"], priority, type} }, markets: {
+    {market_id}: { id, event_id, market_type_id, market_status_id, name,
+    advertised_start, actual_start, handicap [nullable], visible,
+    entrant_ids: [...], num_winners } }, markets_allow_cashout: {
+    {market_id}: bool }, prices: { "{entrant_id}:{constant per-call
+    id}:": { odds: {numerator,denominator} } } }
+  Purpose: the match-detail page's one call -- every market (27 for the
+  one pre-match match spot-checked, 67 for a live 3rd-set match) with
+  every entrant and price, all as flat id-keyed dicts rather than nested
+  under their market (contrast every GraphQL response in this doc, and
+  contrast every other bookie's own detail-page shape). Cross-referencing
+  needs `market.entrant_ids` -> `entrants[id]` -> `prices[id + ":" +
+  <the one constant suffix seen across an entire call> + ":"]` -- that
+  middle segment of the price dict's key is the same GUID for every
+  entrant in one response (looks like a per-call price-list/product id);
+  this app's client never reconstructs it, just splits existing price keys
+  on ":" and takes the first segment, so it doesn't matter what that
+  constant actually means. No entrant lacked a price in any live capture
+  (pre-match or mid-3rd-set) to confirm what a genuinely suspended
+  price looks like here -- see section 8.
+  `market.handicap` is a single scalar signed from AWAY's perspective;
+  HOME's own line is its negation -- see section 5, this is the single
+  most non-obvious thing in this whole API and was confirmed by checking
+  odds direction, not assumed from the field name.
+  Needs `content-type: application/json` on the request or 500s -- see
+  section 2.
+
+
+4. SPORT/CATEGORY ID
+-----------------------------
+Tennis category id: "a0b910b8-85f0-4f6e-821d-c9fd9e3bdf93". Not used by
+this app's client -- every relevant query takes the string enum
+`"category":"TENNIS"` directly, not this uuid.
+
+
+5. DATA MODEL SUMMARY / ALIGN_KEY MAPPING
+-----------------------------------------
+Category (Tennis) -> League/Competition (e.g. "WTA Athens" -- Ladbrokes has
+  no intermediate "tour" tier the way TAB splits Competition/Tournament;
+  the league IS the tournament) -> Event (a match) -> Market (e.g. "Match
+  Betting", handicap nullable) -> Entrant (one outcome, price as a
+  fraction, decimal = 1 + numerator/denominator)
+
+Market `name` strings observed (one full pre-match sweep, 27 markets, plus
+a live in-play 3rd-set match's 67-market sweep) and this app's mapping via
+bookviewer.props.ladbrokes_align_key:
+  "Match Betting"                      -> match_winner
+  "Set Handicap" (whole-match, in SETS) -> match_set_handicap
+  "Games Handicap" (whole-match)        -> match_games_handicap
+  "Total Sets" ("2 Sets"/"3 sets")      -> match_total_sets (translated to
+                                            Over/Under a 0.5 threshold, see
+                                            below -- Ladbrokes' own
+                                            selection names are an
+                                            exhaustive count, not an
+                                            Over/Under line, unlike every
+                                            other bookie's own total-sets
+                                            market)
+  "Total Games {n}"                     -> match_total_games
+  "{Player} Total Games {n}"            -> player_games_won (player
+                                            re-attached to the "Over"/
+                                            "Under" selection from the
+                                            market's own name, same problem
+                                            Sportsbet has, see
+                                            sportsbet.py's own
+                                            _PLAYER_TOTAL_GAMES_NAME_RE)
+  "Set {n} Result"                      -> set{n}_winner
+  "Set {n} Handicap" (games, IN that set only) -> set{n}_games_handicap
+  "Set {n} Total Games {m}"             -> set{n}_total_games
+  "Set {n} Correct Score"               -> set{n}_correct_score (per-player
+                                            scoreline, entrants "Barbora
+                                            Krejcikova 6-4" -- aligns with
+                                            Betr/Sportsbet's own set-1
+                                            correct-score markets. Aligned
+                                            for comparison only, NOT
+                                            arb-verified: see
+                                            props.is_verified_market)
+  "{Player} Set {n} Total Games {m}"    -> NOT aligned (per-player,
+                                            per-set total -- observed live
+                                            on an in-play match, e.g.
+                                            "Andrea Pellegrino Set 3 Total
+                                            Games 4.5" -- no equivalent
+                                            category exists in this app's
+                                            vocabulary yet; explicitly
+                                            excluded before the generic
+                                            player_games_won check so it
+                                            doesn't get mislabeled as the
+                                            whole-match version)
+  "Set Betting" ("Antonia Ruzic 2-0") -> match_set_betting
+  "Set {n} score after {m} games" ("Ayla Aksu 4-2"/"Daria Snigur 5-1"/"Draw
+    3-3")                             -> set{n}_score_after_{m}, the per-set
+                                         scoreline checkpoint, aligning with
+                                         Palmerbet/Sportsbet "1st Set Score
+                                         after {m} games" and PlayUp "Set {n}
+                                         Score after {m} Games". Set AND
+                                         games-played both in the key so
+                                         after-2/4/6 never collapse together.
+                                         Aligned for display, NOT arb-verified
+                                         (scoreline-in-label; see
+                                         props.is_verified_market). The level
+                                         "Draw 3-3" tie merges into one row with
+                                         Palmerbet's bare "3-3"/PlayUp's "Tie
+                                         3-3" via props._TIE_LABEL_RE.
+  everything else (Set {n} Tie Break,
+    Set {n} Total Games [bare 3-way bucket, e.g. "6-8 Games"/"9-10
+    games"/"11 or more games" -- NOT an Over/Under shape], Set {n} Total
+    Games Odd/Even, Set {n} Game {m} Winner/Deuce, {Player} to win a set,
+    Either player to lose the first set and win the match)
+                                      -> not on this app's align_key
+                                         vocabulary -- left unaligned,
+                                         rendered under Ladbrokes' own
+                                         market-name label.
+
+SIGNED HANDICAP ATTRIBUTION: "Games Handicap"/"Set Handicap"/"Set {n}
+Handicap" each carry exactly ONE scalar `handicap` field on the market,
+plus two entrants (HOME/AWAY) with no per-entrant line of their own. Which
+entrant gets the field's sign as-is, and which gets its negation, is NOT
+documented anywhere in the payload -- confirmed by cross-checking odds
+direction against known favourites/underdogs on two different live
+matches:
+  - Pre-match, Krejcikova (HOME, moneyline favourite 1.67 vs Sakkari 2.15):
+    "Set Handicap" handicap=-1.5 priced Krejcikova 1.28 / Sakkari 3.45 (a
+    short price for HOME); handicap=+1.5 priced Krejcikova 2.45 / Sakkari
+    1.52 (a short price for AWAY).
+  - Live in-play, Pellegrino (HOME, moneyline heavy underdog 5.75 vs Bueno
+    1.1): "Games Handicap" offered three alternate lines, handicap=-1.5/
+    -2.5/-3.5, priced Pellegrino 6.5/4.5/1.47 respectively -- odds
+    shrinking monotonically as the magnitude grew, exactly as expected if
+    a bigger negative field value means a BIGGER bonus for HOME, not a
+    bigger deficit.
+  Both observations are only consistent with: HOME's own signed line =
+  -handicap; AWAY's own signed line = +handicap. This app's client
+  (_signed_handicap_label in ladbrokes.py) applies exactly that, and
+  nothing else in this integration required this much live cross-checking
+  to pin down.
+
+LABEL CONSTRUCTION: unlike TAB/Sportsbet, Ladbrokes' own entrant `name`
+for Over/Under and handicap markets is bare ("Over", "Under", or just the
+player's display name) with the line value living only on the market's
+own `handicap` field -- this app's client appends it (e.g. entrant "Over"
++ market handicap 21.5 -> label "Over 21.5") rather than finding it
+already embedded in the entrant name the way TAB's "S1 Over 10.5 Games"
+or Sportsbet's "Daniel Merida (-1.5)" do.
+
+TOTAL SETS TRANSLATION: "Total Sets" names its two outcomes by exhaustive
+count ("2 Sets", "3 sets") rather than an Over/Under line -- mathematically
+equivalent for a Bo3 match (only 2 or 3 sets are possible) but a different
+shape from every other bookie's Over/Under 2.5 market. This app's client
+(_sets_count_labels) translates "2 Sets"/"3 sets" to "Under 2.5"/"Over
+2.5" ONLY when there are exactly two entrants whose counts differ by
+one -- no Bo5 (Grand Slam men's) match was captured live to confirm
+whether a 3-outcome ("3 Sets"/"4 Sets"/"5 sets") version exists there; if
+it does, this translation correctly declines to guess (a 3-way count
+can't losslessly become one Over/Under line) and leaves that market
+unaligned instead.
+
+
+6. MATCH PAGE URL
+---------------------
+https://www.ladbrokes.com.au{event.url}
+e.g. https://www.ladbrokes.com.au/sports/tennis/wta-athens/barbora-krejcikova-vs-maria-sakkari/29846de0-83db-41ce-b05e-8770321cbeb1
+Not reconstructed from slugs at all -- unlike TAB (competition/tournament/
+match name path segments) or Sportsbet (this app's own slugify()), the
+event's own `url` field on every GraphQL Event node already IS the full
+relative match-page path, verbatim. This app's client stashes it onto
+event_id at fetch time (joined with "|" to the bare uuid EventCard needs)
+rather than rebuilding it from competition/player names, since EventCard
+itself doesn't return a reusable full path (its own `events[id].slug` is
+just the last path segment, with no competition slug alongside it to
+rebuild the rest).
+
+
+7. SECURITY / PRIVACY OBSERVATIONS
+-------------------------------------
+- No API key/bearer token anywhere. No cookies required for any endpoint
+  in section 3 -- confirmed live with a fully cookie-less session.
+- Response bodies contain odds/listing data only; no PII observed.
+- This is the only bookie in this app with no bot-mitigation layer at all
+  to route around (contrast Betr/TAB's Akamai/Cloudflare TLS-fingerprint
+  gates) -- Cloudflare fronts the host but doesn't challenge these calls.
+
+
+8. LIVE VERIFICATION (post-capture)
+----------------------------------------
+After building the client from this HAR, the following were checked
+directly against the live site (not just the capture) to confirm
+assumptions before relying on them:
+  - Replaying a captured SportingCategoryScreen GET verbatim (full URL,
+    persisted-query hash included) with a bare `requests.get` and NO
+    headers at all still returns 200 with full, current odds data.
+  - EventCard needs `content-type: application/json` specifically -- with
+    it, 200 and full data; without it, HTTP 500 with body "unsupported
+    content-type".
+  - upcomingEventsCount=250 on SportingCategoryScreen returns every match
+    in every currently-open tennis league (34 leagues, largest 11 matches)
+    with no truncation, confirming 250 is comfortably above any real
+    tennis league's live match count.
+  - SportingInPlayEvents' `count` field matched the actual number of event
+    nodes returned exactly on two separate live checks (28, then 30) --
+    no pagination needed.
+  - A deliberately-wrong persisted-query hash returns HTTP 200 with body
+    `{"errors":[{"message":"PersistedQueryNotFound",...}]}` rather than
+    any 4xx/5xx -- confirms this app's client must check the response
+    body's own `errors` key, not just the HTTP status, to detect a stale
+    hash (see the module docstring in ladbrokes.py for what happens if
+    this occurs and why there's no fallback).
+  - The signed-handicap attribution in section 5 was cross-checked against
+    two independently-fetched live EventCard responses (one pre-match
+    favourite, one live-in-play heavy underdog), not just the original
+    capture -- both were required to be sure the sign convention wasn't
+    coincidental to one match's particular odds shape.
+  - No live match captured (pre-match or 3rd-set in-play) ever had an
+    entrant missing from its own market's `entrant_ids` list, nor any
+    entrant present without a corresponding `prices` entry -- meaning a
+    genuinely suspended selection's exact shape on this endpoint remains
+    unconfirmed; this app's client treats a missing price defensively
+    (skip that outcome) rather than assuming it can't happen.
+
+
+SAME-GAME MULTI PRICING
+-----------------------
+See docs/sgm_pricing.txt (endpoint, payload, ids; verified 2026-11-12).

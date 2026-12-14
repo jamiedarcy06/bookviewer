@@ -1,0 +1,28 @@
+Palmerbet — NRL (Rugby League)
+Verified live 2026-07-24 (Newcastle Knights v Sydney Roosters, 15 fixtures). ~190 markets/match.
+
+Same 3-tier REST / own palmerbet_nrl_align_key as AFL.
+
+IDs / filter:
+  sport root id = cf404de1-1953-4d55-b92e-4e022f186b22, sportType = "RugbyLeague"
+  paths breadcrumb title == "NRL"  (exclude England Championship / Super League siblings)
+
+Moneyline: "Match Result" 2-way, no Draw -> match_winner. VERIFIED.
+
+Market title -> align_key  [palmerbet_nrl_align_key]:
+  Match Result             -> match_winner
+  Line                     -> nrl_line            (board-inline)
+  Total Score              -> nrl_total_points     (board-inline)
+  Total Tries              -> nrl_total_tries
+  1st Half Points          -> nrl_first_half_total_points
+  2nd Half Points          -> nrl_second_half_total_points
+  {Team} Total Points      -> nrl_team_total_points  (reattach team; guarded — "{Team} 1st Half
+                              Total Points" contains "half" -> namespaced, no team+half key)
+  {Team} Total Tries       -> nrl_team_total_tries   (reattach team)
+  Anytime Tryscorer / To Score N or More Tries -> nrl_player_tries (split per player, thr 1 / N)
+  {Player} Points Scored   -> nrl_player_points  (cumulative "{Player} to Score N+ Points"
+                              outcomes -> split per outcome via palmerbet_nrl_points_outcome)
+  Total Points bands / Odd-Even / margins / tryscorer-order / half-tries -> palmerbet_only:...
+
+Same clean-Over/Under guard as AFL: exact-points "{Team} - Exact N Points" band markets that
+map to a team-total key are bounced to palmerbet_only.

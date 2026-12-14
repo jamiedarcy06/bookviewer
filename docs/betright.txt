@@ -1,0 +1,176 @@
+BETRIGHT.COM.AU API — REVERSE-ENGINEERED NOTES
+================================================
+Source: hars/www.betright.com.au_Archive [26-07-22 11-24-39].har
+  (83 total entries; the load-bearing ones are to next-api.betright.com.au/Sports)
+Captured: 2026-07-22, single short session, Sydney/AU vantage point.
+Plus a full live sweep of the tennis board done the same day while writing the
+client (all 18 open tournaments, 75 head-to-head fixtures, every market of each).
+Host under test: next-api.betright.com.au
+This is an UNOFFICIAL, traffic-derived reference. No official docs were consulted;
+field meanings are inferred from observed values. Endpoints/shapes may change.
+
+
+1. OVERVIEW
+-----------
+www.betright.com.au serves live odds from a small cluster of hosts:
+
+    next-api.betright.com.au    -- the sports odds API (all match/market data)
+    cms-api.betright.com.au     -- Umbraco CMS (images, dictionary, page content)
+    hubs-api.betright.com.au    -- SignalR websocket hub (live price push, /event/negotiate)
+
+Only next-api is used by this client. It is a plain, unversioned camelCase REST
+API (ASP.NET-ish backend). No auth, no cookies, no bot-mitigation gate on these
+read-only GETs -- confirmed live, a bare requests.Session with just an
+Origin/Referer header gets a normal 200 with full data. (Contrast betr.py, which
+needs curl_cffi TLS impersonation to clear Cloudflare on the BlueBet host.)
+
+The SignalR hub (hubs-api) is how the real site keeps prices live after the
+initial REST load; this client ignores it and just re-polls the REST endpoints
+each cycle, same as every other bookie here.
+
+
+2. THE THREE ENDPOINTS THIS CLIENT USES
+----------------------------------------
+All under https://next-api.betright.com.au/Sports/ :
+
+(a) EventType                       -- sport list. Tennis is eventTypeId=104
+    (eventTypeDesc "Tennis"). Master sport grouping masterEventTypeId=2 = "Sports".
+    Not called at runtime (104 is a constant), but this is where it came from.
+
+(b) MasterCategory?eventTypeId=104  -- the WHOLE tennis tree, nested:
+        { eventTypeDesc, eventTypeId, masterCategories: [
+            { masterCategoryId, masterCategory (=country, e.g. "Portugal"),
+              categories: [
+                { categoryId, categoryName (=tournament, e.g. "ATP Estoril"),
+                  masterEvents: [ {masterEventId, masterEventName, ...} ] } ] } ] }
+    IMPORTANT: at this level `markets` is ALWAYS [] -- no prices, and no param
+    changes that (tried WithLevelledMarkets/withLevelledMarkets/includeMarkets
+    live; all 200 but still no markets, unlike BlueBet's MasterCategory which
+    DOES inline markets with WithLevelledMarkets=true -- different backend).
+    So this call is used ONLY to discover which tournaments hold real fixtures.
+    masterEventClassName distinguishes them: "Match" = a head-to-head fixture we
+    can price; "Futures" = an outright/antepost market (markets stays []). The
+    client collects the categoryIds that contain at least one "Match".
+    (Odd quirk: h2HOutcomeCount reads 0 here even for Match-class events; it's
+    populated (=2) in the Category response below. Don't rely on it in this call.)
+
+(c) Category?categoryId=N           -- every match in ONE tournament, SAME nested
+    shape as MasterCategory, but now each masterEvent carries its moneyline in
+    `markets` as a FLAT list of individual outcomes (NOT grouped by market):
+        markets: [
+          {eventId, eventName:"Match Result", outcomeId:1, outcomeName:"Hugo Gaston",
+           marketTypeCode:"WIN", price:2.48, points:0.0, ...},
+          {eventId, eventName:"Match Result", outcomeId:2, outcomeName:"Titouan Droguet",
+           marketTypeCode:"WIN", price:1.54, ...} ]
+    For tennis, the only market here is "Match Result" and it always has exactly
+    two outcomes: outcomeId 1 = side A, outcomeId 2 = side B (checked across the
+    whole board). A Futures master event has markets:[] and is skipped. `price`
+    is ALREADY decimal odds. Building the overview = one Category call per
+    tournament (18 live), preceded by the one MasterCategory call = ~19 GETs/poll.
+
+(d) MasterEventEvents?masterEventId=N -- ONE match's full market breakdown:
+        { masterEvent:{...}, events:[ ...one per market... ], masterCategory, groupLinks }
+    Each `events` entry is a market:
+        {eventId, eventName, eventClass, groupName, groupTypeCode,
+         outcomes:[ {outcomeId, outcomeName, price, points, ...} ]}
+    `price` is decimal. `points` is 0.0 on every outcome -- the line value is
+    NOT in a numeric field, it's spelled into the label text (see section 4).
+    This is the detail-tab call, and (via the base class default loop) the
+    background scanner's per-match call -- there is no bulk detail endpoint.
+
+The stable per-match id used everywhere in this app is `masterEventId`. (A
+"Match Result" market also has its own `eventId`, e.g. 60783958, but detail is
+keyed on the master id, so NormalizedEvent.event_id carries the master id.)
+
+
+3. NAMES
+--------
+Player names are natural order "First Last" ("Hugo Gaston"), taken straight from
+the Match Result outcomes (outcomeId 1/2) rather than by splitting
+masterEventName on " v " -- so a name that itself contained " v " couldn't break
+the split. Doubles are "A/B v C/D" with full names slash-joined
+("Abhinav Sanjeev Shanmugam/Manish Sureshkumar v Shanker Heisnam/Arjun Rathi"),
+which text_normalize handles. No surname-first / comma forms were seen (unlike
+PointsBet). Verified live: 74 of 75 fixtures matched betr with 0 ambiguous.
+
+
+4. MARKET VOCABULARY (verified by sweeping all 75 fixtures)
+------------------------------------------------------------
+Exactly 13 distinct eventClass values across the whole live board. The line
+value always lives in the OUTCOME label (and, for the ladder markets, in
+eventName too), never in `points` (which is always 0.0). This means outcome
+labels are already self-describing in the exact shape the shared clustering
+wants -- so betright.py passes outcomeName straight through with no
+re-attachment or handicap-sign reconstruction (contrast ladbrokes/pointsbet).
+
+MAPPED (props.betright_align_key, keyed on eventClass):
+  "Match Result"                    -> match_winner        outs: "Hugo Gaston" / "Titouan Droguet"
+  "Set Betting"                     -> match_set_betting   outs: "Hugo Gaston 2-0", "Titouan Droguet 2-1"
+  "Handicap Games"                  -> match_games_handicap  eventName "Games Handicap +4.5";
+                                                             outs "Hugo Gaston +4.5" / "Titouan Droguet -4.5"
+                                                             (one market per line -> a ladder of lines)
+  "Total Games Over/Under"          -> match_total_games   eventName "Total Games Over/Under +20.5";
+                                                             outs "Over 20.5" / "Under 20.5" (a ladder)
+  "First/Second/... Set Winner"     -> set{n}_winner       outs: player names
+  "First/... Set Total Games Over/Under" -> set{n}_total_games   outs "Over 10.5"/"Under 10.5" (a ladder)
+  "First/... Set Correct Score"     -> set{n}_correct_score  outs "Hugo Gaston 6-0" (per-player scoreline)
+
+Set number is spelled as an ORDINAL WORD into the class ("First Set ...",
+"Second Set ..."); parsed First..Fifth -> 1..5.
+
+NAMESPACED (betright_only:{eventName}, render unpaired, never arb):
+  "Player To Win A Set"             -- Yes/No; the class is shared by BOTH players'
+                                       markets, so it MUST namespace on eventName
+                                       ("Ignacio Buse To Win A Set") or the two
+                                       players merge into one Yes/No category.
+  "Total Games Odd Or Even"         -- eventName "Total Games Odd/Even"; Even/Odd.
+  "First Set Score Double Chance"   -- matches the "First Set ..." prefix but its
+                                       remainder isn't a mapped market, so it
+                                       falls through to the namespaced fallback.
+
+NOT OFFERED anywhere on the board (so those canonical keys never arise, and were
+deliberately NOT guessed at an unobserved name -- mislabelling is worse than
+leaving unpaired):
+  * whole-match Set Handicap (sets handicap)
+  * Total Sets (over/under N.5 sets)
+  * per-set games handicap (set{n}_games_handicap)
+If BetRight adds any later, it'll namespace and render unpaired until the name
+is confirmed and added to the map. All current fixtures are best-of-3, so only
+First/Second Set markets appear; the ordinal parser covers Third..Fifth for the
+Grand Slam best-of-5 case that wasn't in this capture.
+
+
+5. is_live
+----------
+No live/in-play boolean anywhere in these responses (the SignalR hub, not the
+REST feed, is where the site learns a match is in-play). So the client derives
+it: is_live = start_time <= now(UTC), using minAdvertisedStartTimeUtc. A
+heuristic, but is_live is only a display flag here, not a matching input.
+
+
+6. match_url
+------------
+Deep link to the match page, e.g. (a real URL the user supplied, which this
+reproduces exactly):
+
+    https://www.betright.com.au/sport/tennis/104/serbia/409/itf-w15-kursumlijska-banja/102620/andrea-obradovic-v-maria-golovina/2031470
+
+Schema: /sport/tennis/{eventTypeId}/{country}/{masterCategoryId}/{tournament}/{categoryId}/{sideA-v-sideB}/{masterEventId}
+  country / tournament : masterCategoryName / categoryName, slugified (lowercased,
+                         each run of non-alphanumerics -> one hyphen): "Serbia"
+                         -> "serbia", "ITF W15 Kursumlijska Banja" ->
+                         "itf-w15-kursumlijska-banja".
+  {sideA-v-sideB}      : the two player names joined by " v " then slugified,
+                         "Andrea Obradovic v Maria Golovina" ->
+                         "andrea-obradovic-v-maria-golovina".
+  masterCategoryId, categoryId, masterEventId : the numeric ids, all carried on
+                         NormalizedEvent.event_id ("masterEventId|masterCategoryId|categoryId").
+
+The trailing masterEventId is what actually resolves the match: the site is a
+client-side-routed SPA that returns the same shell (HTTP 200, homepage og:url,
+empty <title>) for EVERY path, so the human-readable {sideA-v-sideB} slug is
+cosmetic (the tournament path segments likewise). It's built to match the
+confirmed example anyway. (Umbraco's route TEMPLATE for this page is
+/sport-event/, seen in the RouteContent calls -- a CMS template, not the dynamic
+id route.) NOTE: an earlier version of this client linked only to the tournament
+page /.../{categoryId}; the user then supplied the full per-match URL above.

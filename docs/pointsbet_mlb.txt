@@ -1,0 +1,99 @@
+POINTSBET MES API — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of api.au.pointsbet.com (curl_cffi impersonation, see pointsbet.py's module
+docstring) on 2026-07-23. See pointsbet.txt for the general API shape -- this file only
+covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+GET /api/v2/sports/baseball/competitions ("baseball" sport slug) returns every baseball
+league PointsBet carries in one response -- MLB (5 games), MLB Futures, Japanese NPB, Korean
+KBO, Taiwanese CPBL -- filtered to competition name == "MLB".
+
+2. THE LISTING HAS NO PRICES AT ALL -- MLB NEEDS ONE CALL PER MATCH EITHER WAY
+--------------------------------------------------------------------------------------
+Unlike tennis, whose competition-events listing embeds a `fixedOddsMarkets` array with the
+moneyline inline, MLB's listing carries `fixedOddsMarkets: []` for every event -- verified
+live, zero exceptions across all 5 games. Both the moneyline AND every match's props can only
+come from the per-match detail call, `/api/mes/v3/events/{key}` -- which conveniently returns
+the exact same top-level event shape (homeTeam/awayTeam/competitionName/startsAt) the listing
+does, PLUS the real fixedOddsMarkets array, so bookies/pointsbet.py's fetch_mlb_board makes
+that one call build both the moneyline event and its props together, rather than fetching each
+match twice (once from a fetch_mlb_events-only pass, once from fetch_mlb_all_props). Same
+combined-fetch shape TAB's MLB client needed for an analogous reason (see docs/tab_mlb.txt).
+
+3. THE MONEYLINE eventClass DIFFERS -- A REAL BUG CAUGHT LIVE
+--------------------------------------------------------------------
+MLB's moneyline market carries eventClass "Moneyline OF" (OddsFactory-fed), not tennis's
+"Match Result". A first pass reused _to_normalized unchanged (money_line_event_class still
+hardcoded to "Match Result"), which never matches any MLB market -- every MLB event silently
+showed odds_a/odds_b as None on the overview grid. Caught immediately by checking the actual
+fetch_mlb_events() output, not by reasoning about the mapping in isolation. Fixed by adding
+money_line_event_class as a parameter, same shape TAB's/Ladbrokes'/TabTouch's MLB clients
+already use for their own differently-named moneyline markets.
+
+4. MARKET SHAPE
+-----------------
+Verified against a real match's full per-match detail sweep (96 markets):
+
+  Moneyline OF                    -> match_winner
+  Run Line                        -> game_run_line   (primary line)
+  Alternate Run Line              -> game_run_line   (see section 5)
+  Total Runs OF                   -> game_total_runs (primary line)
+  Alternate Total Runs OF         -> game_total_runs (see section 5)
+  Total Runs - HOMETEAM OF        -> team_total_runs (bare Over/Under -- team name
+  Total Runs - AWAYTEAM OF        -> team_total_runs  reattached from eventName, e.g.
+                                                        "San Diego Padres Total Runs")
+  Run Line - First 5 Innings OF   -> first5_run_line
+  Total Runs - First 5 Innings OF -> first5_total_runs
+
+Verified zero collision with the tennis vocabulary in BOTH directions (checked the full
+unique eventClass list from the live sweep against every existing tennis key) -- the
+"End Of Ninth Innings Result"-style trap Betright's MLB client hit (see docs/betright_mlb.txt
+section 4) doesn't recur here, so this shares pointsbet_align_key rather than needing a
+separate function. MLB's OddsFactory-fed classes mostly carry a trailing " OF" marker that
+tennis's OddsFactory classes never do (e.g. "Sets Handicap"), which is what keeps the two
+vocabularies apart even though both come from the same underlying feed provider.
+
+Not mapped: Total Runs - Exact/Bands/Odd-Even (whole-game and per-team), Total Runs - 3-Way
+(and its Alternate sibling), Winning Margin - Bands/Exact, "Moneyline - First 5 Innings OF"
+(clean two-way, no Draw -- same reasoning as Betr/Betright's identical MLB market), "Moneyline
+- 3-Way OF" (a genuinely different whole-game 3-way market, not an alt-spelling of the 2-way
+moneyline), per-innings markets (1st/3rd/5th/7th variants beyond first-5), player props.
+
+5. "ALTERNATE" MARKETS NEEDED ZERO NEW CODE -- _split_lines ALREADY HANDLES THEM
+----------------------------------------------------------------------------------------
+"Alternate Run Line" is ONE market flattening 8 alt lines x 2 sides into 16 outcomes (verified
+live) -- exactly the shape bookies/pointsbet.py's existing _split_lines was already built to
+take apart for tennis's OddsFactory-fed ladders (its own docstring specifically describes this
+"whole ladder in one market" problem). Mapping "Alternate Run Line" to the same game_run_line
+key as the primary "Run Line" needed no new splitting logic at all -- _split_lines' generic
+(line value, subject-or-Over/Under slot) grouping is already sport-agnostic.
+
+6. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live PointsBet + BetRight + Betr + Ladbrokes + TabTouch + TAB
++ Sportsbet + Polymarket + Kalshi MLB boards: all 5 of PointsBet's live games matched
+correctly against all eight other bookies (all 9 bookies present in every group), 0 false
+positives.
+
+7. PLAYER/PITCHER PROPS -- ADDED 2026-07-23's SECOND SWEEP
+------------------------------------------------------------
+Every MLB player/pitcher-prop eventClass is a SINGLE market document bundling every player's
+own outcomes together (e.g. "Player Hits OF" carries all 14 batters' Over/Under pairs in one
+28-outcome array) -- this is exactly the shape _split_lines' generic (line value, subject-or-
+Over/Under slot) grouping gets WRONG: since no two players' outcomes ever collide on slot, it
+would pack them all into one line, making unrelated players look like complementary legs of
+one market. bookies/pointsbet.py's _mlb_player_prop_lines groups explicitly by (subject,
+point) instead. `points` is already the correct threshold on every outcome, including the
+win-only "N+" ladder rungs ("Chris Sale 3+" carries points=2.5, not 3).
+
+  Player Hits OF -> player_hits, Player Hits Single/Double/Triple -> player_singles/doubles/
+  triples, Player Runs Batted In OF -> player_rbis, Player Stolen Bases OF ->
+  player_stolen_bases, Player home runs OF / Player 2+ Home Runs -> player_home_runs, Player
+  Hits + Runs + RBIs -> player_hits_runs_rbis, Pitcher Strikeouts OF / Alternate Pitcher
+  Strikeouts -> pitcher_strikeouts.
+
+"Pitcher To Record The Win OF" (a single win-only "C. Sale To Record The Win" outcome, a
+starting-pitcher-matchup proposition) is deliberately left unmapped -- a different shape, no
+confirmed equivalent vocabulary yet.

@@ -1,0 +1,97 @@
+BETRIGHT NEXT-API — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of next-api.betright.com.au on 2026-07-23. See betright.txt for the general API
+shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+No sport-listing endpoint found (EventTypes/Sports both 404). Found by probing small
+eventTypeIds (90-130) against MasterCategory and reading real event names back -- 103 returns
+baseball fixtures. MasterCategory groups every baseball league (NPB/KBO/TBL/MLB) under this
+one id; results filtered to categoryName == "MLB" (categoryId 2077 on this sweep, 5 games).
+
+2. NAME SEPARATOR AND masterEventClassName -- ONE INCONSISTENCY BETWEEN TWO ENDPOINTS
+-------------------------------------------------------------------------------------------
+masterEventName uses "Away @ Home" ("San Diego Padres @ Atlanta Braves"), same convention as
+Betr's MLB client (see docs/betr_mlb.txt) -- plausibly the same underlying odds feed provider,
+and, tellingly, the SAME OutcomeId-1-is-the-home-team quirk (see section 3).
+
+masterEventClassName for a genuine fixture is "Match" (singular) at the MasterCategory TREE
+level -- identical to tennis's own filter -- but "Matches" (plural) on the per-match object
+returned by the Category DETAIL endpoint for that SAME event. A real API inconsistency between
+the two endpoints, not a typo: caught live when filtering the tree by "Matches" (copied from
+what the detail response showed) returned zero events -- _mlb_category_ids walks the TREE, so
+it uses "Match", matching tennis's constant exactly, not "Matches".
+
+3. THE MONEYLINE READ IS ALREADY SAFE AGAINST BETR'S BUG -- BY DESIGN, NOT BY LUCK
+------------------------------------------------------------------------------------------
+Verified live: OutcomeId 1 is "Atlanta Braves" (the HOME/second team in the "@" split), same
+reversed-order quirk Betr's MLB client hit (see docs/betr_mlb.txt section 2). Betright's
+EXISTING tennis code was already immune to this, though: it never splits masterEventName at
+all -- side_a/odds_a always come from the SAME outcome object (outcomeId 1's own outcomeName
++ price together), so there's no risk of a name and an unrelated price disagreeing regardless
+of which team Betright calls "1". _to_normalized_mlb reuses this exact shape, just reading the
+MLB moneyline's own event name ("Money Line", not tennis's "Match Result" -- see section 4).
+
+4. A REAL EVENTCLASS COLLISION -- WHY THIS GETS ITS OWN betright_mlb_align_key
+------------------------------------------------------------------------------------
+Verified live, and this is the one that actually shipped-then-got-caught: MLB's "End Of Ninth
+Innings Result" market (a 3-way home/draw/away scoreline-after-9-innings proposition, real
+since baseball can be tied after 9) carries eventClass "Match Result" -- THE EXACT STRING
+tennis's moneyline uses. A first pass shared betright_align_key the way ladbrokes.py's does
+(verified safe there by checking new-MLB-keys-vs-old-tennis-keys in both directions); that
+check missed this one because "Match Result" already existed on the tennis side and the
+question "does an MLB market reuse an already-mapped tennis string with a different meaning"
+wasn't asked as explicitly as "do the new MLB strings collide with old tennis ones". The bug
+only surfaced by inspecting the actual BUILT categories -- match_winner had 2 lines instead of
+1, and the second carried a "Draw" outcome -- not from the mapping logic in isolation, which
+looked fine on its own. Fixed by giving MLB a fully separate betright_mlb_align_key function
+(same fix TAB's "Line" collision needed), so no MLB eventClass can ever fall through to a
+tennis mapping by accident, in either direction, regardless of what string it happens to share.
+
+5. MARKET SHAPE
+-----------------
+Verified against a real match's full MasterEventEvents sweep (174 events):
+
+  Money Line                          -> match_winner
+  Run Line                            -> game_run_line   (4 alt-line markets)
+  Total Runs Over/Under               -> game_total_runs (5 alt-line markets)
+  Run Line - After 5 Innings          -> first5_run_line
+  Total Runs - After 5 Innings Over/Under -> first5_total_runs
+  Home Team Total Runs Over/Under     -> team_total_runs (bare Over/Under outcomes -- team
+  Away Team Total Runs Over/Under     -> team_total_runs  name reattached from eventName,
+                                                            e.g. "Atlanta Braves Total Runs
+                                                            Over/Under 3.5", not the outcome)
+
+"1st 5 Innings Money Line" (clean two-way, no Tie outcome, same shape as Betr's identical MLB
+market) is deliberately left unmapped -- no other bookie ships a directly comparable 2-way
+first-5-innings winner yet. Not mapped: End Of Ninth Innings Result, Double Result (Half-Time/
+Full-Time), Next Team To Score, Race to N Runs, 1st/3rd Innings Money Line, Total Runs After
+Innings 3/7 Over/Under (two differently-shaped variants of this seen), Home-Runs After Innings
+5 Over/Under (whole-game and per-team), Player Home-Runs.
+
+6. match_url: LEFT UNVERIFIED (RETURNS None FOR MLB)
+----------------------------------------------------------
+Same reasoning as every other AU bookie's MLB rollout: the existing match_url hardcodes
+"/sport/tennis/{eventTypeId}/...", so applying it to an MLB event would build a wrong-sport
+URL rather than none. No MLB page URL confirmed against a real page yet.
+
+7. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Betright + Betr + Ladbrokes + TabTouch + TAB + Sportsbet
++ Polymarket + Kalshi MLB boards: all 5 of Betright's live games matched correctly against all
+seven other bookies (all 8 bookies present in every group), 0 false positives.
+
+8. PLAYER/PITCHER PROPS -- ADDED 2026-07-23's SECOND SWEEP
+------------------------------------------------------------
+Each of these eventClasses is one player's own event already (eventName "Player Hits - Ozzie
+Albies (ATL)"), but its Outcomes bundle that player's whole "N+" ladder together ("Ozzie
+Albies 1+", "...2+", "...3+") -- rungs are NOT mutually exclusive with each other, so
+bookies/betright.py's _build_categories splits them into one PropLine per (player, threshold)
+via mlb_player_over_label, same fix and same shape as Betr's identical market family.
+
+  Player Hits -> player_hits          Player Stolen Bases -> player_stolen_bases
+  Player Home-Runs -> player_home_runs  Player Batters Struck Out -> pitcher_strikeouts
+  Player Runs Batted In -> player_rbis   Player Hits Allowed -> pitcher_hits_allowed
+  Player Doubles -> player_doubles       Player Walks Allowed -> pitcher_walks_allowed
+  Player Singles -> player_singles       Player Total Bases -> player_total_bases

@@ -1,0 +1,183 @@
+*** DISABLED (2026-07-27) -- DO NOT RE-ENABLE WITHOUT A PRICE-SOURCE FIX ***
+Palmerbet racing is turned OFF (PalmerbetClient._fetch_racing_board_rest_unreliable
+is deliberately NOT the fetch_racing_board override, so supports_racing() is False).
+The field alignment parses correctly, but the REST snapshot prices below are
+UNRELIABLE: a live 100+-runner cross-book audit found every state feed 54-68% off a
+13-book consensus, wildly and inconsistently (a 3.2 shot read 20.1/NSW, 3.0/VIC,
+17.6/QLD at the same instant). Fed to the dutch it fabricated arbs on half the card.
+The real live prices ride a SignalR hub the REST snapshot does not track; wire that,
+re-audit against consensus, then rename the method back. Endpoint notes below stand.
+
+PALMERBET RACING (fixture.palmerbet.online) — NOTES FOR THE RACING CLIENT
+==========================================================================
+Live probing on 2026-07-26 (evening, AU vantage). See palmerbet.txt for the
+general sports-fixture API shape and the Cloudflare per-__cf_bm rate handling
+this racing path reuses. Every field below was read off a real 200 response,
+not guessed. No racing traffic appears in this repo's palmerbet HAR (it is a
+page/session capture), so the endpoints were recovered from the site's own
+compiled JS (main.*.js, the RacingService) and confirmed live.
+
+This is an UNOFFICIAL, traffic/JS-derived reference; shapes may change.
+
+
+1. FINDING THE ENDPOINT
+------------------------
+Racing lives on a WHOLLY SEPARATE path family from the sports fixture API the
+tennis/MLB/AFL/NRL/NFL paths use:
+
+    /fixtures/sports/...   <- the sports fixture API (other sports)
+    /fixtures/racing/...   <- racing (this file), same host fixture.palmerbet.online
+
+Recovered from the compiled RacingService in main.*.js:
+
+    _racingPath = "/fixtures/racing/"
+    getNextToJump(raceTypes[], pageSize) -> GET /fixtures/racing/nexttojump?pageSize=&raceTypes=...
+    getMeetings(date, raceType)          -> GET /fixtures/racing/{date}/{raceType}
+    getRaceMarket(marketId, raceType)    -> GET /fixtures/racing/{raceType}/markets/{marketId}
+    RaceEventType enum = "HorseRacing" | "HarnessRacing" | "GreyhoundRacing"
+
+Racing calls carry ONLY ?channel=website. They do NOT take the sportType param
+the sports API requires — passing sportType is a sports-only gate, and the
+racing meetings endpoints 400 ("Unacceptable race types") on unknown values.
+The client reuses the same curl_cffi Firefox-impersonation session and the
+on-429 token rotation as the sports path (_racing_get mirrors _get minus the
+sportType merge), so racing calls share the one per-bookie rate budget/cooldown.
+
+
+2. MEETINGS LISTING  ->  the day's card, NO odds
+-------------------------------------------------
+    GET /fixtures/racing/{YYYY-MM-DD}/HorseRacing?channel=website
+
+The date path segment is the AU calendar date; the client sweeps today AND
+tomorrow (board_dates) so a late-night board fills from tomorrow's early races.
+One call returns every thoroughbred meeting for that date (AU + international).
+
+Response shape (only the fields the client reads shown):
+
+    {
+      "meetings": [
+        {
+          "venue": { "id": "...", "title": "Devonport",
+                     "_links": [ { "href": "/fixtures/racing/2026-07-26/HorseRacing/DEVONPORT" } ] },
+          "country": "AU",              # jurisdiction -> AU filter (2-letter)
+          "state": "TAS",
+          "classification": "Metropolitan",
+          "races": [
+            {
+              "eventId": "5e5ecafd-...",     # race UUID
+              "number": 1,                   # race number
+              "title": "Goodstone Group Maiden",
+              "status": "Final",             # "Open"|"Final"(resulted)|...
+              "startTime": "2026-07-26T01:45:00Z",   # scheduled jump (ISO, aware-UTC)
+              "hasFixedOdds": true,
+              "numberOfRunners": 8,
+              "_links": [ { "rel": "self",
+                 "href": "/fixtures/racing/2026-07-26/HorseRacing/DEVONPORT/1" } ]
+            }, ...
+          ]
+        }, ...
+      ]
+    }
+
+  meeting.country: "AU" for the domestic card. The client keeps only "AU"
+  (international meetings — Munich/Istanbul/etc. — carry no local prices to arb).
+
+  The listing carries NO runner odds. Each race's `_links[0].href` is the
+  per-race path; suffix it with "/markets" for the field + prices (section 3).
+  Races are filtered by the shared RACING_JUMP_GRACE..RACING_BOARD_HORIZON
+  window on startTime (which also drops resulted "Final" races, being in the
+  past) and by hasFixedOdds, then sorted by startTime and capped at
+  RACING_MAX_RACES.
+
+
+3. RACE DETAIL (field + odds)
+------------------------------
+    GET /fixtures/racing/{date}/HorseRacing/{VENUE}/{number}/markets?channel=website
+
+(the meetings-race self href + "/markets"). Returns the race WITH its markets
+inline:
+
+    {
+      "race": {
+        "eventId": "bed4959e-...",           # -> RaceEvent.event_id
+        "number": 1,                         # -> RaceEvent.race_number
+        "startTime": "2026-07-27T02:00:00Z", # -> RaceEvent.start_time
+        "venue": { "title": "Ballarat" },    # -> RaceEvent.venue
+        "country": "AU",                     # -> RaceEvent.country
+        "state": "VIC",
+        "markets": [
+          { "title": "Place", "outcomes": [ ... ] },
+          { "title": "Win",   "outcomes": [ ... ] }
+        ]
+      }
+    }
+
+  The "Win" market's outcomes ARE the field. Each outcome:
+
+    {
+      "runnerNumber": 1,             # SADDLECLOTH number -> RaceRunner.number
+      "title": "Deputy John Stone",  # horse name        -> RaceRunner.name
+      "status": "Active",            # "Active" | "Inactive"(=SCRATCHED)
+      "prices": [
+        { "name": "NSW", "priceSnapshot": { "current": 11.5, ... } },
+        { "name": "VIC", "priceSnapshot": { "current": ... } },
+        { "name": "QLD", "priceSnapshot": { "current": ... } }
+      ]
+    }
+
+  The "Place" market has the same outcome shape; the client matches it onto the
+  runner by runnerNumber for place_odds.
+
+  NOTE: this priced endpoint's `race` object does NOT include a runners array
+  (barrier/isScratched live only on the plain /fixtures/racing/{...}/{number}
+  call WITHOUT /markets). Barrier is display-only, so to keep the sweep at one
+  call per race the client uses only /markets and leaves RaceRunner.barrier
+  None. Scratched is still carried, from the outcome status (below).
+
+
+4. ODDS / SCRATCHED MAPPING (no conversion needed)
+---------------------------------------------------
+  Price jurisdiction: outcomes carry a separate current price per state
+  (NSW/VIC/QLD). The client reads the NSW entry only — matching the app's NSW
+  vantage everywhere else (tab.py jurisdiction=NSW, Betfair NSW commission). A
+  runner with no NSW price yields None (never silently using another state's
+  price, which could differ and fabricate an arb).
+
+  RaceRunner.win_odds   = Win.outcome  NSW priceSnapshot.current  (ALREADY DECIMAL)
+  RaceRunner.place_odds = Place.outcome NSW priceSnapshot.current (ALREADY DECIMAL)
+  RaceRunner.number     = outcome.runnerNumber
+  RaceRunner.name       = outcome.title
+  RaceRunner.scratched  = (outcome.status != "Active")
+  RaceRunner.barrier    = None (see section 3)
+
+  current <= 1.0 (0.0 is common for an outsider not-currently-priced, or a
+  scratched runner) is treated as "no price" -> None, exactly as _is_priced
+  gates a suspended sports outcome. Scratched is a SEPARATE signal (status
+  "Inactive"): a scratched runner has current 0.0 AND status "Inactive". An
+  Active-but-0.0 runner (temporarily unpriced) yields win None, scratched False
+  — which leaves the field uncoverable in the dutch (racing.py) rather than
+  fabricating an arb.
+
+  Cross-check: "Inactive" == scratched was confirmed against CrownBet, which
+  flags the identical horse (e.g. Ferradura, Ballarat R1) as "SCRATCHED".
+
+
+5. LIVE VERIFICATION (2026-07-26 evening AU, for 2026-07-27 card)
+------------------------------------------------------------------
+fetch_racing_board() -> 18 AU thoroughbred races, 247 runners, 16 scratched,
+214 with a win price, 203 with a place price. Sample:
+
+    palmerbet 'Ballarat' R1  country=AU  start=2026-07-27T02:00:00+00:00  #runners=14
+       #1 Deputy John Stone   win=11.5  place=81.7  scratched=False barrier=None
+       #2 Pull My Finger      win=2.9   place=3.2   scratched=False barrier=None
+       #3 Strum               win=81.0  place=40.8  scratched=False barrier=None
+    palmerbet 'Albury'   R1  country=AU  start=2026-07-27T02:40:00+00:00  #runners=9
+       #1 Lord Chapel         win=66.6  place=18.0  scratched=False barrier=None
+       #2 Prophet's Promise   win=5.1   place=1.5   scratched=False barrier=None
+
+The same 18 races and 16 scratchings matched CrownBet's board 1:1 (Palmerbet's
+"Ballarat" == CrownBet's "Ballarat Synthetic"; racing.py's surface-suffix
+stripping aligns them). NOTE the occasionally implausible place price (e.g.
+81.7 for an 11.5 win horse) is exactly what the API returns for an early wide
+place market — it is display-only and NOT used by the win dutch, so it is
+mapped faithfully rather than second-guessed.

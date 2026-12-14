@@ -1,0 +1,47 @@
+Palmerbet — NFL (American Football)
+Verified STRUCTURALLY 2026-07-26 — Palmerbet's NFL game board is EMPTY in the offseason:
+only 12 futures/outrights exist, no head-to-head fixtures. fetch_nfl_events returns 0 games
+right now — EXPECTED/correct; the board opens ~Aug/Sept. So the market titles below are the
+palmerbet-consistent footy naming (mirroring AFL/NRL), UNVERIFIED against live NFL data —
+re-confirm the exact "Match Result" / "Line" / "Total Score" titles when games list.
+
+fixture.palmerbet.online 3-tier REST (see docs/palmerbet.txt). Same path as AFL/NRL: board
+sweep inlines moneyline + Line + Total Score; per-match detail call for the rest. Own
+palmerbet_nfl_align_key ("Line"/"Total Score" collide with MLB/AFL/NRL names, so NFL gets its
+own keys). fetch_nfl_board/all_props (bulk) + fetch_nfl_match_props delegate to the shared
+_footy_* helpers with "nfl".
+
+IDs / filter:
+  sport root id = f5002b1a-3dab-5f4d-990e-25e1d1f977a9, sportType = "AmericanFootball"
+    (PascalCase, like AFL's "AustralianRules")
+  paths breadcrumb event-group title == "NFL"  (excludes the sibling "NCAA Division 1" league
+    under the same American Football root — same exclude-siblings title filter MLB/AFL/NRL use)
+
+Config wiring (bookies/palmerbet.py):
+  AMERICAN_FOOTBALL_SPORT_ID / NFL_TOURNAMENT_NAME="NFL" / _NFL_COMMON_PARAMS
+  _SPORT_CONFIG["nfl"] = (AMERICAN_FOOTBALL_SPORT_ID, _NFL_COMMON_PARAMS, "AmericanFootball", "NFL")
+  _FOOTY_ALIGN_FNS["nfl"] = palmerbet_nfl_align_key
+  _FOOTY_TOTAL_KEYS += "nfl_total_points"  (same clean-Over/Under guard AFL/NRL totals have)
+
+Moneyline: "Match Result" = 2-way [home, away], no Draw -> match_winner. UNVERIFIED (structural).
+
+OUTCOME NOTATION: expected to mirror AFL/NRL — totals/team-totals use paren-plus "Over (+21.5)",
+normalised via _footy_norm -> "Over 21.5". Board Line/Total already plain. Re-confirm live.
+
+Market title -> align_key  [palmerbet_nfl_align_key]:
+  Match Result   -> match_winner
+  Line           -> nfl_line          (board-inline; 2-way point spread)
+  Total Score    -> nfl_total_points  (board-inline; clean Over/Under, ARB-verified key)
+  everything else -> palmerbet_only:{title}
+
+CORRECTNESS guards (_fetch_footy_match_props, shared with AFL/NRL): a market reaching
+nfl_total_points whose outcomes aren't all Over/Under (e.g. exact-points BAND markets) is
+bounced to palmerbet_only — nfl_total_points is is_verified_market, so a multi-way band under
+it would fabricate a false arb. Mislabelling is worse than leaving unpaired.
+
+match_url: NFL deliberately absent from _URL_SPORT_SEGMENT (returns None) — no real NFL page URL
+has confirmed its "/sports/{segment}/" slug yet. A wrong-sport segment is worse than no link.
+
+TODO when NFL opens (~Aug/Sept 2026): re-run the live fetch, confirm the three market titles,
+add any richer per-match markets (player props / alt lines) once their live titles are inspected,
+and confirm the URL path segment from a real match page.

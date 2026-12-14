@@ -1,0 +1,1068 @@
+BET365.COM.AU API — REVERSE-ENGINEERED NOTES (CLIENT SHIPPED — browser-extension transport)
+===========================================================================
+Source: hars/www.bet365.com.au_Archive [26-07-20 16-23-31].har
+  (53 entries -- www.bet365.com.au content APIs + app bundles, plus
+  firebase/analytics noise)
+Captured: 2026-07-20, single short session, Sydney/AU vantage point,
+browsing the homepage, the Tennis splash tab, the Tennis "Upcoming
+Matches" coupon, and one match page (ATP Kitzbuhel, Alexandre Muller v
+Mariano Navone).
+This is an UNOFFICIAL, traffic-derived reference. No official docs were
+consulted; field meanings are inferred from observed values, plus live
+probing done on 2026-07-20 immediately after the capture (section 9), a
+second live probing pass on 2026-07-22 (section 11) that found a working
+route past the section-2 blocker, a third pass the same day (sections
+12-13) that scoped it, ruled out a universal token, and shipped
+bookies/bet365.py + bookies/bet365_browser.py as a browser-automation
+client, and a fourth pass, also 2026-07-22, that found the automation
+approach genuinely unreliable under sustained real use and REPLACED it
+with a browser-extension transport (section 14) -- bookies/bet365_browser.py
+no longer exists; do not go looking for it.
+
+READ SECTION 14 FIRST -- it supersedes the transport sections 11-13
+describe (kept below for the record: the investigation that found bet365's
+token gate, and what was tried and ruled out, are still accurate and still
+useful if the extension approach is ever revisited). The short version:
+bet365 is now read the same way goldenbet.py reads GoldenBet888 -- a
+Firefox extension (extension/bet365-firefox/) observes the odds responses
+the site's own page fetches in the user's real browsing session and
+forwards them to this app; bookies/bet365.py only parses what arrives.
+Sections 4-8 (response format, moneyline overview, prop sheet, odds
+format) and section 13's parsing/shape work are UNCHANGED and remain the
+authority on how to read the data once it's captured -- only how it gets
+captured changed. Section 13 also still has the final, live-verified word
+on which shapes actually ship and which of section 6's HAR-derived markets
+are NOT fetched (still just names read off a page, never independently
+confirmed).
+
+
+1. OVERVIEW
+-----------
+All odds traffic goes to www.bet365.com.au under two path prefixes:
+  /contentdata/matchmarketscontentapi/upcomingmatches
+                       -- the sport-wide coupon (the moneyline overview
+                          the main grid would use)
+  /contentdata/matchbettingcontentapi/coupon
+                       -- all markets for one match, one "tab" at a time
+  /contentdata/matchbettingcontentapi/partial
+                       -- one collapsed market group within a match
+  /contentdata/splashcontentapi/tennistab
+                       -- the competition list (names + country flags)
+
+Everything is a single flat text format (section 4), not JSON. Server is
+`cloudflare` on every response; successful captured responses also carry
+`x-cache-worker-source: WC`, which is the tell for section 2.
+
+Endpoints are addressed by a single opaque `pd` ("page data") string
+rather than by REST-style path segments -- `pd=#AC#B13#C1#D1002#G83#J10#
+Q1#F^24#`. Each `#X<value>#` pair is one coordinate (B=sport, C/E=
+competition & fixture ids, G=market group, J=tour, F^24="next 24 hours").
+The same `pd` grammar addresses the site's own hash-router, so a captured
+URL and a captured page route are the same string.
+
+
+2. THE BLOCKER: /contentdata/* REQUIRES A WASM-MINTED TOKEN
+------------------------------------------------------------
+Every /contentdata/* endpoint returns **HTTP 200 with a zero-byte body**
+unless the request carries a valid `X-Net-Sync-Term` request header.
+Content-Length is genuinely 0; this is not a decoding artifact.
+
+This is specific to /contentdata/*. Confirmed live, same bare curl_cffi
+session, same cookies, same headers:
+
+    /leftnavcontentapi/allsportsmenu          11188 bytes   OK
+    /footerapi/sitecontent                     9166 bytes   OK
+    /pullpodapi/gethomepagepods               56750 bytes   OK
+    /pullpodapi/gethomepageadditionalpods    101994 bytes   OK
+    /offersapi/offers/v2/                     44387 bytes   OK
+    /contentdata/splashcontentapi/tennistab           0      EMPTY
+    /contentdata/splashcontentapi/getsplashpods       0      EMPTY
+    /contentdata/matchbettingcontentapi/coupon        0      EMPTY
+    /contentdata/matchbettingcontentapi/partial       0      EMPTY
+    /contentdata/matchmarketscontentapi/upcomingmatches 0    EMPTY
+
+Where the token comes from (traced through the app bundles):
+
+  * bookies/../Api/1/Blob?30,www-OC-sportsoc,dal/14/ -- the "DataLib"
+    module -- contains the only place the header is set:
+
+        this.xcft((term, token) => {
+          ...
+          if (term)  headers["X-Net-Sync-Term"]  = term;
+          if (token) headers["X-Net-Sync-Token"] = token;
+          ...
+        })
+
+    `xcft()` does not compute anything itself. It stashes the outgoing
+    URL and body on `window.ns_datalib_net`, dispatches a DOM
+    CustomEvent `xcftr`, and waits for a matching `xcft<n>` event to come
+    back carrying the term. So the token is a function OF THE REQUEST
+    URL -- it is minted per-call, not once per session.
+
+  * Nothing in any of the 19 preloaded site modules (BootLib, gen5base,
+    wcl, wc, dal, dtl, rll, ...) registers a listener for `xcftr` --
+    grepped all of them.
+
+  * The listener is installed by a separate bundle named by
+    `WebsiteConfig.CW` in the homepage HTML (`[{"V":"718","M":"cwc"}]`,
+    "cache worker client"), loaded by BootLib's `initialFilesLoaded`.
+    Fetch it at:
+        /Api/1/Blob?30,www-OC-sportsoc,cwc/718/
+    (the BLOB_PATH form the boot code builds,
+    /blob/js/www-OC-sportsoc/cwc/718/cwc.js, 404s -- use the Blob API.)
+
+  * cwc.js is ~114KB and is VM-obfuscated: every string is indirected
+    through a rotated lookup array, and the payload is a large embedded
+    base64 blob interpreted by an in-bundle VM (the string table still
+    carries the giveaway `'__vm'`). No plaintext `xcftr`, `Net-Sync`,
+    `addEventListener`, or `WebAssembly` survives anywhere in it.
+
+  * The homepage also seeds it per-load: `WebsiteConfig.SST` (a ~69-byte
+    base64 blob, different on every page load) and `WebsiteConfig.SSI`
+    (base64 of `s3.btsfapi.com`, bet365's bot-detection service).
+
+Decoded, a captured `X-Net-Sync-Term` is ~1.0-1.3KB of binary that GROWS
+across a session (1404 bytes on the first API call, 1784 bytes by the
+last) -- it is a stateful subscription cursor, not a static credential.
+
+Reproducing this in Python means emulating an obfuscated VM whose output
+also depends on browser-only fingerprinting surface. It would also break
+on every `cwc` version bump (currently 718).
+
+The other route to the same data is the push websocket
+(`WebsiteConfig.CONNECTION_DETAILS` = `wss://premws-pt1.365lpodds.com`,
+subprotocol `zap-protocol-v1`, path `/zap/?uid=<random>`). Cloudflare on
+365lpodds.com rejects the handshake with 403 for both `websocket-client`
+and curl_cffi's WebSocket support, with or without a prior cookie-setting
+request. Note the site's own DataLib mints an `X-Net-Sync-Term` for the
+`/zap/` URL too, so even a passing handshake likely needs the same token.
+
+
+3. AUTHENTICATION / IDENTITY
+-----------------------------
+No login, API key, or Authorization header is involved -- all captured
+odds traffic is logged-out. Cookies (`aps03`, `rmbs`, `cc`, `cc2`,
+`__cf_bm`) are set by a plain homepage GET and are NOT sufficient.
+`X-Request-Id` (a per-session GUID) is sent alongside the sync term but
+is not itself gating -- see section 9 for what was ruled out.
+
+curl_cffi with `impersonate="firefox135"` is enough to satisfy Cloudflare
+on www.bet365.com.au itself (the non-/contentdata endpoints all return
+200 with full bodies). Plain `requests` was not tried; given every other
+AU bookie in this app needs impersonation, assume it is required.
+
+
+4. RESPONSE FORMAT
+-------------------
+One flat text blob. Records are separated by `|`, fields within a record
+by `;`, and each field is `KEY=value`. The first record is a bare `F`.
+Record types seen:
+
+  CL   envelope/config for the response
+  EV   the "event" (page) this response describes
+  MG   market group -- a header that opens a section
+  MA   a column (or a row-label header) within the current MG
+  PA   a priced selection, or a row label
+
+Common fields:
+  ID   selection/market id            NA   display name
+  N2   second display name            FI   fixture id
+  OD   odds, as a fraction "n/d"      SU   1 == suspended
+  PD   the `pd` string to drill into this item
+  BC   start time, "YYYYMMDDhhmmss"   HD/HA  a handicap/line on a selection
+  DO   1 == group is expanded inline; 0 == must be fetched separately
+  SY/PY  layout codes (see section 6)
+
+Two encoding gotchas: the body is Windows-1252-ish, not UTF-8 (market
+names contain a raw 0x96 en-dash, e.g. "First Service Game <96> To Win
+To"), and `^` appears unescaped inside `pd` values (`F^24`, `K^5`), so
+`pd` must be percent-encoded as a whole (`%23...%5E24%23`), not built by
+`urlencode` on already-encoded pieces.
+
+
+5. THE MONEYLINE OVERVIEW
+--------------------------
+GET /contentdata/matchmarketscontentapi/upcomingmatches
+    ?lid=30&zid=0&pd=#AC#B13#C1#D1002#G83#J{tour}#Q1#F^24#
+    &cid=13&cgid=2&ctid=13
+
+B13 = tennis. F^24 = next 24 hours. `J{tour}` selects ONE tour tab, and
+the tabs are enumerated in the response itself (the `MG;SY=cms` block),
+so they are discoverable rather than hardcoded -- the same
+API-discoverability betr.py's GroupLinks sweep relies on. Observed:
+
+    J10  ATP Tour            J11  WTA Tour        J12  Challenger Tour
+    J101 World Tennis Tour Men                    J102 ... Women
+    J15  UTR Pro Tour
+
+Within a response, each fixture group is:
+
+  MG;ID=83;OI=198120868;NA=ATP Kitzbuhel - Round 1 ;SY=fk;...
+  MA;ID=M83;...;SY=ed;PY=eu;              <- the event column
+  PA;ID=PC1723098138;NA=Alexandre Muller;N2=Mariano Navone;
+     FD=Alexandre Muller v Mariano Navone;FI=198120868;
+     BC=20260720100000;PD=#AC#B13#C21157562#D8#E198120868#F8#I0#O^83#;...
+  PA;... (one per fixture in the group)
+  MA;ID=M83;SY=gb;PY=ed;                  <- side A odds column
+  PA;ID=1723098138;FI=198120868;OD=4/1;SU=0;...
+  MA;ID=M83;SY=gb;PY=ed;                  <- side B odds column
+  PA;ID=1723098168;FI=198120868;OD=1/6;SU=0;...
+
+So: the FIRST `SY=gb` column is side A, the SECOND is side B, and the
+`FI` field joins an odds row back to its event row. (`PZ` is a parallel
+positional index across the whole response and would work too, but `FI`
+is the safer join -- it does not depend on column ordering being intact.)
+
+  bookie        "bet365"
+  event_id      FI  (e.g. "198120868")
+  competition   MG's NA, e.g. "ATP Kitzbuhel - Round 1 " (trailing space
+                is in the feed; whether to strip the " - Round N" suffix
+                to match other bookies' "ATP Kitzbuhel" is UNRESOLVED --
+                see matching.py's competition handling before deciding)
+  side_a/side_b PA's NA / N2
+  start_time    BC, parsed as UTC. INFERRED, not verified: the capture is
+                06:23 UTC and an F^24 window contains fixtures at
+                10:00/12:00/13:30/15:00/16:30, which only all lie ahead
+                if BC is UTC. Confirm before trusting.
+  is_live       False for this endpoint (it is the pre-match coupon; the
+                in-play feed was not captured)
+  region        NOT available here. The competition's country is only in
+                the /splashcontentapi/tennistab response (`IM=Austria.svg`
+                per competition), keyed by the C-id in the fixture's `PD`.
+
+Doubles fixtures appear with slash-joined names ("Hipfl/Kopp" v
+"Rojer/Winegar") in their own MG groups ("ATP Kitzbuhel MD - Round 1").
+
+
+6. THE MATCH PROP SHEET
+------------------------
+GET /contentdata/matchbettingcontentapi/coupon
+    ?lid=30&zid=0&pd=#AC#B13#C{compId}#D8#E{FI}#F8#I{tab}#&cid=13&cgid=2&ctid=13
+
+The `I{tab}` coordinate selects a tab, and the tabs are listed in the
+response's own `MG;SY=cm` block with their full `pd` strings ready to
+use -- again discoverable, not guessed:
+
+    I0 Popular    I1 Set    I2 Games    I3 Player    I99 SGM (skip:
+                                        same-game-multi, not a real market)
+
+Within a tab, each `MG;...;SY=mgi` opens one market. `DO=1` means its
+`MA`/`PA` records follow inline. `DO=0` means the group is collapsed and
+must be fetched separately:
+
+GET /contentdata/matchbettingcontentapi/partial
+    ?lid=30&zid=0&pd=#AC#B13#C{compId}#D8#E{FI}#G{mgId}#I0#S^1#&...
+
+Market LAYOUTS vary, driven by the `SY`/`PY` codes, but they reduce to
+one rule. A group may open with a HEADER `MA` (its `NA` is blank/a single
+space, and its `PA` ids are all `PC`-prefixed with no `OD`) whose `PA`
+names are ROW labels. Every subsequent `MA` is a COLUMN whose `NA` is the
+column label, and its `PA`s line up POSITIONALLY with the header rows.
+
+  * A `PA` with its own `NA` uses that as its row label
+    (Match Handicap: MA NA="Alexandre Muller", PA NA="+5.5").
+  * A `PA` with no `NA` takes the header row at its index
+    (Total Games: header row "20.5", columns "Over"/"Under").
+  * CRITICAL: suspended/absent cells are emitted as placeholder records
+    `PA;ID=0;SU=1;OD=;` that MUST be counted for indexing and only then
+    dropped -- Ace Totals has a 7-row header and a 5-real + 2-placeholder
+    column. Skipping them while iterating silently shifts every label.
+
+Outcome labels should be built COLUMN + ROW, so the line number lands
+last and props.extract_point can read it ("Over" + "20.5" -> "Over 20.5",
+"Alexandre Muller" + "2-0" -> "Alexandre Muller 2-0"). Row-first would
+break point extraction for every totals and handicap market.
+
+Markets observed for one ATP match, and where they map in props.py's
+shared vocabulary (a `bet365_align_key` would need writing):
+
+    To Win Match                    -> match_winner
+    Set Betting                     -> match_set_betting
+    Total Sets                      -> match_total_sets      ("2 Sets"/
+                                       "3 Sets" -- needs the same
+                                       Over/Under translation ladbrokes.py's
+                                       _sets_count_labels does)
+    Total Games 2-Way               -> match_total_games
+    Match Handicap (Games)          -> match_games_handicap
+    1st Set Winner                  -> set1_winner
+    1st Set Total Games             -> set1_total_games
+    First Set Score                 -> set1_correct_score
+    Double Result                   -> bet365_only  (1st-set-and-match combo)
+    Match Result & Total Games      -> bet365_only  (combo)
+    "<player> To" (Win a Set / ...) -> bet365_only
+    First <player> Service Game ... -> bet365_only  (3 variants)
+    Ace Totals / Double Fault Totals-> bet365_only  (per-player "3+" ladders)
+    Go The Distance?                -> bet365_only
+
+Only the I0 "Popular" tab was captured; the Set/Games/Player tabs will
+carry the alternate handicap/total ladders and per-player set totals.
+
+
+7. ODDS FORMAT
+---------------
+`OD` is always a fraction, "numerator/denominator" -- decimal =
+1 + n/d, the same conversion ladbrokes.py's _decimal_odds does. Verified
+across every OD value in the capture: all match `\d+/\d+`, no "EVENS", no
+decimal form. `SU=1` marks a suspended selection (no price).
+
+
+8. MATCH URL
+-------------
+UNVERIFIED -- do not ship a link built from this without checking it.
+The site is a hash-router over the same `pd` grammar, so a fixture's own
+`PD` field (`#AC#B13#C21157562#D8#E198120868#F8#I0#O^83#`) plausibly maps
+to `https://www.bet365.com.au/#/AC/B13/C21157562/D8/E198120868/F8/I0/`.
+No captured Referer or document URL in the HAR confirms the mapping (the
+capture has only the bare homepage URL), and base.py's contract is
+explicit that a wrong link is worse than none. Leave match_url returning
+None until someone confirms the pattern against a real page.
+
+
+9. WHAT WAS TRIED AND RULED OUT
+--------------------------------
+All against /contentdata/*, all returning 0 bytes:
+  - bare curl_cffi session, firefox135 impersonation
+  - after a homepage GET, with the cookies it sets
+  - with the full browser `aps03` cookie (cf/cg/cst/ct/hd/lng/tzi)
+    rather than the two-key one a bare session gets
+  - byte-for-byte replay of the captured request (all headers, including
+    the real X-Net-Sync-Term, ~6 minutes after capture)
+  - a garbage X-Net-Sync-Term, and an empty one
+  - `WebsiteConfig.SST` used as the X-Net-Sync-Term
+  - a fresh random X-Request-Id
+  - zid=0 vs zid=1
+  - www.bet365.com and mobile.bet365.com.au instead of www.bet365.com.au
+  - /matchmarketscontentapi/... with the /contentdata prefix dropped
+  - /defaultapi/matchmarketscontentapi/... (returns 42KB, but it is the
+    SPA homepage HTML -- /defaultapi/<anything> is a catch-all. This one
+    looks like a hit by response size; it is not.)
+Also ruled out: the legacy /SportsBook.API/web endpoint (403), and
+/inplayapi/inplay (404).
+
+
+10. ROUTES FORWARD (SUPERSEDED BY SECTION 11)
+-----------------------------------------------
+This section is the 2026-07-20 assessment, kept for the record. Route (a)
+below is the one section 11 confirmed working, with one correction: the
+browser does not need to stay in the request path for every poll -- see
+11.3.
+
+  a) Headless browser (Playwright/Chromium). Boot the real app once, keep
+     it alive, and let its own cwc bundle mint tokens -- either drive the
+     UI and intercept the /contentdata/* responses, or call the endpoints
+     from page context. Costs a ~150MB browser dependency and pushes the
+     poll interval out to 30-60s, well off the 15s the other clients use.
+     Sections 4-7 above are exactly the parsing work this would still need,
+     so that part is already done.
+  b) Wait and re-probe. The gate is a cache-worker rollout ("CW"/
+     x-cache-worker-source), not an anti-scraping feature aimed at this
+     kind of read. It may not be permanent, and the check is a one-line
+     re-run of section 2's table.
+  c) Reverse the cwc VM. Not recommended -- obfuscated VM output that
+     depends on browser fingerprinting surface, re-versioned frequently.
+
+
+11. LIVE PROBE, 2026-07-22 -- ROUTE (a) CONFIRMED, WITH A KEY REFINEMENT
+--------------------------------------------------------------------------
+Re-ran section 2's blocker table first: still 0 bytes on every
+/contentdata/* endpoint via curl_cffi, unchanged from 2026-07-20.
+
+11.1 Plain Playwright Chromium does not work.
+  * headless=True: Cloudflare returns an outright interstitial --
+    "Sorry, you have been blocked. You are unable to access
+    bet365.com.au" -- before any app code runs.
+  * headless=False, stock playwright.chromium.launch(): gets Cloudflare's
+    JS "Just a moment... / Performing security verification" challenge
+    and NEVER resolves it (30s+ observed stuck). Stock Playwright/
+    Puppeteer Chromium exposes CDP (DevTools Protocol) automation tells
+    that Cloudflare's bot management fingerprints directly, independent
+    of headless/headed.
+
+11.2 patchright (pip install patchright; stealth-patched Playwright fork,
+  same API) DOES get through, but only with this exact shape:
+      p.chromium.launch_persistent_context(user_data_dir, headless=False,
+                                            channel="chrome", no_viewport=True)
+  -- i.e. launch_persistent_context (not launch()+new_context()), and
+  channel="chrome" (a real installed Chrome, via `patchright install
+  chromium` / `chrome`) rather than the bundled Chromium. With this, the
+  Cloudflare challenge resolves in ~5s and the real SPA loads. headless
+  vs headless=False was not re-tested against patchright once persistent
+  context + channel="chrome" worked; headless=False is what was verified.
+
+11.3 THE KEY FINDING: the X-Net-Sync-Term token is NOT single-use and is
+  NOT tied to the browser's TLS/HTTP fingerprint. A token captured off a
+  live patchright request (via page.on("request")) was lifted out --
+  header value plus the context's cookies -- and replayed with a bare
+  curl_cffi.Session(impersonate="firefox135"), i.e. a completely different
+  process and a different (spoofed Firefox, not real Chrome) TLS
+  fingerprint than the one that minted it. It worked. This directly
+  supersedes section 9's "byte-for-byte replay ~6 minutes after capture"
+  failure -- that attempt was just too stale; see the timing below.
+
+  Verified against TWO endpoint shapes:
+    - contentdata/splashcontentapi/getsplashpods (tennis splash pods)
+    - contentdata/matchbettingcontentapi/coupon  (a real match's prop
+      sheet -- confirmed real OD=n/d odds fields in the replayed body,
+      not a cached/stale response: prices were re-checked at each reuse)
+
+  Reuse behaviour, all against the SAME url + SAME token:
+    - immediate re-use (2nd call, same second): 200, full body
+    - reused again ~20s later: 200, full body
+    - polled every 15s from t=0: 200 with real data at t=0/15/30/45s,
+      then 0 bytes (dead) at t=60s and every poll after. So the token's
+      validity window is roughly 45-60 seconds, not single-use and not a
+      full page-reload-per-request requirement.
+
+  Cross-endpoint reuse does NOT work: taking req A's token/x-request-id
+  and pointing it at req B's URL (different pd) returned 0 bytes. The
+  token is minted per exact URL (matches section 2's original reading of
+  xcft() as "a function of the request URL"), just with a reuse window
+  once minted, rather than being single-shot.
+
+11.4 ARCHITECTURE IMPLICATION (not yet built): this means bet365 does NOT
+  need a live browser in the request path of every poll. The shape that
+  falls out of 11.3 is a token-minting side process:
+    - A long-lived patchright context (persistent profile, channel=
+      "chrome") stays open, past Cloudflare once.
+    - For each distinct URL bookviewer needs polled (the moneyline
+      upcomingmatches URL; one coupon URL per match tab actually open in
+      the UI, matching the existing "detail tab opened on demand" model),
+      something drives the SPA to touch that URL periodically (~30-40s,
+      inside the ~45-60s window) and a request listener harvests the
+      fresh token + cookies.
+    - bookies/bet365.py's fetch_tennis_events()/fetch_match_props() would
+      read the latest harvested token for the relevant URL and hit it
+      directly with curl_cffi -- cheap, and compatible with the existing
+      one-thread-per-bookie polling model, PROVIDED the token-minting side
+      process is fed the right set of URLs to keep warm.
+    - The open question this raises against the background scanner's "sweep
+      every market of every match" (web/datastore.py): that implies far more
+      distinct pd URLs (per match x per tab x per collapsed partial) than
+      a single SPA session naturally visits on its own. Keeping all of
+      those warm inside a 45-60s window may require the driving process
+      to actively navigate/trigger each one on a schedule, not just
+      passively observe organic SPA traffic -- this needs a scaling check
+      (how many distinct URLs, how long each mint-touch takes) before
+      committing to the full-sweep tier bet365 would sit in (see
+      web/datastore.py's bulk vs per-match tiers in CLAUDE.md).
+
+  Not yet done: sustained-load test (does the token window hold up when
+  many URLs are kept warm concurrently), confirming headless=True works
+  once persistent-context+channel=chrome is used (only headless=False was
+  tested), and deciding the actual minting-process design.
+
+
+12. LIVE PROBE, 2026-07-22 PART 2 -- NO UNIVERSAL TOKEN (CONFIRMED); MINT COST SCOPED
+----------------------------------------------------------------------------------------
+12.1 NO universal token, confirmed with a clean control pair. A token
+  minted for splashcontentapi/getsplashpods was applied to a DIFFERENT,
+  never-before-requested match's matchbettingcontentapi/coupon URL (same
+  browser session, same x-request-id lineage) -> 0 bytes. That exact
+  target URL's own natively-minted token -> 200, 18805 bytes. So the
+  earlier section-11 cross-endpoint finding was not an artifact of
+  testing against changefixture specifically (an event-style endpoint)
+  -- it holds for two idempotent, state-returning endpoint types too.
+  Every distinct pd needs its own mint. Also confirmed: page.evaluate
+  calling fetch() directly against a fresh URL does NOT pick up
+  X-Net-Sync-Term (the app does not monkey-patch window.fetch), and
+  setting window.location.hash programmatically to a valid pd route did
+  NOT trigger a mint either (0 requests, 6s wait) -- only a real
+  Playwright .click() on a rendered DOM element fires the app's internal
+  data-fetch path that xcft() hooks into.
+
+12.2 Mint cost is much cheaper than section 10's original "30-60s poll"
+  assumption implied. That estimate assumed a full page reload per mint.
+  In practice, once the SPA is loaded and sitting on a list of fixtures
+  (e.g. All Sports > Tennis > ATP Tour > To Win Match), clicking a
+  DIFFERENT match's name is a client-side SPA route change, not a
+  reload -- and it mints a token fast:
+      8/8 sequential real match clicks: 0.08-0.13s each (avg 0.10s) from
+      click to a captured /contentdata/matchbettingcontentapi/coupon
+      request with a fresh token.
+  (A further 4 clicks in the same run got 0 requests/timed out -- likely
+  page/list state drifting after repeated go_back() calls in the test
+  harness, not a rate limit; not yet root-caused.)
+
+  At ~0.1s/mint and a ~45-60s reuse window (section 11.3), a single
+  browser tab clicking sequentially could in principle keep on the order
+  of several hundred distinct URLs' tokens warm on a rolling cycle --
+  request-minting throughput is not the bottleneck this now looks like.
+
+12.3 What actually limits scale, given 12.2:
+  a) DOM enumeration, not click speed. Only matches currently rendered
+     in the DOM can be clicked; sweeping every match across every tour
+     means paging/scrolling through each tour's full list first. This
+     is bookkeeping, not a hard blocker.
+  b) One mint only covers the I0 "Popular" tab's coupon (see section 6).
+     "Sweep every market of every match" (CLAUDE.md's background-scanner
+     contract) needs the Set/Games/Player tabs and any DO=0 collapsed
+     partials too -- each is presumably its own click-mint, so real
+     per-match URL count is a small multiple of 1, not 1.
+  c) UNTESTED, and deliberately not stress-tested against the live site:
+     whether clicking at a sustained inhuman rate (hundreds of rapid
+     clicks/minute, indefinitely) draws attention from bet365's own
+     application-level anti-abuse/analytics, as opposed to Cloudflare's
+     edge layer (which section 11 already got past). This was not probed
+     -- doing so would mean hammering bet365's live site, which this
+     investigation deliberately avoided. Any real implementation should
+     throttle well below the ~0.1s/click ceiling and watch for soft
+     signals (CAPTCHAs, session resets, empty bodies returning even with
+     a fresh-looking token) rather than assuming the 0.1s figure is safe
+     to run at continuously.
+
+  Net: the architecture sketched in 11.4 (persistent patchright context
+  driving mints, curl_cffi doing the actual polling) looks workable even
+  at the "sweep everything" scanner tier -- mint throughput is not
+  the constraint -- but (b) and (c) both need to be sized against a real
+  target match count before committing, and (c) specifically wants a
+  conservative, monitored rollout rather than clicking as fast as
+  technically possible.
+
+
+13. WHAT SHIPPED (2026-07-22): bookies/bet365.py + bookies/bet365_browser.py
+------------------------------------------------------------------------------
+13.1 ARCHITECTURE. bet365_browser.py owns one persistent patchright context
+  (launch_persistent_context, channel="chrome", profile at .bet365_profile/
+  -- gitignored, same treatment as .env) on ONE dedicated daemon thread, since
+  Playwright's sync API isn't safe to drive from multiple threads and
+  bookviewer calls a bookie's fetch_* methods from several threads at once
+  (the poller, the scanner, the detail-tab thread pool -- see
+  web/datastore.py). Every caller submits a closure through a task queue and
+  blocks for the result; the browser thread services one at a time. The
+  browser itself is built LAZILY (bet365_browser.get_browser(), a
+  process-wide singleton) -- never in Bet365Client.__init__, because
+  DataStore's own tests construct every registered BookieClient just by
+  instantiating DataStore() (test_datastore_detail_props.py), and that must
+  stay a cheap, network-free operation the way it is for every other bookie.
+
+  Simplification from section 11's original idea: rather than lifting the
+  X-Net-Sync-Term token out and replaying it via a second curl_cffi client,
+  bet365.py reads the response body straight off the real Playwright request
+  that did the clicking (bet365_browser.py's page.on("response") listener).
+  Once section 12 showed a market fetch only costs ~0.1-0.3s of click time,
+  there was no remaining reason to pay for token-replay's extra moving parts
+  (assembling cookies/headers by hand, one more thing that can silently
+  drift from what the site actually served).
+
+  Bet365Client is registered as a "bulk" bookie (overrides fetch_all_props,
+  so web/datastore.py's _is_bulk_client routes it through the single
+  fetch_board()-per-tick _BulkFetcher rather than a separate moneyline
+  poller + rotating scanner) and also overrides fetch_board() itself, so one
+  set of per-tour tab visits produces both the grid's moneyline AND the
+  props sweep, instead of fetching "To Win Match" twice. poll_interval_seconds
+  is 45.0 -- honest about a full cycle driving a real browser through every
+  tour x market combination, nowhere near the sub-second cadence a plain
+  HTTP client manages.
+
+13.2 SCOPE, DELIBERATE. Only three tours (bookies/bet365_browser.TOURS):
+  ATP, WTA, Challenger. World Tennis Tour Men/Women and UTR Pro Tour
+  (hundreds of daily ITF/exhibition fixtures, per section 5's tour list)
+  are excluded -- no other bookie in this app prices them, so sweeping them
+  would only multiply the browser's click load for matches that can never
+  produce a cross-bookie arb.
+
+  Only seven of section 6's markets are fetched, each verified live against
+  a real captured response body 2026-07-22 (bookies/bet365.py's
+  PROP_MARKET_TABS):
+      To Win Match (G83)              -> match_winner (the moneyline itself)
+      Set Betting (G358)              -> match_set_betting
+      1st Set Winner (G130066)        -> set1_winner
+      1st Set Total Games (G130108)   -> set1_total_games
+      Total Sets (G130364)            -> match_total_sets
+      Handicap - Games Won (G130104)  -> match_games_handicap
+      Total Games (G130107)           -> match_total_games -- NOT
+        independently re-captured live; included on the strength of the tab
+        existing in the discoverable market list (section 5) plus the
+        identical ladder shape verified for its per-set sibling. If its real
+        shape ever differs, fetch_all_props' per-market try/except means
+        this costs one market for one cycle, not the whole sweep.
+  Every other tab section 6 lists (Player To Win A Set, Match Result & Total
+  Games, Double Result, the First Service Game variants, Ace/Double Fault
+  Totals) is a combo market whose outcome space was never confirmed clean,
+  or wasn't re-examined this session -- left unfetched rather than guessed
+  into the shared vocabulary, same standard props.py holds every other
+  bookie to.
+
+13.3 THREE MARKET SHAPES, hand-verified against real captured bodies (all
+  saved fixtures in tests/test_bet365_props.py are byte-exact trimmed
+  excerpts of these, not invented):
+    * "twin" -- one MG per COMPETITION; a fixture-defining MA/PA block (PA
+      carries NA/N2/FI/BC/PD, and SU=1 if bet365 itself has suspended the
+      fixture), followed by exactly two odds MA/PA blocks in encounter
+      order (side A, then side B), joined to a fixture by FI. Used by the
+      moneyline itself, 1st Set Winner, and Handicap - Games Won (whose
+      odds PA additionally carries HD -- the line value).
+    * "ladder" -- one MG per MATCH (SY=fe); a blank-NA header MA whose PA
+      children are row labels, followed by one MA per column (NA = column
+      label) whose PA children are prices positioned to match the header
+      rows. Outcome labels are COLUMN + ROW ("Over" + "6.5" -> "Over 6.5").
+      Used by Set Betting, 1st Set Total Games, Total Games. Set Betting's
+      four outcomes are flattened into ONE PropLine (it's a single 4-way
+      market, matching how every other bookie's own Set Betting is
+      represented); the totals ladders split ONE PropLine per threshold
+      (Over+Under), matching sportsbet.py/ladbrokes.py's own chunking.
+    * "total_sets" -- one MG per match again, but a single MA whose PA
+      children carry BOTH the outcome label ("2 Sets"/"3 Sets") and the
+      price directly -- no header/column split needed for a plain two-way
+      market. sets_count_threshold_labels translates the labels to
+      Over/Under, same split responsibility as betfair.py/sportsbet.py's
+      own Total Sets handling.
+
+  A CAUGHT-LIVE GOTCHA baked into _to_normalized_event: a fixture bet365
+  has flagged suspended (SU=1 on the fixture-defining PA) can still carry a
+  stale price on its own odds PA records (SU=0 there). The suspended flag
+  is trusted over the price -- odds_a/odds_b come back None for such a
+  fixture, per NormalizedEvent's own "None if suspended/unavailable"
+  contract, rather than surfacing a price that might not be bettable.
+
+13.4 OPERATIONAL NOTES.
+  * `pip install patchright` is not enough -- `patchright install chromium`
+    (or `chrome`) must also be run once to fetch the browser binary
+    (~300MB combined; see requirements.txt's patchright entry).
+  * The persistent profile at .bet365_profile/ is a real Chrome user-data
+    dir. If bookviewer is killed forcibly (not a clean shutdown) rather
+    than stopped normally, the Chrome process it spawned can be orphaned
+    (observed live during this implementation -- a plain `kill` on the
+    Python process doesn't give the daemon thread a chance to run
+    context.close()), and the next start fails with "already in use". This
+    is caught in bet365_browser.py and re-raised with an actionable message
+    naming the profile directory; the fix is to close/kill the orphaned
+    Chrome process holding it.
+  * match_url() returns None -- section 8's hash-router URL mapping is
+    still unverified against a real page.
+
+13.5 NOT DONE / OPEN. fetch_match_props(event_id) (the single-open-detail-
+  tab path) re-sweeps every mapped market for that match's tour from
+  scratch rather than serving cached bulk-sweep data -- slower than it
+  needs to be, but correctness-preserving, and DataStore's existing
+  last-good-category staleness cache (merge_detail_props,
+  DETAIL_STALE_SECONDS) already tolerates a slow bookie gracefully, so this
+  was left simple rather than adding another caching layer inside
+  bet365.py itself. Section 12.3's sustained-load question (does clicking
+  at the app's real cadence, indefinitely, ever draw attention beyond
+  Cloudflare) is still genuinely open -- watch for empty bodies despite a
+  fresh-looking mint, unexpected CAPTCHAs, or session resets in production
+  use, not just for repeated Bet365BrowserError log lines.
+
+13.6 A CLICK CAN SILENTLY FAIL TO FIRE ITS NETWORK REQUEST, INTERMITTENTLY --
+  root cause not pinned down. Observed live, repeatedly, the same afternoon
+  this shipped: page.get_by_text(tour_name, exact=True).first.click()
+  reports success (no exception, element was found and clicked) but no
+  matching /contentdata/ response ever arrives -- not a caching effect
+  (ruled out live: wiped .bet365_profile entirely, fresh Cloudflare pass,
+  same failure), not fixed by page.reload() first. The exact same click
+  sequence, re-run moments later with nothing else changed, then succeeds.
+  A live end-to-end fetch_board() run swept 19 events and got props for 42
+  matches, but most of those matches only got ONE of the seven mapped
+  categories -- meaning most individual market fetches inside the sweep
+  are still failing at least once, even with the mitigation below.
+
+  Mitigation shipped: fetch_market() retries once (a fresh tour+market
+  click sequence, not just re-checking for a response) before raising.
+  This does not fix the underlying flakiness, it contains its cost -- the
+  same per-tour (fetch_tennis_events/fetch_board) and per-market
+  (fetch_all_props/fetch_board) try/except that was always meant to stop
+  one bad match from losing the whole sweep now also absorbs a market that
+  fails both attempts, so a cycle degrades to partial coverage rather than
+  raising and losing everything.
+
+  Two bugs were found and fixed alongside this while chasing it, both of
+  which independently made every fetch fail 100% of the time before the
+  flakiness above was even reachable -- see bet365_browser.is_market_response
+  and tests/test_bet365_browser.py:
+    a) TOURS' values are already "J10"-shaped; the response-matching check
+       was prefixing another "J" onto them ("JJ10"), which can never occur
+       in a real URL.
+    b) The pd string's '#' delimiters arrive percent-encoded in the request
+       URL ("...D1002%23G83%23J10%23Q1..."), not as a literal '#' -- matching
+       on "G83#" against that never finds it.
+  Also found and fixed: a raw Playwright TimeoutError from a failed click
+  is not a Bet365BrowserError, so it silently bypassed both the retry loop
+  and bet365.py's per-tour/per-market try/except until _fetch_market's
+  click calls were wrapped to translate any exception into one.
+
+  Not investigated further this session (diminishing returns after a very
+  long live-debugging pass): whether the flakiness correlates with request
+  timing, a specific tour/market, or bet365's own client-side rate-limiting
+  of rapid tab switches. Worth instrumenting failure timestamps/patterns
+  before trying to fix it further, rather than guessing again.
+
+13.7 UNBOUNDED QUEUE GROWTH FROM fetch_match_props, FOUND LIVE UNDER REAL
+  USE (2026-07-22, with the web app actually running and a detail tab open
+  the whole time -- not a synthetic test). web/app.py's detail route calls
+  fetch_match_props on the browser's own ~15s refresh cadence. One full
+  per-tab sweep through the real browser can take far longer than 15s (see
+  13.6's retry math: up to ~80s per market in the worst case). With no
+  guard, every 15s poll queued ANOTHER full sweep on top of whatever
+  Bet365Browser's single task queue was already working through --
+  including the background fetch_board() cycle's own queued fetches -- and
+  the backlog only ever grew, never drained. From the outside this looked
+  exactly like a hang (events stuck at 0, nothing in the status_error field
+  because nothing had failed OR succeeded yet, just queued), and was only
+  found by checking the werkzeug request log for repeated GET /api/match
+  calls piling up against a client that was still on its first sweep
+  minutes later.
+
+  Fixed: Bet365Client now holds one threading.Lock (_sweep_lock) around the
+  real work in fetch_match_props. A call that can't acquire it immediately
+  (a sweep is already in flight -- for this event or a different one, the
+  single browser can only do one thing anyway) returns whatever's cached
+  for that event_id right away, stale or empty, instead of queuing more
+  work. This bounds the browser's total workload to "at most one
+  fetch_board() cycle plus at most one fetch_match_props sweep, ever, no
+  matter how fast or how many detail tabs poll" -- the same "serve
+  last-good data while slow, don't block on it" tolerance
+  web/datastore.py's merge_detail_props already gives every bookie via
+  DETAIL_STALE_SECONDS, just enforced at the source too, because the
+  source here can't actually afford to be asked twice at once. See
+  tests/test_bet365_props.py::TestFetchMatchPropsDeduplication.
+
+  _match_props_cache and _event_tours are plain dicts with no eviction --
+  they grow by one entry per distinct event_id ever seen for the life of
+  the process (matches rolling off the live board are never pruned). Not
+  fixed this session: low priority (slow, bounded by "matches this app has
+  ever displayed in one run," not by request rate), but a future pass
+  could mirror DataStore's own _evict_dead_scan_state if it ever matters.
+
+13.8 SCOPE CUT TO MONEYLINE-ONLY AUTOMATIC COVERAGE, 2026-07-22, AFTER
+  WATCHING IT UNDER REAL SUSTAINED USE. With 13.7's fix in place (no more
+  unbounded queue growth), the app was left running for an extended period
+  with the web UI actually open and polling normally, to see how bet365
+  behaved under real conditions rather than one-off scripted tests. Two
+  observations that 13.6's flakiness alone doesn't explain:
+
+    - A full fetch_board() cycle (3 tours' moneyline + 3 tours x 7 markets
+      of props = 24 total fetches) sometimes took many minutes and
+      sometimes completed with zero events across every tour, more than
+      once in a row, even though a moneyline-only fetch run moments later
+      -- same code, same machine, fresh browser session -- reliably
+      returned 51 real events in well under a minute every time it was
+      tried standalone.
+    - The gap between "isolated direct test" and "running inside the
+      actual app" was consistent enough across repeated attempts that it
+      doesn't look like pure chance -- plausibly the long-lived,
+      continuously-reused browser session degrading under sustained load
+      (this session alone put it through many hours of repeated
+      navigation while debugging), though that's a hypothesis, not
+      something isolated and confirmed.
+
+  Rather than ship something that looks fine in a quick check but is
+  unreliable in exactly the way it'll actually be used, fetch_board() was
+  cut back to moneyline only (see bet365.py's module docstring and
+  fetch_board's own docstring) -- 3 fetches instead of 24, which is fast
+  and was reliable across every repeat tried. fetch_all_props' full
+  7-market sweep logic is untouched and still correct; it's just no
+  longer wired into the automatic per-cycle path. fetch_match_props (the
+  detail-tab, click-to-open path, already de-duplicated by 13.7's fix)
+  still does a real full sweep on demand, so a user opening a bet365-
+  matched match's detail tab still sees every mapped market -- the cut is
+  specifically to what runs unattended in the background.
+
+  This is a live, honest trade: the Overview grid gets real, reliable
+  bet365 moneyline prices (enough to match fixtures and compare headline
+  odds against every other bookie); the background Arb column will not
+  count bet365 into non-moneyline arb detection until either the
+  long-session-degradation hypothesis above is confirmed/fixed, or a
+  differently-scoped automatic sweep (fewer markets, fewer tours, a
+  longer interval) is tried and found reliable under the same real-use
+  conditions this was cut under -- not just in a quick isolated test.
+
+13.9 START_TIME TIMEZONE -- INVESTIGATED, BC CONFIRMED TO BE PLAIN UTC.
+  With moneyline-only fetching working (13.8), bet365's fixtures weren't
+  joining the Overview grid's existing cross-bookie matched rows. One data
+  point (ATP Estoril "Alejandro Tabilo v Tiago Torres", BC=20260722170000)
+  parsed as UTC landed one hour off the matched group every OTHER bookie
+  agreed on, which looked like a real timezone bug -- Estoril is played in
+  Portugal (WEST, UTC+1 in July), so treating BC as tournament-local time
+  instead of UTC would explain exactly a one-hour gap.
+
+  Investigated properly rather than guess-fixed, given a wrong timezone
+  correction risks silently pairing a fixture against the WRONG nearby
+  match -- worse than staying unmatched. Cross-bookie comparison is a weak
+  signal (bookies routinely disagree on a match's exact start time by an
+  hour or so; that's normal scheduling noise, not a parsing error, and
+  matching.py's 18h window already absorbs it). A cleaner, direct check:
+  bet365's own rendered UI shows start times in the machine's system
+  timezone (confirmed: `Get-TimeZone` -> AUS Eastern Standard Time, i.e.
+  Sydney, UTC+10, no DST in July). Screenshotted the ATP Tour board,
+  cross-referenced the displayed times for four different WTA Hamburg
+  fixtures against their raw BC values fetched in the same session:
+
+      Korpatsch/Stusek      BC 2026-07-22 15:00 UTC -> +10h = Thu 01:00
+      Bondar/Akugue         BC 2026-07-22 16:00 UTC -> +10h = Thu 02:00
+      Oliynykova/Gormaz     BC 2026-07-23 09:00 UTC -> +10h = Thu 19:00
+      Avanesyan/Putintseva  BC 2026-07-23 10:00 UTC -> +10h = Thu 20:00
+
+  All four matched the site's own displayed time exactly. BC is plain
+  UTC, as originally assumed; _to_normalized_event's parsing is correct
+  and unchanged. The Estoril discrepancy was ordinary cross-bookie
+  scheduling disagreement, not a parsing bug -- lesson for next time:
+  prefer a direct check against the source's own rendering over inferring
+  from cross-bookie agreement, which has its own noise. Since this wasn't
+  the actual blocker, see 13.10 for what was.
+
+13.10 THE ACTUAL BUG: A FULLY-FAILED CYCLE WIPED THE PREVIOUS GOOD BOARD.
+  Reported live: "despite having 50 rows fetched, I don't see anything in
+  the bookviewer overview for bet365." Two things were true at once --
+  fetch_tennis_events had, on a prior cycle, genuinely returned 50 real
+  events (confirmed independently multiple times) -- and the Overview
+  grid only renders matched groups of >= 2 bookies (render.py, "eligible
+  = [g for g in matched if len(g.bookies) >= 2]"), so a bet365 event
+  sitting completely alone (0 other bookies matched to it) is invisible
+  in the grid even though it was fetched successfully. 13.9 chased
+  whether bet365's events simply weren't matching anything (they should
+  have -- names and times both check out); the real answer was simpler
+  and worse: by the time it was checked, bet365 had ALREADY flickered
+  back to 0 events, because of a bug in fetch_tennis_events/fetch_board
+  themselves.
+
+  Both methods loop over TOURS, catching Bet365BrowserError per-tour and
+  skipping just that tour -- correct, matches every other per-item
+  resilience pattern in this app. But if EVERY tour fails in one cycle
+  (all three individually caught and skipped), the method still RETURNS
+  NORMALLY with an empty list, rather than raising. web/datastore.py's
+  _BulkFetcher treats that as success and calls _on_events_ready('bet365',
+  []) -- which overwrites _latest_events['bet365'] with nothing.
+  _on_fetch_failed (what runs when the call actually raises) does NOT
+  touch _latest_events at all, deliberately, so a genuinely failed cycle
+  leaves the previous good board standing. An empty-but-"successful"
+  return gets none of that protection -- it's indistinguishable from "the
+  board is genuinely empty now" to the DataStore, which is wrong when the
+  real situation is "every tour's click failed this one time." Given
+  13.6's flakiness means a fully-failed cycle isn't rare, this made
+  bet365 flicker between a real 50-event board and a blank one, cycle to
+  cycle, which is exactly what was reported.
+
+  Fixed: both methods now track whether ANY tour succeeded; if none did,
+  they re-raise the last Bet365BrowserError instead of returning `[]`/
+  `([], {})`. A fully-failed cycle now correctly surfaces as a fetch
+  failure (status_error gets set, previous good board is preserved) and
+  the grid keeps showing bet365's last-known board -- possibly stale, per
+  the same "serve last-good data while retrying" tolerance every other
+  slow/flaky path in this app already gets -- rather than blanking out
+  between every retry.
+
+13.11 "WORKS STANDALONE, FAILS INSIDE web.py" -- WIDENED TIMEOUTS AS A
+  MITIGATION, GIL CONTENTION SUSPECTED BUT NOT PROFILED. With 13.10's fix
+  in place, live testing kept showing the SAME code succeed reliably when
+  run as a standalone script (e.g. 50 events in ~57s, repeatable) but fail
+  on every tour, repeatedly, when run inside the actual web.py process --
+  never once due to a code bug (all the click/response-matching logic is
+  identical either way), always "no upcomingmatches response ... within
+  timeout" for every tour, every retry.
+
+  The one concrete difference between the two is that web.py runs ~18
+  other bookies' poll/scan threads plus the coordinator, all in the same
+  process, concurrently with bet365's browser thread -- and this app has
+  already diagnosed the exact shape of this problem once before (see the
+  performance_hotpaths memory / historical fix: scroll/drag lag was GIL
+  contention from CPU worker threads starving the GUI thread, fixed by
+  moving matching/counting to a ProcessPoolExecutor). The working theory
+  is the same mechanism here: a response that genuinely arrived, or an
+  element that's genuinely clickable, can be missed if this thread's own
+  Python-level polling loop (or Playwright's IPC round-trip, which still
+  needs the GIL to hand control back) doesn't get scheduled promptly
+  while ~18 other threads are active.
+
+  NOT profiled or confirmed -- this is the plausible, precedented
+  explanation, not a proven one. What was done: widened the click
+  timeouts (10s -> 15s each) and the response-wait deadline (12s -> 25s)
+  in bet365_browser.py's fetch_market, on the reasoning that if the real
+  problem is scheduling delay under contention rather than bet365 itself
+  failing, more slack is a cheap, safe thing to try before reaching for
+  something more invasive (e.g. moving the browser thread to a separate
+  process, the same class of fix performance_hotpaths used). If bet365
+  still fails consistently inside web.py after this widening, that's
+  evidence against the GIL theory and worth ruling out with an actual
+  profiler (or a raw thread-count experiment: does it get more reliable
+  as other bookies' threads are disabled one at a time?) rather than
+  widening timeouts further blindly.
+
+13.12 DETAIL TAB SHOWED NOTHING FOR bet365 DESPITE A MATCHED "Y" IN THE
+  OVERVIEW. Reported live, after 13.10/13.11 got real matched rows
+  showing in the grid: opening one of those matches' detail tabs showed
+  no bet365 data at all, even though its moneyline was clearly being
+  fetched successfully (that's what got it matched into the row in the
+  first place).
+
+  Cause: fetch_match_props loops PROP_MARKET_TABS to build the detail
+  sheet's PropCategory list, and PROP_MARKET_TABS never included "To Win
+  Match" -- that market is fetched separately, by fetch_tennis_events/
+  fetch_board, but only ever turned into NormalizedEvent.odds_a/odds_b
+  for the Overview grid, never into a match_winner PropCategory. Every
+  other bookie's fetch_match_props DOES return a match_winner category
+  (see e.g. betright_align_key's "Match Result" -> "match_winner"), which
+  is what populates the detail sheet's "Match Winner" row -- bet365 was
+  the one bookie silently skipping it.
+
+  Fixed: "To Win Match" (MONEYLINE_TAB/MONEYLINE_G, shape "twin", the
+  exact same parser already verified for the moneyline) is now the first
+  entry in PROP_MARKET_TABS, so fetch_match_props sweeps it like any
+  other market and contributes a real match_winner category. This also
+  means fetch_all_props would sweep it if that were ever re-enabled for
+  the automatic background scan (currently still off, per 13.8) --
+  harmless, since it uses the identical parsing already proven correct.
+
+13.13 fetch_match_props STILL NEVER LANDED, EVEN AFTER 13.7's DEDUP LOCK.
+  With 13.12 fixed, the detail sheet's Match Winner row STILL showed
+  nothing for bet365 on repeated real checks. 13.7's _sweep_lock stops
+  concurrent sweeps piling up, but does nothing about the deeper timing
+  problem: web/app.py's detail route abandons a bookie's fetch_match_props
+  after FETCH_DEADLINE_SECONDS=8s, and one real sweep (every mapped market
+  tried for a tour, no early exit once the headline moneyline is found --
+  worse now that 13.11 widened the per-market timeouts) routinely takes
+  well over 8s. With only a concurrency guard and no time-based cache, that
+  meant EVERY poll where the lock happened to be free -- including the one
+  immediately after a sweep had just finished successfully -- started a
+  brand new real sweep of its own, which then ALSO got abandoned at 8s.
+  Sweeps completed successfully in the background, repeatedly, and their
+  results were repeatedly thrown away before anything ever read them.
+
+  Fixed: _match_props_cache now stores a timestamp alongside the
+  categories, and a result younger than _MATCH_PROPS_TTL_SECONDS (30s,
+  comfortably longer than the detail tab's ~15s poll interval) is served
+  straight from cache with ZERO browser calls. So: poll #1 (nothing
+  cached) starts a real sweep, gets abandoned at 8s same as before: poll
+  #2 (~15s later, if the sweep from #1 finished by then) hits the fresh
+  cache and returns near-instantly, comfortably inside the deadline --
+  this is the poll that finally gets bet365's data into the rendered
+  sheet. _sweep_lock still governs refreshes once the cache goes stale
+  (>30s old): the caller that wins the race does a real sweep and
+  re-stamps the cache; everyone else keeps reading the (now slightly
+  stale) previous entry rather than piling on more work. [This section's
+  cited tests, and _sweep_lock/_match_props_cache themselves, no longer
+  exist -- see section 14. The inbox-based client has no concurrency to
+  guard: reads are plain in-memory dict lookups, not a browser round trip,
+  so there's nothing left to de-duplicate or rate-limit.]
+
+
+14. THE PIVOT, 2026-07-22: BROWSER AUTOMATION REPLACED WITH A BROWSER
+    EXTENSION (bookies/bet365_browser.py DELETED)
+------------------------------------------------------------------------
+14.1 WHY. Sections 11-13's approach worked -- proven repeatedly, including
+  full end-to-end runs returning 50+ real events with correct prices, live
+  matching against every other bookie, and a detail sheet that rendered
+  real markets. But under SUSTAINED real use (the actual app running for
+  an extended session, not a one-off script), it was genuinely unreliable
+  in ways that were investigated at length and never fully root-caused:
+
+    - Section 13.6: individual market clicks intermittently never got a
+      matching network response, for no reason pinned down (ruled out:
+      caching -- wiping .bet365_profile entirely changed nothing).
+    - Section 13.11: the exact same code reliably succeeded when run as a
+      standalone script but repeatedly failed every tour when run inside
+      the actual web.py process, alongside bookviewer's other ~18 bookies'
+      threads. GIL contention was the leading theory (this app has
+      diagnosed that exact failure shape once before -- see the
+      performance_hotpaths memory) but was never confirmed with a
+      profiler; a bet365-side anti-automation heuristic noticing
+      simulated clicks is just as plausible for a site that would
+      reasonably have them, and there was no way to distinguish the two
+      without instrumentation this investigation didn't build.
+    - Widening every timeout (13.11) helped empirically but didn't fix it
+      outright, and running a full Chromium instance driven by simulated
+      clicks all day, indefinitely, to sustain this is a lot of ongoing
+      surface area and risk (see section 12.3(c), never resolved: does
+      this draw attention from bet365 over time?) for a browser that
+      still sometimes just doesn't work.
+
+  Put simply: automating a real browser to defeat bet365's bot-detection
+  is exactly the kind of automation that bot-detection exists to catch,
+  and the honest result of a full day pushing on it was "works, but not
+  reliably enough to leave running." The user's own suggestion, having
+  watched this: consider the architecture goldenbet.py already uses in
+  this same codebase for an equally bot-gated bookie (GoldenBet888,
+  docs/goldenbet.txt) -- a browser extension that observes a REAL human's
+  browsing rather than simulating one.
+
+14.2 THE NEW ARCHITECTURE. Exactly goldenbet.py's shape, ported:
+
+    Firefox page ──fetch──► www.bet365.com.au/contentdata/...  (real session)
+         │                        │
+         │ ◄── response ──────────┘
+         ▼ (webRequest.filterResponseData tap; page still gets the bytes)
+    extension/bet365-firefox/background.js
+         ──POST {url, body}──► /ingest/bet365 (web/app.py)
+                                     │
+                                     ▼
+                        Bet365Inbox (bookviewer/bookies/bet365.py)
+                                     │  parsed on demand by Bet365Client
+                                     ▼
+                        Bookviewer Overview + detail sheets
+
+  No token forging, no simulated clicks, no automation surface at all --
+  the page fetches as a normal user because it IS a normal user; the
+  extension only taps the response bytes on their way back and relays a
+  copy. This is categorically different from evading Cloudflare/bot
+  detection: nothing is being disguised as something it isn't.
+
+  ONE difference from goldenbet.py's inbox: bet365's response body is the
+  flat pipe/semicolon text format (sections 4-8), not JSON, so
+  background.js forwards the decoded string as-is (no JSON.parse) and
+  Bet365Inbox stores it as a plain string, keyed by (market group G, tour
+  J) parsed out of the request URL's `pd` query parameter
+  (_parse_pd_coords) rather than by a single unified board key -- bet365's
+  moneyline and each of its 6 other mapped markets are 21 separate
+  (market, tour) tour-wide "upcomingmatches" calls (see section 12), each
+  independently fresh-or-stale (FRESH_SECONDS=120s) depending on when the
+  user last had that specific tab open.
+
+14.3 WHAT CARRIED OVER UNCHANGED, VERBATIM: _parse_records and the three
+  market-shape parsers (_parse_twin_column_market/_parse_ladder_market/
+  _parse_total_sets_market), _to_normalized_event, the three
+  _*_categories builders, _categories_for_tab, PROP_MARKET_TABS, and
+  bet365_align_key in props.py. All of it operates on a raw response body
+  string regardless of how that string was obtained, so a full day's
+  verification work against real captured bodies (sections 11-13,
+  tests/test_bet365_props.py's fixtures) carried over with zero changes.
+  Only the TRANSPORT (how a body gets from bet365 to this client) and the
+  concurrency/caching machinery built to cope with the browser being slow
+  and unreliable (_sweep_lock, _MATCH_PROPS_TTL_SECONDS, the "raise on a
+  fully-failed cycle" fix) were replaced or deleted -- the inbox has no
+  network round trip to be slow or unreliable about, so none of that
+  machinery has a job anymore.
+
+14.4 A SECOND BUG SURFACED AND FIXED WHILE VERIFYING THE PIVOT, UNRELATED
+  TO bet365 ITSELF: web/datastore.py's _recompute_match built
+  _matched_by_key (what /api/match?key=... reads) with a plain
+  `{g.key: g for g in matched}` dict comprehension. matching.py's
+  match_key is deliberately name-tokens-only, no date/time, so it can stay
+  stable for an open detail tab across poll cycles -- but that also means
+  two GENUINELY DIFFERENT real-world fixtures between similarly-named
+  players (here: a stale/different-day Kalshi contract still sitting on
+  its board, colliding with today's real match everyone else, including
+  bet365, correctly matched) can produce two groups with the identical
+  key. The plain dict comprehension let whichever group happened to
+  iterate last silently win -- order-sensitive (verified live by sweeping
+  every permutation of four bookies' insertion order: only one specific
+  ordering happened to pick the right group by accident). Reported live as
+  "I see Y in the overview but the match didn't load for bet365" -- the
+  Overview grid was correct (built from the full match list, unaffected),
+  but clicking into the row hit the wrong, sparse group via the collided
+  key. Fixed: on a collision, keep whichever group has more bookies. See
+  tests/test_datastore_match_key_collision.py, which fails against the old
+  code and passes against the fix -- pinned by deliberately reproducing a
+  bookie-insertion order that exercises the bug.
+
+14.5 DELETED: bookies/bet365_browser.py, tests/test_bet365_browser.py,
+  the patchright dependency (requirements.txt), and .bet365_profile/ (was
+  gitignored, now removed from .gitignore too -- nothing references it).
+  If the browser-automation approach is ever revisited, sections 2 and
+  11-13 above are the complete record of what was learned; nothing was
+  lost by deleting the code itself, and re-deriving it from these notes
+  is very possible.
+
+14.6 STATUS / LIMITS (mirrors goldenbet.txt's own honesty about this):
+  - Coverage = what a user browses, one tour+market tab at a time. Unlike
+    GoldenBet's single unified board call, bet365's moneyline and 6 extra
+    markets are 21 separate (market, tour) combinations, each only as
+    fresh as the last time that specific tab was open in the extension's
+    browser. See extension/bet365-firefox/README.md for exactly which
+    tabs to click through for full coverage.
+  - The per-match "coupon" endpoint (opening one match individually,
+    which bundles several markets in one call -- section 6) is NOT parsed
+    by the inbox yet. A deliberate phase-2, same scope decision
+    goldenbet.py's own README documents for its per-match props.
+  - Unlike GoldenBet's mapping (HAR-derived, never live-verified), bet365's
+    parsing is fully live-verified against real captured responses --
+    section 13's work stands on its own regardless of transport.

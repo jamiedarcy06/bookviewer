@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polymarket Order Book &mdash; {{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <div>
+      <strong id="head-title">{{ title }}</strong>
+      <span id="head-sub" style="color:var(--muted)"> &mdash; Polymarket order book</span>
+    </div>
+    <div class="spacer"></div>
+    <label>Book:
+      <select id="outcome"></select>
+    </label>
+    <label><input type="checkbox" id="auto" checked> Auto (3s)</label>
+    <button id="refresh">Refresh</button>
+  </header>
+
+  <div class="status" id="status">Loading order book&hellip;</div>
+
+  <div class="book-body">
+    <div class="book-panel">
+      <div class="panel-heading" id="book-heading">Order book</div>
+      <table class="book-table">
+        <thead><tr><th>Price (¢)</th><th>Size</th><th>Total</th></tr></thead>
+        <tbody id="book-rows"></tbody>
+      </table>
+    </div>
+    <div class="tape-panel">
+      <div class="panel-heading">Trade tape (whole match)</div>
+      <table class="tape-table">
+        <thead><tr>
+          <th>Time</th><th>Market</th><th>Direction</th><th>Player</th>
+          <th>Price (¢)</th><th>Size</th><th>Taker</th><th>Maker</th>
+        </tr></thead>
+        <tbody id="tape-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    window.EVENT_ID = {{ event_id|tojson }};
+    window.TITLE = {{ title|tojson }};
+    window.CONDITION_ID = {{ condition_id|tojson }};
+    window.TOKEN_ID = {{ token_id|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='book.js') }}"></script>
+</body>
+</html>

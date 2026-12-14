@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookviewer -- +EV archive</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .ev-pos { color: #1a7f37; font-weight: 600; }
+    .ev-neg { color: #c00; }
+    .muted { color: #888; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .arch-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .arch-tile { border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; min-width: 92px; }
+    .arch-tile .k { font-size: 11px; color: var(--muted); }
+    .arch-tile .v { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .arch-row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 12px; }
+    .arch-row > div { flex: 1 1 380px; min-width: 0; }
+    .arch-row h3, .arch-matches h3 { font-size: 13px; margin: 6px 0 4px; }
+    .arch-break { width: 100%; }
+    .arch-break tbody tr:nth-child(even) { background: var(--alt-row); }
+    .match-block { margin-bottom: 14px; }
+    .match-head { display: flex; gap: 12px; align-items: baseline; padding: 5px 8px; background: var(--header-bg);
+                  border: 1px solid var(--border); border-bottom: none; cursor: pointer; user-select: none; }
+    .match-head .title { font-weight: 600; }
+    .match-head .score { font-variant-numeric: tabular-nums; }
+    .match-head .spacer { flex: 1; }
+    .match-block.collapsed table { display: none; }
+    .match-block.collapsed .match-head { border-bottom: 1px solid var(--border); }
+    .lines { font-size: 11px; color: var(--muted); }
+    td.st-won { background: var(--green); font-weight: 600; }
+    td.st-lost { background: var(--red); }
+    td.st-push, td.st-void { background: #eee; }
+    td.st-pending, td.st-unsettled { color: var(--muted); }
+    .perf-chart-wrap { position: relative; }
+    tr.bet-click { cursor: pointer; }
+    tr.bet-click:hover td { background: #f0f6ff; }
+    .bt-panel { border: 1px solid var(--border); border-radius: 4px; padding: 6px 10px; margin: 8px 0 4px;
+                display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 12px; }
+    .bt-panel h3 { margin: 0; font-size: 13px; width: 100%; display: flex; gap: 12px; align-items: baseline; }
+    .bt-panel input[type=number] { width: 4.5em; }
+    .bt-panel .grp { display: inline-flex; gap: 4px; align-items: center; }
+    .bt-books { position: relative; }
+    .bt-books summary { cursor: pointer; }
+    .bt-books .list { position: absolute; z-index: 5; background: var(--bg, #fff); border: 1px solid var(--border);
+                      padding: 6px 10px; max-height: 320px; overflow: auto; white-space: nowrap; }
+    .bt-books .list label { display: block; }
+    .perf-band { fill: var(--perf-ev); opacity: 0.10; stroke: none; }
+    .perf-band-2 { opacity: 0.06; }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <h1>Bookviewer &mdash; +EV archive</h1>
+    <nav class="sport-nav">
+      <a href="{{ url_for('ev_board') }}">+EV</a>
+      <a href="{{ url_for('ev_history_page') }}">History</a>
+      <a href="{{ url_for('ev_archive_page') }}" class="active">Archive</a>
+    </nav>
+    <div class="spacer"></div>
+    <label>Sport
+      <select id="sport">
+        <option value="">All</option>
+        {% for s in ev_sports %}<option value="{{ s }}">{{ s|upper }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Kickoff in last
+      <select id="days">
+        <option value="1">24h</option>
+        <option value="3">3d</option>
+        <option value="7" selected>7d</option>
+        <option value="30">30d</option>
+        <option value="0">all</option>
+      </select>
+    </label>
+  </header>
+
+  <div class="table-wrap">
+    <div class="bt-panel" id="bt" data-trace-ev="{{ trace_ev }}">
+      <h3>Backtest rules <small class="muted" id="bt-note"></small>
+        <button type="button" id="bt-reset" title="Back to the defaults (bet from 4h to kickoff at EV &ge; {{ trace_ev|round(1) }}%, &frac12; Kelly)">Reset</button></h3>
+      <span class="grp" title="Bet each opportunity the first moment inside the window its EV was at least this (at that moment's price and fair); bets that never got there inside the window are left out. Exact at or above +{{ trace_ev|round(1) }}% (every price change of such a bet is recorded); below that only the readings the history kept (marked &asymp;).">
+        EV &ge; <input type="number" id="min-peak" step="0.5">%</span>
+      <span class="grp" title="Skip a moment whose claimed EV is above this (very high claimed EV is mostly model error). Blank = no cap.">
+        &le; <input type="number" id="max-ev" step="1" placeholder="any">%</span>
+      <span class="grp" title="Only bet between these two times before kickoff. Blank 'from' = any time.">
+        Bet from <input type="number" id="win-from" step="0.5" min="0" placeholder="any">h
+        to <input type="number" id="win-to" step="5" min="0">min before kickoff</span>
+      <span class="grp" title="Book price range (decimal odds, before fee)">
+        Odds <input type="number" id="odds-min" step="0.1" min="1" placeholder="min">&ndash;<input type="number" id="odds-max" step="0.1" min="1" placeholder="max"></span>
+      <span class="grp" title="Only bet a moment when at least this many dollars were stakeable at the price (recorded order-book depth / declared limit, since 2026-11-05). Blank = no minimum.">
+        Liquidity &ge; $<input type="number" id="min-liq" step="10" min="0" placeholder="any"></span>
+      <label title="Most books (all the soft books) report no depth. Checked: they pass the liquidity minimum (assumed bettable); unchecked: only bets with a recorded depth count.">
+        <input type="checkbox" id="liq-unknown"> no recorded depth passes</label>
+      <label title="Stake no more than the depth recorded at that moment (bets on books without recorded depth are unaffected)">
+        <input type="checkbox" id="liq-cap"> cap stake at depth</label>
+      <span class="grp" title="Seconds between seeing the edge and the bet going on: placed at the price then, only if it still passes every rule then. Exact on traced bets (every price change kept); on untraced readings the delay can't be applied (marked &asymp;).">
+        Delay <input type="number" id="delay" step="5" min="0">s</span>
+      <span class="grp">Markets
+        <select id="kind">
+          <option value="">All</option>
+          <option value="game">Game lines</option>
+          <option value="player">Player props</option>
+        </select></span>
+      <details class="bt-books" id="books"><summary>Books: <span id="books-sum">all</span></summary><div class="list" id="books-list"></div></details>
+      <label title="The same outcome +EV at several books is one bet, not several: keep only the book with the best price at the moment it was bet">
+        <input type="checkbox" id="best-only"> Best book per outcome</label>
+      <label title="One position per line: the game's moneyline, line and total, and each player's Over/Under per stat, take only the first rung bet on each side (+3.5/+4.5, or Over 5.5/6.5 receptions, are one correlated bet). The other side can still be taken as a hedge, only at a different book. Other markets keep every bet.">
+        <input type="checkbox" id="one-pos"> One position per line</label>
+      <span class="grp" title="Stake per bet, sized at the price it was bet at against the fair then; fixed bankroll (not compounded)">Stake
+        <select id="stake">
+          <option value="0.5">&frac12; Kelly</option>
+          <option value="0.25">&frac14; Kelly</option>
+          <option value="1">Full Kelly</option>
+          <option value="flat">Flat 1%</option>
+        </select></span>
+      <span class="grp" title="Kelly sized on this share of the claimed EV (the archive's first nights realised CLV at about half the claimed EV). 100 = as claimed.">
+        on <input type="number" id="shrink" step="10" min="0" max="100">% of EV</span>
+      <span class="grp">Bankroll $<input type="number" id="bankroll" min="1" step="100" style="width:6em"></span>
+    </div>
+    <div class="arch-summary" id="summary"></div>
+    <div class="arch-row">
+      <div>
+        <h3>Cumulative P/L vs expected <small class="muted" id="chart-note"></small></h3>
+        <div class="perf-chart-wrap"><svg class="perf-chart" id="chart"></svg></div>
+        <div class="perf-chart-legend">
+          <span class="perf-legend-item"><span class="perf-legend-swatch perf-legend-swatch-pnl"></span>Actual P/L</span>
+          <span class="perf-legend-item"><span class="perf-legend-swatch perf-legend-swatch-ev"></span>Expected (EV when bet), shaded &plusmn;1&sigma; / &plusmn;2&sigma;</span>
+        </div>
+      </div>
+      <div><h3>By book</h3><table class="arch-break" id="by-book"></table></div>
+      <div><h3>By market</h3><table class="arch-break" id="by-market"></table></div>
+      <div><h3>By time before kickoff</h3><table class="arch-break" id="by-lead"></table></div>
+      <div><h3>By EV when bet</h3><table class="arch-break" id="by-ev"></table></div>
+    </div>
+    <div class="arch-matches" id="matches"><p class="muted">Loading&hellip;</p></div>
+  </div>
+  <div class="statusbar" id="status">{% if db_path %}Reading {{ db_path }}{% else %}Not recording{% endif %}</div>
+  <script src="{{ url_for('static', filename='ev_archive_detail.js') }}"></script>
+  <script src="{{ url_for('static', filename='ev_archive.js') }}"></script>
+</body>
+</html>

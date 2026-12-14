@@ -1,0 +1,136 @@
+CROWNBET RACING (racing.crownbet.bmapollo.com) — NOTES FOR THE RACING CLIENT
+=============================================================================
+Live probing on 2026-07-26 (evening, AU vantage). See crownbet.txt for the
+general BetMakers-Apollo GraphQL shape, the static x-api-key, and the Cloudflare
+impersonation this racing path reuses. Every field below was read off a real
+200 response, not guessed. CrownBet's page HAR carries no racing traffic, so the
+endpoint was found live and its schema reverse-engineered from the site's own JS
+bundles (the racing GraphQL operations are stored as multi-line template strings
+in /assets/*.js) — introspection is disabled on the endpoint, same as sports.
+
+This is an UNOFFICIAL, traffic/JS-derived reference; shapes may change.
+
+
+1. FINDING THE ENDPOINT
+------------------------
+Racing is served by a SEPARATE BetMakers-Apollo endpoint from the sports one:
+
+    https://sports.crownbet.bmapollo.com/query    <- sports (crownbet.txt)
+    https://racing.crownbet.bmapollo.com/query     <- racing (this file)
+
+The sports GraphQL's `sports` list carries only "Racing Futures" / "Racing
+Specials" (outrights) — NEVER the live win/place markets. Those live only on
+the racing endpoint above. It takes the SAME static x-api-key query param and
+the same Origin/Referer headers and curl_cffi Firefox session as sports; the
+client's _racing_gql is _gql pointed at RACING_ENDPOINT (Apollo returns errors
+with HTTP 200, so the body's own `errors` key is the failure signal).
+
+
+2. MEETINGS INDEX  ->  the card, NO odds
+-----------------------------------------
+    query meetingsBetween($startDate: Date!, $endDate: Date!) {
+      meetingsBetween(startDate, endDate) {
+        id type
+        track { name state country }
+        races { id number status start_at fixed_odds_enabled }
+      }
+    }
+
+  The `Date` scalar demands a full RFC3339 timestamp ("2026-07-27T00:00:00Z") —
+  a bare "2026-07-27" errors ('cannot parse "" as "T"'). The server also caps
+  the range at 32h ("duration between start and end date cannot be more than
+  32h0m0s"), so the client calls it ONCE PER DATE spanning that date's
+  00:00:00Z..23:59:59Z (a 24h span), sweeping today AND tomorrow (board_dates)
+  the same way the reference date-keyed feeds do.
+
+  meeting.type enum (UPPERCASE): "THOROUGHBRED" | "HARNESS" | "GREYHOUND".
+  The client keeps only "THOROUGHBRED" (codes never cross-match; racing.py).
+
+  track.country is a 3-letter code ("AUS","GBR","USA","JPN",...); the client
+  keeps only "AUS" (the domestic card the other AU books also price).
+
+  race.status seen: "OPEN" | "FINAL"(resulted). The listing carries NO odds;
+  races are filtered by the shared RACING_JUMP_GRACE..RACING_BOARD_HORIZON
+  window on start_at (which also drops resulted races, being in the past) and by
+  fixed_odds_enabled, then sorted by start_at and capped at RACING_MAX_RACES.
+
+
+3. RACE FIELD + ODDS (batched)
+-------------------------------
+    query raceCard($ids: [ID!]!) {
+      meetingRaces(race_ids: $ids) {
+        track { name state country }
+        races {
+          id number status start_at
+          runners {
+            tab_no name barrier status scratched_time
+            prices { bet_type display_price price }
+          }
+        }
+      }
+    }
+
+  meetingRaces accepts a LIST of race ids and returns them GROUPED BY MEETING
+  (each meeting object holds its track + the requested races). So the whole
+  board's fields come from a few batched calls (RACING_CARD_BATCH=10 ids each),
+  not one call per race like the other racing books.
+
+  Each runner:
+    tab_no          -> RaceRunner.number   (SADDLECLOTH number)
+    name            -> RaceRunner.name
+    barrier         -> RaceRunner.barrier  (int, display-only)
+    status          -> "STARTER" | "SCRATCHED"
+    scratched_time  -> non-null on a scratched runner (corroborates status)
+    prices[]        -> fixed win/place (below)
+
+
+4. ODDS / SCRATCHED MAPPING (no conversion needed)
+---------------------------------------------------
+  A runner's `prices` list holds four entries; key on bet_type:
+    bet_type "win"   (product.keyword "TBF") -> FIXED win price   -> RaceRunner.win_odds
+    bet_type "place" (product.keyword "TBF") -> FIXED place price -> RaceRunner.place_odds
+    bet_type "racingFutureWin" / "racingFuturePlace" (keyword "FUT") -> outrights, IGNORED
+
+  Each price carries a clean `display_price` STRING ("2.15","126.00") and a raw
+  `price` FLOAT that has float32 quantisation noise (2.1500000953674316). The
+  client parses `display_price` first (falling back to `price`), via the same
+  _parse_odds helper the sports path uses (float > 1.0 else None). All prices
+  are ALREADY DECIMAL — no odds-format conversion.
+
+  RaceRunner.scratched = (scratched_time is not null) OR (status == "SCRATCHED").
+  A scratched runner's win/place prices come through as 0.00 -> None; an
+  unpriced-but-live runner likewise yields None with scratched False, leaving
+  the field uncoverable in the dutch (racing.py) rather than fabricating an arb.
+
+
+5. LIVE VERIFICATION (2026-07-26 evening AU, for 2026-07-27 card)
+------------------------------------------------------------------
+fetch_racing_board() -> 18 AU thoroughbred races, 247 runners, 16 scratched,
+231 with a win price, 231 with a place price. Sample:
+
+    crownbet 'Ballarat Synthetic' R1  country=AUS  start=2026-07-27T02:00:00+00:00  #runners=14
+       #10 Sorcha        win=126.0  place=15.0  scratched=False barrier=7
+       #11 Tous          win=6.0    place=2.15  scratched=False barrier=13
+       #8  Lady In Red   win=16.0   place=3.7   scratched=False barrier=1
+    crownbet 'Ballarat Synthetic' R2  country=AUS  start=2026-07-27T02:30:00+00:00  #runners=18
+       #12 Collectionneur win=None  place=None  scratched=True  barrier=16
+
+The same 18 races and 16 scratchings matched Palmerbet's board 1:1 (CrownBet's
+"Ballarat Synthetic" == Palmerbet's "Ballarat"; racing.py's surface-suffix
+stripping aligns them), and every saddlecloth number mapped to the identical
+horse across the two books — the cross-book alignment racing.align_runners
+depends on.
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  raceCard meetingRaces[].races[].status, fetched every poll: OPEN while
+  taking bets, then CLOSED -> INTERIM -> FINAL (ABANDONED also seen). Only
+  OPEN reads as open.
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://crownbet.com.au/racing/{meeting slug}/{race slug}/win -- both slugs from the raceCard query
+  (meetingRaces.slug "launceston-641417551351382571", races.slug "07-2153486"); the site's ids
+  are not the API's race UUID, so RaceEvent.page_url is built at fetch time.
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

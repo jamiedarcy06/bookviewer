@@ -1,0 +1,155 @@
+Betr (BlueBet backend) — HORSE RACING notes
+===========================================
+
+Source of truth for BetrClient.fetch_racing_board (bookies/betr.py).
+Everything below was reverse-engineered and confirmed against LIVE responses on
+2026-07-26 (Sydney), by probing the API directly and by reading the live web
+app's own JS bundle (assets index; the racing endpoints/params are named in the
+RTK-query definitions). Nothing here is guessed; fields not observed live are
+not mapped (a wrong runner number is far worse than a missing race).
+
+Betr's odds are served by the same BlueBet backend the sportsbook uses
+(web20-api.bluebet.com.au, a ServiceStack app). Racing lives on its OWN flat
+endpoint family, wholly apart from the sports MasterCategory tree
+(docs/betr.txt). It is the SAME backend/shape as BetRight's racing feed
+(docs/betright_racing.txt) — both are BlueBet white-labels — betr's just uses
+PascalCase field names and flat endpoint paths.
+
+Headers: the same as the sports client (Accept */*, Content-Type
+application/json, Origin/Referer https://www.betr.com.au). curl_cffi
+impersonation (firefox135) as with everything else on this host. No auth.
+ServiceStack /metadata is disabled (404), so the operation list came from the
+web app's JS.
+
+
+1. BOARD — the whole card, no odds
+----------------------------------
+GET https://web20-api.bluebet.com.au/GroupedRaceCard
+    (a RaceDate=YYYY-MM-DD param exists but is IGNORED — verified live: the
+     response is byte-identical AND the EventId set identical for today vs
+     tomorrow. So this is a single ROLLING window, ~yesterday..~+10h at the time
+     of capture; it is filtered by the shared horizon like Ladbrokes' rolling
+     index, NOT swept per date via board_dates.)
+
+Top-level keys: Thoroughbred, Greyhounds, Trots, MultipleShortcutSummary,
+FutureDays. Only "Thoroughbred" is read (harness/greyhound never cross-match).
+
+`Thoroughbred` is a list of MEETINGS; each meeting is itself a list of race
+stubs. A race stub:
+    EventId (int)              <- the race id; Race?EventId= detail key & event_id
+    Venue ("Sale", "Kalgoorlie")
+    VenueId
+    CountryCode ("AUS" domestic; "GBR"/"DEU"/"NZL"/… international)
+    RaceNumber (int)
+    AdvertisedStartTime ("2026-07-26T02:00:00.0000000Z")   <- scheduled jump
+    EventTypeId (1 thoroughbred / 2 trots / 3 greyhound)
+    ResultStatusId, SecondsToJump, IsOpenForBetting
+    HasFixedMarkets (bool)     <- require true (fixed win/place priced)
+    MasterCategoryName ("Australian Racing" / "Overseas Racing"), StateCode
+
+Board filter (fetch_racing_board): the "Thoroughbred" group, race CountryCode ==
+"AUS", HasFixedMarkets true, and start in [now - JUMP_GRACE, now + HORIZON].
+Sort by start, take the soonest RACING_MAX_RACES, one detail call each.
+
+
+2. RACE DETAIL — the field with fixed win/place odds
+----------------------------------------------------
+GET https://web20-api.bluebet.com.au/Race?EventId=<EventId>
+
+Relevant top-level: EventId, MasterEventId, Venue, RaceNumber,
+AdvertisedStartTime, EventTypeId, CountryCode, StateCode, MasterCategoryName,
+IsOpenForBetting, ResultStatusId, Outcomes[].
+(fetch_racing_board carries venue/number/start/country from the BOARD stub, not
+the detail — those are always present on the stub; the detail is used only for
+the runner field.)
+
+Outcomes[] — one entry per runner:
+    OutcomeId (int)   <- THE SADDLECLOTH (tab) NUMBER. Verified live against
+                         TAB's authoritative runnerNumber on Ballarat R1
+                         (2026-07-27): all 14 runners' OutcomeId matched TAB's
+                         number EXACTLY, name-for-name, scratched runner (#6
+                         Ferradura) included. This is the cross-bookie key.
+    OutcomeName ("Leon", "Daily Reward")   <- horse name
+    Barrier_Box (string, e.g. "2")   <- barrier draw; display-only, NOT an
+                         identity key (feeds disagree on it — kept as barrier,
+                         int-parsed, best-effort)
+    Scratched (bool)
+    Weight, Trainer, Jockey_Driver, ShortForm  (unused)
+    FixedPrices[] — each: MarketTypeCode ("WIN" | "PLC" | …), Price (DECIMAL,
+                         already — no conversion), Points, FixedMarketId.
+                         WIN Price -> win_odds, PLC Price -> place_odds.
+
+FIELD MAPPING (JSON path -> RaceRunner):
+    Outcomes[].OutcomeId                             -> number (saddlecloth)
+    Outcomes[].OutcomeName                           -> name
+    Outcomes[].FixedPrices[MarketTypeCode==WIN].Price-> win_odds (decimal)
+    Outcomes[].FixedPrices[MarketTypeCode==PLC].Price-> place_odds (decimal)
+    Outcomes[].Scratched                             -> scratched
+    Outcomes[].Barrier_Box                           -> barrier (int, display)
+  RaceEvent (from BOARD stub):
+    EventId               -> event_id
+    Venue                 -> venue / meeting_name
+    RaceNumber            -> race_number
+    AdvertisedStartTime   -> start_time (UTC-aware)
+    CountryCode           -> country ("AUS")
+    (race_type "thoroughbred", sport "racing")
+
+A price <= 1.0 or absent (the suspended/scratched sentinel — a real runner is
+never < 1.01, and a scratched runner carries no WIN price) is left None. A
+runner with no OutcomeId is dropped (never invent a saddlecloth number). A race
+whose detail yields no runners is skipped.
+
+
+3. NEXT-TO-JUMP (not used, noted for completeness)
+--------------------------------------------------
+GET https://web20-api.bluebet.com.au/Next5Races?EventTypeFilter=1&CountryFilter=0
+Returns only the next ~10 imminent races GLOBALLY (mixed AU + international),
+carrying Race{EventId,Venue,RaceNo,AdvertisedStartTime,EventType,StateCode} but
+NO runners/odds. It is next-to-jump ordered across ALL countries, so AU races
+hours away never surface until the overseas races ahead of them clear — which is
+exactly why the board is built from GroupedRaceCard, not this. (EventTypeFilter:
+1=thoroughbred, 7=all three codes.)
+
+
+4. LIVE VERIFICATION (2026-07-26, evening Sydney)
+-------------------------------------------------
+fetch_racing_board() returned 0 races at capture time — a genuine "nothing in
+the rolling window yet" state, not a bug: the GroupedRaceCard window ended
+~22:55Z while the next AU thoroughbred races were ~07-27T02:00Z (~13h out,
+beyond the window). The detail-parse path was exercised directly on the most-
+future AU races the window did hold, e.g.:
+
+  BETR Kalgoorlie R8 | eid=89307557 | country=AUS | runners=14
+      #1 Bonny Rock            win=19.0  place=4.4  scr=True  barrier=13
+      #2 High Precision        win=51.0  place=6.0  scr=False barrier=13
+      #3 Friar's Legacy        win=2.7   place=1.37 scr=False barrier=5
+  BETR Kalgoorlie R7 | eid=89307555 | country=AUS | runners=19
+      #1 Morf                  win=4.8   place=1.95 scr=False barrier=14
+      #2 Dancewithme           win=3.8   place=1.7  scr=False barrier=13
+
+Cross-feed check: the shared Munich R7 race returned identical OutcomeId->name
+ordering on betr and BetRight, confirming both white-labels use OutcomeId as the
+saddlecloth number the same way.
+
+EXTRAS -- TOTE / TOP-N (RaceRunner.extras, display-only; verified live 2026-10-15)
+------------------------------------------------------------------------------
+TOTE: Outcome.ToteWinPrices / TotePlacePrices keyed by DividendTypeCode.
+  "B>T" = best of the totes -> tote_win/tote_place (place Price 0 = none).
+  "BlueBoost" carries a FixedMarketId -- a boosted FIXED promo, NOT a tote --
+  never read. tote_product = "Best Tote". Parsing shared with betright
+  (betr.bluebet_extras).
+TOP-N: Outcome.Top2Price/Top3Price/Top4Price -> top2/3/4. They feed the
+  platform's same-race multi (ExoticAllowedDividendTypes.SRM = FIXED):
+  top_n_product = "SRM leg".
+
+BETTING STATUS (RaceEvent.book_open / book_status; added 2026-10-16, for the close-lag record)
+  Race?EventId=N detail -> IsOpenForBetting (bool), fetched every poll. True
+  while taking bets, False once Betr closes the race (seen False on every race
+  past its jump).
+
+
+RACE PAGE (race_url -- what the arb overlay's Shift+Tab opens)
+------------------------------------------------------------
+  https://www.betr.com.au/racing/Australian-{Racing|Trots|Greyhound}/{Venue-Name}/Race-{n}/{eventId}/win
+  Verified live 2026-10-16: the built URL opened the right race (its runners on the
+  page) for a thoroughbred, harness and greyhound race.

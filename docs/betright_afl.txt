@@ -1,0 +1,49 @@
+BetRight AFL + NRL -- reverse-engineering notes (verified live 2026-07-24).
+
+eventTypeId: AFL = 101 (category "AFL"), NRL = 102 ("NRL"). Same
+MasterCategory -> Category -> MasterEventEvents shape as baseball.
+
+MONEYLINE: read from the Category feed (fetch_afl/nrl_events ->
+_to_normalized_footy). The footy Category packs the moneyline AND the
+handicap/margin sides under the SAME eventName "Match Result" and the SAME
+outcomeId 1/2, distinguished ONLY by marketTypeCode -- "WIN" is the clean
+2-way head-to-head (no draw), "HCWEST" the line, "M1-39"/"M40+" the margins.
+Filtering to marketTypeCode=="WIN" is essential (without it a 51.0 "win by
+40+" margin price was read as the head-to-head).
+
+PROPS (MasterEventEvents, eventClass-keyed, self-describing outcomes):
+  "Total Match Points Over/Under" -> {sport}_total_points ("Over 176.5"/"Over 45.5")
+  NRL "Total Match Tries Over/Under" -> nrl_total_tries
+  NRL "Home/Away Team Total Match Points Over/Under" -> nrl_team_total_points
+  NRL "Home/Away Team Total Tries Over/Under" -> nrl_team_total_tries
+     (bare "Over 18.5" outcomes -> team reattached from event_name
+      "Newcastle Knights Total Points Over/Under 18.5")
+  AFL "Player Disposals"/"Player Marks"/"Player Tackles"/"Player Goals"
+     -> afl_player_* (win-only; outcomes "{Player} N+" -> Over N-0.5 per rung)
+  AFL "Player Fantasy Points" -> afl_player_fantasy (coverage-sweep addition,
+     verified live 2026-07-30: one event per player, eventName "Fantasy
+     Points - {Player}", but unlike the four keys above the OUTCOME carries no
+     player at all -- just a bare "N+ Fantasy Points" -- so the player is
+     reattached from eventName instead via a dedicated regex)
+  NRL "Match Player Points" -> nrl_player_points (outcome "Sam Walker 4+")
+  NRL "Anytime Tryscorer"(1)/"Player To Score 2 Tries"(2)/"Hat-trick (Players)"(3)
+     -> nrl_player_tries (bare player names, threshold from the class)
+
+DELIBERATELY SKIPPED: the "Draw No Bet"/"Match Result (Draw No Bet Inc.
+Overtime)" event on MasterEventEvents flattens the moneyline + every
+handicap/margin side into ONE 200+ outcome blob with no per-outcome
+discriminator -- not a clean 2-way there, so the client skips it in props
+(the clean 2-way comes from the Category feed above).
+NO whole-match point-spread line is offered on this endpoint (only period
+handicaps, namespaced), so there is no afl_line/nrl_line for BetRight.
+NAMESPACED: margins/Tri Bets, quarter/half markets, bands, Odd/Even, race,
+first/last try scorers, doubles.
+
+DISPLAY-ONLY ALIGNMENTS (aligned, not arbed): eventClass "First Goalscorer"
+->afl_first_goal, "Last Goalscorer"->afl_last_goal (bare players; the team-scoped
+"First Goalscorer For Team" and "Double Chance First Goal Scorer" stay namespaced);
+"Margin 1-24"->afl_margin_25, "Winning Margin (60pt)"->afl_margin_20band.
+"Super Margin" (10pt) and "Winning Margin (72pt)" (12pt) are other partitions.
+
+MORE ALIGNMENTS (2nd pass): eventClass "Super Margin" (1-9..100+ 10pt bands + Draw)
+->afl_margin_10band (matches Ladbrokes "10 Point Winning Margin"). Display-only.

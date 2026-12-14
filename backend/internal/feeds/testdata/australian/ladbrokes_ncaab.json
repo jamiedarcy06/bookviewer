@@ -1,0 +1,648 @@
+{
+  "at": "2026-11-07T21:04:31.0717571+11:00",
+  "card": {
+    "entrants": {
+      "12b1f68f-8ad2-48d7-8a89-9b8cc446a802": {
+        "id": "12b1f68f-8ad2-48d7-8a89-9b8cc446a802",
+        "market_id": "66b72540-49a6-4b07-bd49-47819f00efea",
+        "name": "Even",
+        "sort_order": 20,
+        "visible": true
+      },
+      "13711d44-9373-442d-8021-b86d87cfd262": {
+        "id": "13711d44-9373-442d-8021-b86d87cfd262",
+        "market_id": "8d05f4df-881a-4ac2-b18c-623390754260",
+        "name": "Under",
+        "sort_order": 20,
+        "visible": true
+      },
+      "1d82e430-57f8-41ef-ad24-78df5833d4f6": {
+        "id": "1d82e430-57f8-41ef-ad24-78df5833d4f6",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "141 to 150",
+        "sort_order": 60,
+        "visible": true
+      },
+      "219c19d2-55c2-4af3-bdd1-8e43ef58bc1c": {
+        "id": "219c19d2-55c2-4af3-bdd1-8e43ef58bc1c",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "171 to 180",
+        "sort_order": 90,
+        "visible": true
+      },
+      "24eebb51-cb6c-4239-b3ca-2a0363b965c3": {
+        "id": "24eebb51-cb6c-4239-b3ca-2a0363b965c3",
+        "market_id": "80b2cb51-8bb0-4f99-87a9-33a3d929e1d9",
+        "name": "Over",
+        "sort_order": 10,
+        "visible": true
+      },
+      "2e7afbcb-41b2-4ecb-88e3-b0f32a5fcdf3": {
+        "id": "2e7afbcb-41b2-4ecb-88e3-b0f32a5fcdf3",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "181 or more",
+        "sort_order": 100,
+        "visible": true
+      },
+      "3d9fb2a3-9054-449f-990f-33ce5b8d2a39": {
+        "id": "3d9fb2a3-9054-449f-990f-33ce5b8d2a39",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "121 to 130",
+        "sort_order": 40,
+        "visible": true
+      },
+      "40bb31b5-178c-40b8-8734-3f9e3695df53": {
+        "id": "40bb31b5-178c-40b8-8734-3f9e3695df53",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "101 to 110",
+        "sort_order": 20,
+        "visible": true
+      },
+      "472eaf25-ba46-4c60-a9af-82d260870380": {
+        "id": "472eaf25-ba46-4c60-a9af-82d260870380",
+        "market_id": "80b2cb51-8bb0-4f99-87a9-33a3d929e1d9",
+        "name": "Under",
+        "sort_order": 20,
+        "visible": true
+      },
+      "4bc61a60-466f-48d8-8831-be2351cc60af": {
+        "id": "4bc61a60-466f-48d8-8831-be2351cc60af",
+        "market_id": "8d05f4df-881a-4ac2-b18c-623390754260",
+        "name": "Over",
+        "sort_order": 10,
+        "visible": true
+      },
+      "51150e48-820d-471e-8eeb-5e2e43b3c3be": {
+        "id": "51150e48-820d-471e-8eeb-5e2e43b3c3be",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "151 to 160",
+        "sort_order": 70,
+        "visible": true
+      },
+      "805bb3c9-f4e9-4c69-9270-411e082cd5e6": {
+        "id": "805bb3c9-f4e9-4c69-9270-411e082cd5e6",
+        "market_id": "5697325e-9dbe-469e-a2bb-5d7a9105cc35",
+        "name": "Odd",
+        "sort_order": 10,
+        "visible": true
+      },
+      "83166f2c-f4f2-4993-93e0-e361a7f74dae": {
+        "home_away": "AWAY",
+        "id": "83166f2c-f4f2-4993-93e0-e361a7f74dae",
+        "market_id": "5ef10d42-59a8-47cd-ba10-0b994cef377d",
+        "name": "Morehead State",
+        "sort_order": 20,
+        "visible": true
+      },
+      "883479d9-f7c5-4b45-9e1e-51bcfd333f7e": {
+        "id": "883479d9-f7c5-4b45-9e1e-51bcfd333f7e",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "161 to 170",
+        "sort_order": 80,
+        "visible": true
+      },
+      "88598204-f1df-419a-bbd1-ca3b960ad08d": {
+        "id": "88598204-f1df-419a-bbd1-ca3b960ad08d",
+        "market_id": "5697325e-9dbe-469e-a2bb-5d7a9105cc35",
+        "name": "Even",
+        "sort_order": 20,
+        "visible": true
+      },
+      "8a3f6b6e-b65e-4867-8cc2-a76f44b0d420": {
+        "id": "8a3f6b6e-b65e-4867-8cc2-a76f44b0d420",
+        "market_id": "9d9141c5-29d6-4e25-932f-96535e70b97f",
+        "name": "Over",
+        "sort_order": 10,
+        "visible": true
+      },
+      "922392de-d860-44d2-a559-d728afb2a8e9": {
+        "id": "922392de-d860-44d2-a559-d728afb2a8e9",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "111 to 120",
+        "sort_order": 30,
+        "visible": true
+      },
+      "9edef797-2967-4922-b477-21b1b79cba70": {
+        "home_away": "AWAY",
+        "id": "9edef797-2967-4922-b477-21b1b79cba70",
+        "market_id": "5d3d701c-b026-4b11-91db-4a1691e14244",
+        "name": "Morehead State",
+        "sort_order": 20,
+        "visible": true
+      },
+      "a3fc62e8-3d97-4f3f-a770-cf6481cda757": {
+        "id": "a3fc62e8-3d97-4f3f-a770-cf6481cda757",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "131 to 140",
+        "sort_order": 50,
+        "visible": true
+      },
+      "a53a4761-3dbc-490e-ac54-ec424b92553a": {
+        "id": "a53a4761-3dbc-490e-ac54-ec424b92553a",
+        "market_id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "name": "100 or less",
+        "sort_order": 10,
+        "visible": true
+      },
+      "abdb3d95-0fc9-426c-b06e-e5e5132ccd67": {
+        "id": "abdb3d95-0fc9-426c-b06e-e5e5132ccd67",
+        "market_id": "66b72540-49a6-4b07-bd49-47819f00efea",
+        "name": "Odd",
+        "sort_order": 10,
+        "visible": true
+      },
+      "b392468d-73f9-4a9b-a219-3157b85c4eaf": {
+        "home_away": "HOME",
+        "id": "b392468d-73f9-4a9b-a219-3157b85c4eaf",
+        "market_id": "5d3d701c-b026-4b11-91db-4a1691e14244",
+        "name": "Louisville",
+        "sort_order": 10,
+        "visible": true
+      },
+      "b467c1d9-034d-4e6d-827f-ab0fbb6d5732": {
+        "home_away": "HOME",
+        "id": "b467c1d9-034d-4e6d-827f-ab0fbb6d5732",
+        "market_id": "5ef10d42-59a8-47cd-ba10-0b994cef377d",
+        "name": "Louisville",
+        "sort_order": 10,
+        "visible": true
+      },
+      "fd7876cd-0f57-44e3-87c8-675efabc8eb8": {
+        "id": "fd7876cd-0f57-44e3-87c8-675efabc8eb8",
+        "market_id": "9d9141c5-29d6-4e25-932f-96535e70b97f",
+        "name": "Under",
+        "sort_order": 20,
+        "visible": true
+      }
+    },
+    "event_participants": {
+      "410cfce8-7a95-4d49-a0a6-af5628747354": {
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "home_away": "AWAY",
+        "id": "410cfce8-7a95-4d49-a0a6-af5628747354",
+        "name": "Morehead State"
+      },
+      "5b70a29b-464e-4142-9106-c712664cecfb": {
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "home_away": "HOME",
+        "id": "5b70a29b-464e-4142-9106-c712664cecfb",
+        "name": "Louisville"
+      }
+    },
+    "events": {
+      "b67b1ac7-e9a4-491e-b8e9-55a77368bb99": {
+        "actual_start": "2026-11-07T17:00:00Z",
+        "advertised_start": "2026-11-07T17:00:00Z",
+        "category_id": "3c34d075-dc14-436d-bfc4-9272a49c2b39",
+        "competition": {
+          "id": "c79e41ab-5e44-4608-bc9b-de738831ccf9",
+          "name": "NCAA Men's",
+          "region": "USA",
+          "region_id": "6889a18d-3a47-400c-9cd4-10f228c0dc59",
+          "sort_order": 2
+        },
+        "competition_id": "c79e41ab-5e44-4608-bc9b-de738831ccf9",
+        "event_type": {
+          "id": "6bfa0efc-05df-4ae1-9b1e-152365290cfd",
+          "name": "Match"
+        },
+        "id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "main_markets": [
+          "5ef10d42-59a8-47cd-ba10-0b994cef377d"
+        ],
+        "market_count": 8,
+        "market_ids": [
+          "5ef10d42-59a8-47cd-ba10-0b994cef377d",
+          "5d3d701c-b026-4b11-91db-4a1691e14244",
+          "9d9141c5-29d6-4e25-932f-96535e70b97f",
+          "8d05f4df-881a-4ac2-b18c-623390754260",
+          "80b2cb51-8bb0-4f99-87a9-33a3d929e1d9",
+          "a9079601-a7c6-4682-99b4-123d6e930d39",
+          "5697325e-9dbe-469e-a2bb-5d7a9105cc35",
+          "66b72540-49a6-4b07-bd49-47819f00efea"
+        ],
+        "market_type_group_ids": [
+          "43c990d1-7471-4055-9a7a-e71409494486",
+          "e501cffc-19c4-4812-b870-5776a3d2bb5e",
+          "d04f2072-794e-45ba-bc2e-b6be0363418d",
+          "9b4de0a7-4cae-4fda-a349-a4a43b5985fc"
+        ],
+        "market_type_group_markets": [
+          {
+            "market_ids": [
+              "5ef10d42-59a8-47cd-ba10-0b994cef377d",
+              "5d3d701c-b026-4b11-91db-4a1691e14244",
+              "9d9141c5-29d6-4e25-932f-96535e70b97f"
+            ],
+            "market_type_group_id": "43c990d1-7471-4055-9a7a-e71409494486"
+          },
+          {
+            "market_ids": [
+              "8d05f4df-881a-4ac2-b18c-623390754260",
+              "80b2cb51-8bb0-4f99-87a9-33a3d929e1d9",
+              "a9079601-a7c6-4682-99b4-123d6e930d39"
+            ],
+            "market_type_group_id": "e501cffc-19c4-4812-b870-5776a3d2bb5e"
+          },
+          {
+            "market_ids": [
+              "5697325e-9dbe-469e-a2bb-5d7a9105cc35"
+            ],
+            "market_type_group_id": "d04f2072-794e-45ba-bc2e-b6be0363418d"
+          },
+          {
+            "market_ids": [
+              "66b72540-49a6-4b07-bd49-47819f00efea",
+              "5697325e-9dbe-469e-a2bb-5d7a9105cc35"
+            ],
+            "market_type_group_id": "9b4de0a7-4cae-4fda-a349-a4a43b5985fc"
+          }
+        ],
+        "match_status": "BettingOpen",
+        "name": "Louisville vs Morehead State",
+        "participant_ids": [
+          "410cfce8-7a95-4d49-a0a6-af5628747354",
+          "5b70a29b-464e-4142-9106-c712664cecfb"
+        ],
+        "slug": "louisville-vs-morehead-state",
+        "visible": true
+      }
+    },
+    "market_type_groups": {
+      "43c990d1-7471-4055-9a7a-e71409494486": {
+        "category_id": "3c34d075-dc14-436d-bfc4-9272a49c2b39",
+        "id": "43c990d1-7471-4055-9a7a-e71409494486",
+        "name": "Top Markets",
+        "priority": 990,
+        "type": "MARKET_TYPE_GROUP_TYPE_EVENT"
+      },
+      "9b4de0a7-4cae-4fda-a349-a4a43b5985fc": {
+        "category_id": "3c34d075-dc14-436d-bfc4-9272a49c2b39",
+        "id": "9b4de0a7-4cae-4fda-a349-a4a43b5985fc",
+        "name": "Odd/Even Markets",
+        "priority": 70,
+        "type": "MARKET_TYPE_GROUP_TYPE_EVENT"
+      },
+      "d04f2072-794e-45ba-bc2e-b6be0363418d": {
+        "category_id": "3c34d075-dc14-436d-bfc4-9272a49c2b39",
+        "id": "d04f2072-794e-45ba-bc2e-b6be0363418d",
+        "name": "First Half Markets",
+        "priority": 90,
+        "type": "MARKET_TYPE_GROUP_TYPE_EVENT"
+      },
+      "e501cffc-19c4-4812-b870-5776a3d2bb5e": {
+        "category_id": "3c34d075-dc14-436d-bfc4-9272a49c2b39",
+        "id": "e501cffc-19c4-4812-b870-5776a3d2bb5e",
+        "name": "Total Markets",
+        "priority": 180,
+        "type": "MARKET_TYPE_GROUP_TYPE_EVENT"
+      }
+    },
+    "markets": {
+      "5697325e-9dbe-469e-a2bb-5d7a9105cc35": {
+        "actual_start": {
+          "seconds": 1794070800
+        },
+        "advertised_start": {
+          "seconds": 1794070800
+        },
+        "entrant_ids": [
+          "805bb3c9-f4e9-4c69-9270-411e082cd5e6",
+          "88598204-f1df-419a-bbd1-ca3b960ad08d"
+        ],
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "id": "5697325e-9dbe-469e-a2bb-5d7a9105cc35",
+        "market_status_id": "4bc8fe96-296b-4b4c-aea4-85c94f63b9c6",
+        "market_type_id": "1d4034cc-683e-49ad-b930-8f650416879f",
+        "name": "1st Half Odd / Even",
+        "num_winners": 1,
+        "same_game_multi_available": true,
+        "visible": true
+      },
+      "5d3d701c-b026-4b11-91db-4a1691e14244": {
+        "actual_start": {
+          "seconds": 1794070800
+        },
+        "advertised_start": {
+          "seconds": 1794070800
+        },
+        "entrant_ids": [
+          "b392468d-73f9-4a9b-a219-3157b85c4eaf",
+          "9edef797-2967-4922-b477-21b1b79cba70"
+        ],
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "handicap": 37.5,
+        "id": "5d3d701c-b026-4b11-91db-4a1691e14244",
+        "market_status_id": "4bc8fe96-296b-4b4c-aea4-85c94f63b9c6",
+        "market_type_id": "8fcc394e-b974-4328-af74-57d423de7a7b",
+        "name": "Line",
+        "num_winners": 1,
+        "same_game_multi_available": true,
+        "visible": true
+      },
+      "5ef10d42-59a8-47cd-ba10-0b994cef377d": {
+        "actual_start": {
+          "seconds": 1794070800
+        },
+        "advertised_start": {
+          "seconds": 1794070800
+        },
+        "comments": "Includes Overtime",
+        "entrant_ids": [
+          "b467c1d9-034d-4e6d-827f-ab0fbb6d5732",
+          "83166f2c-f4f2-4993-93e0-e361a7f74dae"
+        ],
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "id": "5ef10d42-59a8-47cd-ba10-0b994cef377d",
+        "is_primary": true,
+        "market_status_id": "4bc8fe96-296b-4b4c-aea4-85c94f63b9c6",
+        "market_type_id": "3dc4ca49-3190-43b2-a328-60e0c9460187",
+        "name": "Head To Head",
+        "num_winners": 1,
+        "same_game_multi_available": true,
+        "visible": true
+      },
+      "66b72540-49a6-4b07-bd49-47819f00efea": {
+        "actual_start": {
+          "seconds": 1794070800
+        },
+        "advertised_start": {
+          "seconds": 1794070800
+        },
+        "entrant_ids": [
+          "abdb3d95-0fc9-426c-b06e-e5e5132ccd67",
+          "12b1f68f-8ad2-48d7-8a89-9b8cc446a802"
+        ],
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "id": "66b72540-49a6-4b07-bd49-47819f00efea",
+        "market_status_id": "4bc8fe96-296b-4b4c-aea4-85c94f63b9c6",
+        "market_type_id": "3cdfa350-fadd-42ac-9c03-d1b08b6d95ac",
+        "name": "Odd / Even",
+        "num_winners": 1,
+        "visible": true
+      },
+      "80b2cb51-8bb0-4f99-87a9-33a3d929e1d9": {
+        "actual_start": {
+          "seconds": 1794070800
+        },
+        "advertised_start": {
+          "seconds": 1794070800
+        },
+        "entrant_ids": [
+          "24eebb51-cb6c-4239-b3ca-2a0363b965c3",
+          "472eaf25-ba46-4c60-a9af-82d260870380"
+        ],
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "handicap": 57.5,
+        "id": "80b2cb51-8bb0-4f99-87a9-33a3d929e1d9",
+        "market_status_id": "4bc8fe96-296b-4b4c-aea4-85c94f63b9c6",
+        "market_type_id": "afa8b6bb-125b-4060-80bd-a162b15a4de9",
+        "name": "Morehead State Total",
+        "num_winners": 1,
+        "visible": true
+      },
+      "8d05f4df-881a-4ac2-b18c-623390754260": {
+        "actual_start": {
+          "seconds": 1794070800
+        },
+        "advertised_start": {
+          "seconds": 1794070800
+        },
+        "entrant_ids": [
+          "4bc61a60-466f-48d8-8831-be2351cc60af",
+          "13711d44-9373-442d-8021-b86d87cfd262"
+        ],
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "handicap": 94.5,
+        "id": "8d05f4df-881a-4ac2-b18c-623390754260",
+        "market_status_id": "4bc8fe96-296b-4b4c-aea4-85c94f63b9c6",
+        "market_type_id": "2951a492-d7fc-4f6b-92a0-286f004d8c61",
+        "name": "Louisville Total",
+        "num_winners": 1,
+        "visible": true
+      },
+      "9d9141c5-29d6-4e25-932f-96535e70b97f": {
+        "actual_start": {
+          "seconds": 1794070800
+        },
+        "advertised_start": {
+          "seconds": 1794070800
+        },
+        "entrant_ids": [
+          "8a3f6b6e-b65e-4867-8cc2-a76f44b0d420",
+          "fd7876cd-0f57-44e3-87c8-675efabc8eb8"
+        ],
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "handicap": 151.5,
+        "id": "9d9141c5-29d6-4e25-932f-96535e70b97f",
+        "market_status_id": "4bc8fe96-296b-4b4c-aea4-85c94f63b9c6",
+        "market_type_id": "28d679c2-8cae-4fc6-a564-a5937865b1b6",
+        "name": "Total",
+        "num_winners": 1,
+        "same_game_multi_available": true,
+        "visible": true
+      },
+      "a9079601-a7c6-4682-99b4-123d6e930d39": {
+        "actual_start": {
+          "seconds": 1794070800
+        },
+        "advertised_start": {
+          "seconds": 1794070800
+        },
+        "entrant_ids": [
+          "a53a4761-3dbc-490e-ac54-ec424b92553a",
+          "40bb31b5-178c-40b8-8734-3f9e3695df53",
+          "922392de-d860-44d2-a559-d728afb2a8e9",
+          "3d9fb2a3-9054-449f-990f-33ce5b8d2a39",
+          "a3fc62e8-3d97-4f3f-a770-cf6481cda757",
+          "1d82e430-57f8-41ef-ad24-78df5833d4f6",
+          "51150e48-820d-471e-8eeb-5e2e43b3c3be",
+          "883479d9-f7c5-4b45-9e1e-51bcfd333f7e",
+          "219c19d2-55c2-4af3-bdd1-8e43ef58bc1c",
+          "2e7afbcb-41b2-4ecb-88e3-b0f32a5fcdf3"
+        ],
+        "event_id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+        "id": "a9079601-a7c6-4682-99b4-123d6e930d39",
+        "market_status_id": "4bc8fe96-296b-4b4c-aea4-85c94f63b9c6",
+        "market_type_id": "c1f6c12d-c9a9-4781-b006-9fd7e4196ac9",
+        "name": "Total Bands (OT not incl)",
+        "num_winners": 1,
+        "visible": true
+      }
+    },
+    "markets_allow_cashout": {
+      "5697325e-9dbe-469e-a2bb-5d7a9105cc35": true,
+      "5d3d701c-b026-4b11-91db-4a1691e14244": false,
+      "5ef10d42-59a8-47cd-ba10-0b994cef377d": true,
+      "66b72540-49a6-4b07-bd49-47819f00efea": true,
+      "80b2cb51-8bb0-4f99-87a9-33a3d929e1d9": false,
+      "8d05f4df-881a-4ac2-b18c-623390754260": false,
+      "9d9141c5-29d6-4e25-932f-96535e70b97f": false,
+      "a9079601-a7c6-4682-99b4-123d6e930d39": true
+    },
+    "prices": {
+      "12b1f68f-8ad2-48d7-8a89-9b8cc446a802:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 25,
+          "numerator": 22
+        }
+      },
+      "13711d44-9373-442d-8021-b86d87cfd262:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 100,
+          "numerator": 87
+        }
+      },
+      "1d82e430-57f8-41ef-ad24-78df5833d4f6:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 5,
+          "numerator": 13
+        }
+      },
+      "219c19d2-55c2-4af3-bdd1-8e43ef58bc1c:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 2,
+          "numerator": 17
+        }
+      },
+      "24eebb51-cb6c-4239-b3ca-2a0363b965c3:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 100,
+          "numerator": 91
+        }
+      },
+      "2e7afbcb-41b2-4ecb-88e3-b0f32a5fcdf3:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 1,
+          "numerator": 22
+        }
+      },
+      "3d9fb2a3-9054-449f-990f-33ce5b8d2a39:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 2,
+          "numerator": 23
+        }
+      },
+      "40bb31b5-178c-40b8-8734-3f9e3695df53:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 1,
+          "numerator": 100
+        }
+      },
+      "472eaf25-ba46-4c60-a9af-82d260870380:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 5,
+          "numerator": 4
+        }
+      },
+      "4bc61a60-466f-48d8-8831-be2351cc60af:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 100,
+          "numerator": 83
+        }
+      },
+      "51150e48-820d-471e-8eeb-5e2e43b3c3be:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 20,
+          "numerator": 47
+        }
+      },
+      "805bb3c9-f4e9-4c69-9270-411e082cd5e6:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 20,
+          "numerator": 17
+        }
+      },
+      "83166f2c-f4f2-4993-93e0-e361a7f74dae:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 1,
+          "numerator": 20
+        }
+      },
+      "883479d9-f7c5-4b45-9e1e-51bcfd333f7e:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 5,
+          "numerator": 19
+        }
+      },
+      "88598204-f1df-419a-bbd1-ca3b960ad08d:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 10,
+          "numerator": 9
+        }
+      },
+      "8a3f6b6e-b65e-4867-8cc2-a76f44b0d420:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 20,
+          "numerator": 17
+        }
+      },
+      "922392de-d860-44d2-a559-d728afb2a8e9:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 1,
+          "numerator": 50
+        }
+      },
+      "9edef797-2967-4922-b477-21b1b79cba70:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 25,
+          "numerator": 22
+        }
+      },
+      "a3fc62e8-3d97-4f3f-a770-cf6481cda757:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 2,
+          "numerator": 9
+        }
+      },
+      "a53a4761-3dbc-490e-ac54-ec424b92553a:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 1,
+          "numerator": 100
+        }
+      },
+      "abdb3d95-0fc9-426c-b06e-e5e5132ccd67:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 100,
+          "numerator": 83
+        }
+      },
+      "b392468d-73f9-4a9b-a219-3157b85c4eaf:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 25,
+          "numerator": 22
+        }
+      },
+      "b467c1d9-034d-4e6d-827f-ab0fbb6d5732:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 100,
+          "numerator": 1
+        }
+      },
+      "fd7876cd-0f57-44e3-87c8-675efabc8eb8:940b8704-e497-4a76-b390-00918ff7d282:": {
+        "odds": {
+          "denominator": 25,
+          "numerator": 23
+        }
+      }
+    },
+    "regions": {
+      "6889a18d-3a47-400c-9cd4-10f228c0dc59": {
+        "category_id": "3c34d075-dc14-436d-bfc4-9272a49c2b39",
+        "name": "USA",
+        "region_id": "6889a18d-3a47-400c-9cd4-10f228c0dc59",
+        "slug": "usa",
+        "sort_order": 1
+      }
+    }
+  },
+  "fixture": {
+    "id": "b67b1ac7-e9a4-491e-b8e9-55a77368bb99",
+    "sport": "ncaab",
+    "team_a": "LOU",
+    "team_b": "MORE",
+    "name_a": "Louisville Cardinals",
+    "name_b": "Morehead State Eagles",
+    "start": "2026-11-07T17:00:00Z"
+  }
+}

@@ -1,0 +1,244 @@
+TABTOUCH.MOBI API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: hars/www.tabtouch.mobi_Archive [26-07-22 15-37-58].har
+  (71 entries, mostly shapegames control-panel config + a live socket.io
+  connection; the odds traffic of interest is the same Kambi "offering" API
+  bookies/unibet.py already talks to)
+Captured: 2026-07-22, single short session, Sydney/AU vantage point, browsing
+the Tennis nav then one match page.
+This is an UNOFFICIAL, traffic-derived reference. No official docs were
+consulted; field meanings are inferred from observed values, plus a full
+live sweep of the whole tennis board made after this capture (see section
+7). Endpoints/shapes may change without notice.
+
+
+1. OVERVIEW
+-----------
+TabTouch is NOT the same company or platform as TAB.com.au, despite the
+near-identical branding. TAB.com.au is Tabcorp's national book, running its
+own bespoke, Akamai-fronted API (see docs/tab.txt). TabTouch is run by RWWA
+(Racing and Wagering Western Australia — the `rwwawa` brand key below) and
+runs no odds API of its own at all: it is the exact same Kambi white-label
+"offering" platform bookies/unibet.py already has a client for, just under a
+different brand key and client/channel ids:
+
+  https://ap.offering-api.kambicdn.com/offering/v2018/rwwawa/...
+    vs Unibet's .../ubau/...
+
+Confirmed identical down to the response shape: same host, same path
+structure, same `criterion.englishLabel`/`betOfferType.englishName` fields,
+same odds/line x1000 integer scaling, same OT_ONE/OT_TWO/OT_OVER/OT_UNDER/
+OT_YES/OT_NO outcome-type codes, same bare home:away scoreline outcomes on
+Set Betting/Correct Score (homeScore/awayScore structured fields, no player
+named in the label), same doubles "PlayerA/PlayerB" home/away name joining.
+Practically this means bookies/tabtouch.py is close to a straight clone of
+unibet.py's parsing logic with different constants — see section 5.
+
+The www.tabtouch.mobi domain itself only serves the SPA shell and shapegames
+config/control-panel JSON, same as unibet.com.au — no prices there. Live
+updates arrive over a socket.io websocket
+(wss://push-ap.offering-api.kambicdn.com); ignored here, same as every other
+bookie in this app — REST is re-polled instead.
+
+
+2. AUTHENTICATION / GATING
+---------------------------
+None. Confirmed live: a bare `requests.Session()`, no cookies, no TLS
+impersonation, no headers beyond library defaults, gets a normal 200 with
+full odds data on both endpoints below, repeatedly and across a 182-event/
+1468-offer sweep with zero failures. Same situation as Unibet/Ladbrokes, not
+TAB/Betr/Sportsbet/PointsBet's Akamai gating.
+
+The app still sends Origin/Referer for www.tabtouch.mobi and an Accept of
+application/json, text/plain, */*, purely so the traffic looks like the real
+web app's.
+
+Required query parameters (both endpoints):
+  lang=en_AU       -- localised labels; criterion.englishLabel is the
+                       locale-independent field the align-key mapping keys on
+  market=AU        -- the offering; omitting it gets a 400 (same as Unibet)
+  client_id=200    -- the web client. TabTouch requires this in addition to
+                       channel_id, unlike Unibet's two-param set.
+  channel_id=3     -- the web channel (3 here vs Unibet's 1 -- different
+                       brands get different channel ids on the same platform)
+The real site also sends `competitionId=undefined` (a literal frontend bug,
+stringifying an unset JS variable) and duplicates every one of the above
+verbatim in its own querystring (`channel_id=3&channel_id=3&...`) -- both
+confirmed harmless and dropped by this app's client, which sends each param
+once. `useCombined=true&useCombinedLive=true` on the listing call are kept
+because the real site sends them, same purpose as Unibet's useCombined (see
+section 3) -- not confirmed to change the response, not worth removing.
+
+
+3. ENDPOINT REFERENCE
+-----------------------
+
+GET /offering/v2018/rwwawa/listView/tennis/all/all/all/matches.json
+    ?lang&market&client_id&channel_id&useCombined=true&useCombinedLive=true
+  The whole tennis schedule, live and pre-match together, in ONE response
+  (182 match-tagged events on the live sweep this doc is built from, plus a
+  handful of tournament-outright "events" without the MATCH tag -- see
+  below). Unlike Unibet's bare `listView/tennis.json`, TabTouch's listing
+  path takes 3 extra segments (`/all/all/all/`) before `matches.json`; the
+  site's own nav calls the same path with real competition/tournament
+  segments substituted in (`/atp/estoril/all/matches.json` etc.) when
+  narrowing the view, but the `all/all/all` form returns the complete board
+  in one call, confirmed live -- no per-competition fan-out needed, same as
+  Unibet, unlike TAB.com.au or PointsBet.
+
+  Each entry already carries a `betOffers` array inline, but it is a
+  cut-down 1-3 offer subset (Match Odds / Game Handicap / Total Games) --
+  `event.nonLiveBoCount` on a typical pre-match event is 30+ vs the 1-3
+  actually inlined here. This app only reads the Match Odds offer off this
+  call (for the overview grid); full markets need the per-match call below,
+  same division of labour as TAB.com.au's tournament-vs-match-detail split,
+  though here it's the same *type* of call, not a different endpoint.
+
+  Response: { events: [ { event: {...}, betOffers: [...] } ], ... } -- same
+  top-level shape as Unibet's listView, see docs/unibet.txt section 3 for
+  the shared event-object fields (id, homeName, awayName, start, state,
+  tags, path). Every match event observed carries a 3-level path (sport /
+  tour / venue) and the "MATCH" tag; a handful of non-MATCH "events" also
+  present in the tennis listing are tournament outrights ("US Open 2026",
+  betOfferType "Position" -- Finishing Position futures), filtered out the
+  same way unibet.py filters them.
+
+GET /offering/v2018/rwwawa/betoffer/event/{eventId}.json
+    ?lang&market&client_id&channel_id
+  Every market for one match, in one response. 32 bet offers on a typical
+  pre-match singles event (matching Unibet's own typical count), fewer
+  in-play until games/points start pricing. Do NOT send `range_size=1` (one
+  captured site call has it): confirmed in this capture it truncates the
+  response to a single bet offer, same trap documented in docs/unibet.txt.
+
+  Response: identical shape to Unibet's betoffer/event call -- betOffers[]
+  with criterion/betOfferType/outcomes, events[] with the same event object
+  as the listing. See section 5 below for the outcome fields this app reads.
+
+
+4. ODDS AND LINE ENCODING
+--------------------------
+Identical to Unibet: decimal odds x1000 (2450 -> 2.45), line x1000 (-1500
+-> -1.5, 22500 -> 22.5). `odds` is absent exactly when `status` is
+"SUSPENDED" -- confirmed on this sweep's suspended/closed offers, no other
+cause. Handicap lines are signed from each outcome's own side (the
+favourite's leg carries the negative line, the underdog's the positive one
+on the same offer).
+
+
+5. MARKET VOCABULARY
+---------------------
+Verified by a full live sweep: every match-tagged event on the board (182),
+every one of that event's markets (1468 betOffers total, zero fetch
+failures). This is a strict *subset* of Unibet's own verified vocabulary
+(docs/unibet.txt section 5) -- every shape observed on TabTouch's board also
+appears in Unibet's, and none of TabTouch's own market names diverge from
+Unibet's spelling of the same market. The two clients therefore share the
+same align_key mapping table (props.tabtouch_align_key mirrors
+props.unibet_align_key), rather than this being a coincidental resemblance.
+
+Distinct market shapes observed (englishLabel, generalised over the player
+name where the label embeds one) and this app's mapping:
+    Match Odds                          -> match_winner              (177)
+    Game Handicap                       -> match_games_handicap      (153)
+    Set Handicap                        -> match_set_handicap        (75)
+    Total Games                         -> match_total_games         (150)
+    Total Sets                          -> match_total_sets          (51)
+    Set Betting                         -> match_set_betting         (51)
+    Set {n}                             -> set{n}_winner   (Set 1: 49, Set 2: 51, Set 3: 2)
+    Total Games - Set {n}               -> set{n}_total_games        (164, all Set 1
+                                            on this sweep -- later sets just hadn't
+                                            started on any match captured; the regex
+                                            is not restricted to n=1)
+    Correct Score - Set {n}             -> set{n}_correct_score      (1)
+    Total games won by {player}         -> player_games_won          (82)
+Left namespaced under tabtouch_only: (no confirmed shared equivalent, same
+treatment Unibet gives its own unmapped Kambi markets):
+    {player} to win at least one set            (Yes/No, 43)
+    {player} to win their first Service Game    (Yes/No, 330)
+    Total Break Points [- Set {n}]               (Over/Under, 21 + 21)
+    Total Number of Tiebreaks                    (Over/Under, 23)
+    ...and the deep in-play game-/point-level tree (below).
+
+One market in Unibet's own vocabulary that this sweep did NOT independently
+observe on TabTouch's board: "Game Handicap - Set {n}" (Unibet's
+set{n}_games_handicap). Mapped anyway on the strength of section 1's
+platform-identity finding -- same host, same criterion-label field, same
+betOfferType, same everything else observed -- rather than left unmapped
+just because this particular sweep's matches hadn't reached a state where
+Kambi prices it. If it turns out TabTouch never ships it, the mapping is
+simply dead code, not a wrong one; the anchored regex it shares with the
+Total Games/Correct Score set-scoped forms guards it the same way.
+
+THE TRAP, same one docs/unibet.txt section 5 documents and section 5 there
+explains in full: deep in-play Kambi reuses the same words one level further
+down the match, for a completely different market, and this sweep hit the
+identical shapes:
+    "Set 1"                          set 1 winner        ALIGNED
+    "Set 2 - Game 2"                 game 2 winner        must NOT align
+    "Correct Score - Set 1"          set scoreline        ALIGNED
+    "Correct Score - Set 1, Game 6"  game scoreline        must NOT align
+    "Total Games - Set 1"            set games total       ALIGNED
+    "Total Points - Set 1, Game 5"   game points total      must NOT align
+    "Deuce in Set 2 - Game 2" / "Tie Break in Set 2" / "Point 1 - Set 2, Game 1"
+                                      in-play game/point markets, never aligned
+Both regexes below are anchored exactly (no ", Game {n}" tail permitted) for
+the same reason unibet.py's are.
+
+OUTCOME LABEL REBUILDING (bookies/tabtouch.py, same jobs unibet.py does):
+  (a) Scorelines are anonymous -- Set Betting prices "2-0"/"2-1"/"1-2" and
+      Correct Score - Set {n} prices e.g. "6-4"/"4-6", naming nobody. The
+      winner is read off the outcome's own homeScore/awayScore fields (here
+      observed as strings, e.g. "2"/"0" -- cast to int before comparing,
+      since a tiebreak set/game score can reach double digits where string
+      comparison would sort wrong) and used to build the winner-named label
+      every other bookie shows ("Hugo Gaston 2-0").
+  (b) "Total games won by {player}" names the player only on the market; its
+      outcomes are a bare Over/Under. The name is re-attached to each
+      outcome exactly as unibet.py (and pointsbet.py/ladbrokes.py/
+      sportsbet.py) do for their equivalents.
+  (c) Over/Under and handicap labels are built from the outcome `type` code
+      (OT_OVER/OT_UNDER/OT_ONE/OT_TWO), not the displayed text, so they
+      survive a locale change -- not independently tested here (only en_AU
+      was ever requested) but true by construction, same as unibet.py.
+
+Line splitting: not needed, same as Unibet -- each betting line is its own
+bet offer (a totals ladder arrives as one offer per threshold), so one offer
+maps to one PropLine directly.
+
+
+6. MATCH DEEP LINK
+-------------------
+Not implemented. No match-detail page was captured in this session (only
+the tennis listing and one match's betoffer/prepackcoupon calls, no page
+navigation to a match's own URL), so there is no confirmed URL pattern to
+build a link from -- unlike Unibet, where a real opened URL
+(.../betting/sports/event/{id}) was available to confirm against. Guessing
+the pattern from the shared Kambi platform's convention (bare event id) is
+plausible but unconfirmed; per bookies/base.py's own contract, match_url()
+is left at the ABC default (None) rather than shipping an unverified guess.
+If a real tabtouch.mobi match URL is captured later, confirm it against a
+known event id from this app's own fetch before adding an override, the same
+way section 8 of docs/unibet.txt did.
+
+
+7. LIVE VERIFICATION DONE
+--------------------------
+After the capture, against the live API (not just the HAR):
+  * The `all/all/all` listing form returns the full board (182 match-tagged
+    events) in one call -- no per-competition fan-out needed.
+  * Every one of those 182 events' betoffer/event/{id}.json call succeeded
+    (0 failures), 1468 betOffers total -- this section's vocabulary sweep.
+  * homeName/awayName order and doubles "PlayerA/PlayerB" (no spaces around
+    the "/") joining confirmed on live doubles fixtures, consistent with
+    bookviewer/text_normalize.py's existing doubles handling (already built
+    for Unibet/Betr/Sportsbet's own "/"-joined pairs).
+  * A handful of non-MATCH-tagged "events" in the same tennis listing are
+    tournament outright futures (betOfferType "Position", e.g. "US Open
+    2026" / "Finishing Position") -- filtered out by the MATCH tag check,
+    same as unibet.py's own filter.
+  * No cross-bookie matching/arb sweep was run in this session (no other
+    bookie's board was polled concurrently) -- that verification is left for
+    whenever this client is exercised against a live poll alongside the
+    others, the same live cross-check docs/unibet.txt section 7 describes
+    for its own launch.

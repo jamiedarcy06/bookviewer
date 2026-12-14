@@ -1,0 +1,34 @@
+Betfair Exchange — AFL (Australian Rules)
+Verified live 2026-07-24 (Melbourne v Geelong + 5 other fixtures).
+
+Official authenticated JSON-RPC API (see docs/betfair.txt). Same code path as MLB:
+_fetch_events(AFL_EVENT_TYPE_ID, sport="afl", competition_name=AFL_COMPETITION_NAME),
+_fetch_all_props / _fetch_match_props (sport="afl"); fetch_afl_board falls back to
+base.py's events+all_props composition (bulk book).
+
+IDs / filter:
+  eventTypeId = "61420"  (listEventTypes name "Australian Rules")
+  competition.name == "AFL"   (sibling "Brownlow Medal 2026" = outrights, excluded)
+Event names "{home} v {away}"; MATCH_ODDS read positionally (2 runners).
+
+Moneyline: MATCH_ODDS ("Match Odds") = exactly 2 runners, no Draw -> match_winner. VERIFIED 2-way.
+
+Market (marketType, marketName) -> align_key  [betfair_afl_align_key]:
+  MATCH_ODDS "Match Odds"                        -> match_winner
+  HANDICAP "Handicap"                            -> afl_line  (alt ladder, _handicap_lines)
+  COMBINED_TOTAL "Total Points"                  -> afl_total_points (alt ladder, _combined_total_lines)
+  UNDIFFERENTIATED "Player Disposals - {Player}" -> afl_player_disposals (2-way O/U, player only in market name -> reattach onto each outcome, drop trailing " Disposals")
+  UNDIFFERENTIATED "Goals - {Player}"            -> afl_player_goals (same reattach)
+  everything else (Winning Margin/Tri Bet, Half Time/Full Time, First Goalscorer,
+    Total Game Score bands, Total Points Line, Same Game Multis, Most Disposals) -> betfair_only:afl:...
+
+COMBINED_TOTAL/HANDICAP reuse the MLB ladder helpers verbatim (line on runner.handicap,
+repeated selectionId). Only disposals + goals seen as player stat markets live (no
+marks/tackles/kicks/handballs/clearances/fantasy) — those keys stay defined-but-unused.
+
+DISPLAY-ONLY ALIGNMENTS (2026-07-24, aligned side-by-side but NOT arbed):
+  "First Goalscorer"      -> afl_first_goal   (bare runner names)
+  "Last Goalscorer"       -> afl_last_goal
+  "Winning Margin Spread" -> afl_margin_20band (Mel/Gee 1-19/20-39/40-59/60+ + Draw)
+The "Winning Margin 39.5"/"24.5" over/under-a-line markets and the exact/Tri-Bet
+margins are other shapes -> stay betfair_only.

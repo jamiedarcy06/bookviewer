@@ -1,0 +1,42 @@
+TAB NFL -- reverse-engineering notes (verified live 2026-07-26).
+
+Same no-tournament-tier, per-match-detail path as AFL/NRL/baseball. The match
+listing carries NO prices, so fetch_nfl_board does one per-match detail call for
+both moneyline and props (like fetch_afl_board / fetch_mlb_board). Reuses the
+shared _footy_board / _footy_match_props helpers verbatim.
+  NFL: sport "American Football", competition "NFL" (id 1301).
+  NFL_BASE_URL = ".../sports/American%20Football", NFL_COMPETITION_NAME = "NFL".
+
+Head To Head is a clean 2-way (no draw / no tie leg). betOption "Line" collides
+with tennis (match_games_handicap), MLB (game_run_line) and footy (afl/nrl_line),
+so NFL has its OWN align function keyed on betOption (tab_nfl_align_key).
+
+Value encoding: one already-priced 2-way market per line, value baked into the
+proposition name -- Line "Seattle -4.5"/"New England +4.5" (signed), totals
+"Over 43.5 Points"/"Under 43.5 Points". Single-value markets only so far (no
+per-team totals, no bundled "Pick Your Own" ladders), so NFL keys aren't in the
+client's team_total_keys/splittable_keys sets and route through the generic else
+branch of _build_footy_categories -- one PropLine per market, correct here.
+
+betOption -> align_key (all via tab_nfl_align_key, in props.py):
+  Head To Head          -> match_winner
+  Line                  -> nfl_line
+  Total Points Over/Under -> nfl_total_points
+Any other betOption falls back to tab_only:{betOption} (namespaced, never arbed).
+
+_TRAILING_UNIT_RE fix: NFL total outcomes are spelled "Over 43.5 Points" with
+the WHOLE WORD "Points", not the AFL "Pts" abbreviation. The client's
+_TRAILING_UNIT_RE (re.compile(r"\s+(?:Games|Sets|Runs|Pts|Points)$")) had
+"Points" added to the alternation so _clean_outcome_label strips it and the bare
+line value ("Over 43.5") clusters against every other bookie's total. Safe: no
+tennis/MLB/AFL/NRL outcome label ends in the word "Points" (AFL uses "Pts").
+
+Player-prop markets: none open yet. tab_nfl_align_key exposes no "_player_" key,
+so the client passes threshold_fn = lambda _bo: None; it is never invoked (the
+"_player_" branch of _build_footy_categories is never taken for NFL).
+
+match_url: NFL returns None (no confirmed public page URL path), same as MLB.
+
+Live sample (2026-07-26): 16 events. Seattle 1.45 vs New England 2.75;
+match_winner [Seattle 1.45, New England 2.75]; nfl_line [Seattle -4.5 @1.95,
+New England +4.5 @1.85]; nfl_total_points [Over 43.5 @1.85, Under 43.5 @1.95].

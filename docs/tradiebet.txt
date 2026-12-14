@@ -1,0 +1,299 @@
+TRADIE.BET API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: hars/www.tradie.bet_Archive [26-07-20 22-55-40].har
+  (251 entries -- api.public.tradie.bet only; mostly racing "next to go"
+  polling plus layout/banner/content calls, with two tennis tournament
+  pages and no tennis match page opened)
+Captured: 2026-07-20, single short session, Sydney/AU vantage point.
+This is an UNOFFICIAL, traffic-derived reference. No official docs were
+consulted; field meanings are inferred from observed values plus a full
+live sweep of the tennis board made after the capture (see section 7).
+Endpoints/shapes may change without notice.
+
+
+1. OVERVIEW
+-----------
+One host serves everything: https://api.public.tradie.bet. The
+www.tradie.bet domain is an SPA shell only -- no prices in the HTML, and
+every request in the capture carries the bare "https://www.tradie.bet/"
+Referer regardless of which page is open, so the capture reveals no
+per-match page URL (see section 8).
+
+The API is organised as a set of "api-*" services on the one host
+(api-events, api-settings, api-banners, api-content, layoutmanager,
+sportssilks, api-rsg, api-flucs). Only api-events matters here.
+
+Sports and racing share one event model: an EventType ("tennis",
+"horse-racing") holds EventSubTypes (a tournament, "atp-estoril"), which
+hold MasterEvents (a round, "2026 ATP Estoril - Round 1"), which hold
+Events (one fixture, EventKey "14180430"). Racing event keys are slugs
+("2026-07-20-h-vichy-fr-2"); sports event keys are numeric strings.
+
+Live price updates on the real site arrive over a websocket
+(wss://api.public.tradie.bet/api-chat/public/new was the only one in the
+capture); this app re-polls REST like every other bookie here.
+
+
+2. AUTHENTICATION / GATING
+---------------------------
+None, on any axis. No API key, cookie, Authorization header or TLS
+fingerprint check. Verified live and repeatedly: a bare
+`requests.Session()` with no impersonation and no headers beyond the
+library defaults gets a normal 200 with full odds data on every endpoint
+this app uses. Same situation as Ladbrokes/Unibet, not the
+Betr/Sportsbet/PointsBet one -- no curl_cffi needed.
+
+The app still sends Origin/Referer for www.tradie.bet so the traffic looks
+like the real web app's.
+
+CORS preflights (the OPTIONS entries filling half the HAR) are the
+browser's doing and are irrelevant to a non-browser client.
+
+
+3. ENDPOINT REFERENCE
+-----------------------
+
+GET /api-events/public/open-event-types
+  Every sport currently open, each with its SubTypes (tournaments) and
+  their display names. This is where the tennis tournament codes come
+  from ("atp-estoril", "wta-prague-doubles", 15 of them live). NOT used by
+  this app -- see the next endpoint.
+
+GET /api-events/public/master-events/tennis/{subtype}
+  What the real site calls per tournament page: that tournament's rounds,
+  each with its full fixture list.
+
+GET /api-events/public/master-events/tennis          <-- what this app uses
+  Dropping the {subtype} segment returns the WHOLE sport in one response.
+  This is not something the site ever does; verified live to be exactly
+  the union of the per-subtype calls (187 events across all 15
+  tournaments, ~240 KB). One request for the entire tennis board.
+
+  Shape:
+    MasterEvents[]
+      .Master   {ID, MasterEventKey "180508-1541107", Date "<epoch ms>",
+                 Name "2026 ATP Estoril - Round 1", EventType, EventSubType}
+      .Events[] {EventKey "14180430", StartTime "<epoch ms as STRING>",
+                 Name "Henrique Rocha v Pedro Martinez", Open, Visible,
+                 Competitors[] {Number, Name "Rocha, H", Scratched, ...},
+                 Meta {EventType "Match", MasterEventName, Tier}}
+
+  NO PRICES AT ALL live here -- fixtures and names only.
+
+  `Open` is the fixture's own "still taking bets" flag and is the only
+  thing separating the live board from the already-finished fixtures the
+  same listing carries (116 of 187 open, live). Note one stale exception
+  observed: a WTA Madrid fixture from three months earlier still flagged
+  Open with every market Settled -- filtering markets on Status handles it.
+
+POST /api-events/public/quick-markets      body {"EventKeys": [...]}
+  The headline markets for a LIST of event keys in ONE request -- the only
+  bulk price endpoint on the host, and what makes this app's overview cost
+  two requests total. Returns EventQuickMarkets[] {EventKey, Markets[]},
+  each Market wrapped as {Type, Market}. Type is "HeadToHead" (Match
+  Result) or "Line" (the primary handicap). Event keys with nothing priced
+  are simply absent (114 of 187, live). 187 keys in one body returned in
+  ~5s; no size limit was hit.
+
+  The singular GET /api-events/public/quick-markets/{key} exists too (one
+  event) -- that's what the site fires per tile.
+
+POST /api-events/public/groups   body {"EventKey", "MarketType":"straight"}
+  Which market-group tabs this match has -- "Popular Markets", "Other
+  Markets", and on the SGM feed also "Set 1 Markets"/"Set 2 Markets".
+
+POST /api-events/public/markets
+     body {"EventKey", "Group", "MarketType": "straight"}
+  One group's markets. This is the /groups + per-group fan-out the site
+  does. Verified live: omitting "Group" returns every group at once.
+
+GET /api-events/public/markets/{event_key}          <-- what this app uses
+  Same thing without a body -- every market for one match, all groups,
+  verified live to be byte-identical in content to the group-less POST
+  (compared market-for-market on a tennis event). One request per match,
+  which puts this client in the arb scanner's per-match tier.
+
+Not used: /api-events/public/next-to-go[/batch] and /featured (racing
+carousels), /open-market-count and /open-sgm-market-count (badge counts),
+/api-flucs/has-fixed-pricing, /silks/*, /api-banners/*, /api-content/*.
+
+
+4. THE SAME-GAME-MULTI TRAP  (read before touching this client)
+-----------------------------------------------------------------
+Every markets response mixes two completely different kinds of market and
+tells them apart ONLY by the market's own `MarketTypes` array:
+
+  MarketTypes: ["straight"]           an ordinary singly-backable bet
+  MarketTypes: ["same-game-multi"]    an SGM *leg* -- priced only so it can
+                                      be combined into a same-game multi
+
+The two carry entirely different market vocabularies (section 5), and the
+SGM one looks far richer: on the one event where both were present, the
+straight board had 8 markets and the SGM board had 21, including every
+per-set and per-player market a comparison tool would want.
+
+They are not prices this user can take. Reading them would fabricate arbs
+out of bets nobody can place, so bookies/tradiebet.py drops any market
+whose MarketTypes lacks "straight", and props.tradiebet_align_key maps
+none of the SGM vocabulary.
+
+CRITICAL: the API's own `"MarketType": "straight"` request parameter does
+NOT filter this. Verified live -- POST /markets with MarketType "straight"
+returned all 29 markets of the event, 20 of them same-game-multi. The
+parameter appears to select which price *within* an outcome is quoted
+(each Outcome's `Prices[]` has one entry per market type it trades under),
+not which markets come back. The filtering has to be done client-side, on
+both the market and the price:
+
+  Outcome.Prices[] -> [{MarketType: "straight", WinPrice: 1.78, PlacePrice: 0}]
+
+so the app reads the entry whose MarketType is "straight" by name rather
+than taking Prices[0].
+
+
+5. MARKET VOCABULARY
+---------------------
+STRAIGHT (mapped -- verified by sweeping all 116 open fixtures live: 26
+distinct Descriptions, every one of them a rung of one of these six forms
+and nothing else):
+
+  Description                       align_key             count
+  --------------------------------  --------------------  -----
+  Match Result                      match_winner            116
+  Set Betting                       match_set_betting       115
+  Total Games Odd Or Even           (tradiebet_only:)        90
+  Set Handicap -1.5 / +1.5          match_set_handicap      113
+  Total Games Over/Under +NN.5      match_total_games       135
+  Handicap Games -N.5 / +N.5        match_games_handicap    155
+
+Each rung of a ladder is its own market with its line spelled into the
+Description, and its outcomes carry the signed line too ("Rocha, H +2.5"),
+so one market == one betting line and there is nothing to split apart the
+way pointsbet.py has to. Both directions of the set handicap are listed as
+separate markets ("Set Handicap -1.5" = A -1.5 / B +1.5, "Set Handicap
++1.5" = A +1.5 / B -1.5); they are genuinely different lines and cluster
+into four distinct rows, not two.
+
+"Total Games Odd Or Even" is left unaligned deliberately -- it shares the
+"Total Games" wording with the Over/Under ladder while being a different
+proposition, which is why the mapping anchors on the full "Total Games
+Over/Under" prefix.
+
+SAME-GAME-MULTI (all UNMAPPED -- see section 4). Recorded here so a future
+session has the observed shape if straight versions ever appear (an
+in-play board is the plausible case; none was captured -- every event in
+the sweep had IsLive false):
+
+  Match Winner                    outcomes are BARE SURNAMES ("Galfi")
+  Match Sets Over Under           "Over 2.5"/"Under 2.5"
+  Match Games Over Under          7 thresholds in ONE market, 14 outcomes
+  Sets Correct Score              "Galfi 2-0" -- i.e. Set Betting's market
+  Set N Winner                    bare surnames, Group "Set N Markets"
+  Set N Games Over Under          5 thresholds in one market
+  Games Correct Score In Set N    "Galfi 6-4" ... "Galfi 7-6", 14 outcomes
+  Playera/Playerb Games Won Over Under   "Galfi Over 8.5", ladder in one market
+  Playera/Playerb Sets Won Over Under    "Galfi Over 0.5", ladder in one market
+  Match Aces Over Under           Over legs only, no Under -- not two-sided
+  Player A/B Match Aces Over Under       Over legs only
+  Match Handicap Sets/Games/Points  MALFORMED: only the favourite's leg is
+                                    named, the other is a bare "1.5"
+  Player Most Aces                3-way with a Draw
+
+Two shape hazards live in that list if it is ever mapped: several bundle a
+whole ladder into a single market (which must be split per threshold
+before becoming PropLines, or build_outcome_rows is handed a false claim
+that 14 legs are one exhaustive market), and three are malformed or
+one-sided and must stay namespaced regardless.
+
+
+6. NAMES
+--------
+The fixture's `Name` carries full player names ("Henrique Rocha v Pedro
+Martinez"); `Competitors[].Name` carries the abbreviated "Surname,
+Initials" form ("Rocha, H", "Cerundolo, JM", "Struff, JL", occasionally a
+full given name "Feldbausch, Kilian"). Doubles pairs join on a bare "/"
+("Johnson, Luke/Zielinski, Jan"), and the fixture name spells both out
+with spaces ("Luke Johnson / Jan Zielinski").
+
+Every market outcome is labelled with the EXACT Competitors[].Name string
+plus whatever the market appends (" +1.5", " 2-0"). Verified across the
+whole live board: every straight-market outcome name either starts with
+one of the event's two competitor names or is a bare Over/Under/Odd/Even
+-- zero exceptions in 116 fixtures.
+
+So bookies/tradiebet.py swaps the abbreviation for the full name at parse
+time (_full_name_label). Leaving it in would mostly work -- props' token
+overlap treats a bare initial as a prefix of a first name -- but it is the
+same lossy shape tab_align_key refuses to align TAB's correct-score market
+on: a lone initial prefix-matches any name starting with that letter and
+can pair with the OPPONENT, merging two players' rows. The full name is
+right there in the fixture, so there is no reason to rely on it.
+
+fetch_match_props is handed only an event id, so the abbreviated/full name
+pairs are packed onto it ("{EventKey}|{short A}|{full A}|{short B}|{full
+B}") -- the same trick ladbrokes.py uses to carry its event URL through.
+
+Exactly two competitors and exactly one " v " separator on all 187 events
+observed; the parse bails rather than guess if that ever stops holding.
+
+Statuses seen on markets: Open / Suspended / Closed / Settled. Only Open
+is read. A WinPrice of 0.0 means "pulled", not even money.
+
+Timestamps are epoch MILLISECONDS as JSON STRINGS ("1784561400000"), not
+numbers and not ISO.
+
+Competition display name comes from Master.Name, which is "{year}
+{Tournament} - Round {n}" on all 15 tournaments observed; the year prefix
+and " - Round N" suffix are stripped to give the "ATP Kitzbuhel" form the
+rest of this app quotes, and anything else is left exactly as-is.
+
+
+7. LIVE VERIFICATION DONE
+--------------------------
+Post-capture, against the real API (2026-07-20):
+
+  * The whole-sport master-events call: 187 events / 15 tournaments,
+    matching the union of the per-subtype calls the site makes.
+  * quick-markets with all 187 keys in one body: 114 priced, ~5s.
+  * Every market of all 116 open fixtures pulled (the sweep behind section
+    5's counts and the SGM/straight split).
+  * Confirmed MarketType:"straight" in the request body does NOT filter
+    SGM markets out of the response.
+  * Confirmed the group-less POST /markets and GET /markets/{key} return
+    the same market list as the site's per-group fan-out.
+  * End-to-end through this app's own client: 114 events, 113 priced, all
+    outcome labels de-abbreviated (0 residual "Surname, X" forms), then
+    matched against Unibet's live board -- 72 fixtures matched, 0
+    ambiguous, with handicap/total rows lining up rung-for-rung and signs
+    on the correct sides.
+
+
+8. MATCH PAGE URL
+------------------
+Resolved 2026-07-23 off a real URL copied from a browser's address bar on a
+WTA Prague Doubles match page:
+
+  https://www.tradie.bet/markets/sport/tennis/wta-prague-doubles/180536-1541330/14181679
+
+Pattern: /markets/sport/{EventType}/{EventSubType}/{MasterEventKey}/{EventKey}
+-- every segment is a field already present on the fixture's own
+master-events entry (section 3), matched byte-for-byte against that live
+match's EventType "tennis", EventSubType "wta-prague-doubles", MasterEventKey
+"180536-1541330" and EventKey "14181679". No slug reconstruction needed,
+unlike Ladbrokes/TAB/Sportsbet.
+
+bookies/tradiebet.py stashes EventType/EventSubType/MasterEventKey onto the
+event id alongside the name pairs (same "|"-joined trick as before) so
+match_url can rebuild the URL without a re-fetch.
+
+Reused as-is for baseball (EventType "baseball", EventSubType
+"major-league-baseball", verified present on every MLB fixture's own
+master-events entry) since the template reads every segment off the
+fixture rather than hardcoding a sport -- not independently re-opened in a
+browser for an MLB match, only tennis.
+
+The server itself can't confirm a route: it's a client-rendered SPA that
+returns 200 with the bare shell for any /markets/sport/... path, valid or
+not (verified live against a deliberately bogus path), so the only real
+confirmation available is the one browser-copied tennis URL above lining
+up field-for-field.

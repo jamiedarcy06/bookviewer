@@ -1,0 +1,156 @@
+CROWNBET.COM.AU (bmapollo / Apollo GraphQL) API — REVERSE-ENGINEERED NOTES
+==========================================================================
+Source: hars/crownbet.com.au_Archive [26-07-22 15-35-17].har (16 entries, almost all
+  analytics — Intercom/Sentry/Google Fonts) PLUS a live reverse-engineering session
+  against the GraphQL endpoint on 2026-07-22 (Sydney/AU vantage point).
+Host under test: sports.crownbet.bmapollo.com
+This is an UNOFFICIAL, traffic-derived reference. No official docs were consulted;
+field meanings are inferred from observed values and the endpoint's own GraphQL
+validation errors. Endpoints/shapes may change without notice.
+
+
+1. WHY THE HAR ALONE WAS NOT ENOUGH
+-----------------------------------
+The captured HAR is a Firefox export, and Firefox does NOT store WebSocket frame
+payloads in a HAR. CrownBet's web app streams all its odds over a WebSocket
+(graphql-transport-ws) to:
+
+    wss://sports.crownbet.bmapollo.com/query?x-api-key=1b8vvipjgq694cqt6koarsuqrj
+
+so the HAR recorded only the 101 handshake and none of the GraphQL traffic. The one
+non-analytics REST call in it — GET https://crownbet.com.au/api/v1/metadata/sports —
+is pure SEO boilerplate (page titles/descriptions), no odds or events.
+
+The endpoint turned out to also answer ORDINARY HTTPS POST GraphQL (Apollo serves
+queries over HTTP and only uses the socket for live subscription deltas), so the
+whole schema and board were recovered by POSTing to it directly — no socket needed
+for this client. "bmapollo" == the platform's Apollo GraphQL backend.
+
+
+2. AUTHENTICATION / ANTI-BOT
+----------------------------
+Auth is a single static guest key, sent as the `x-api-key` query parameter (the same
+value the browser's JS config uses):
+
+    x-api-key = 1b8vvipjgq694cqt6koarsuqrj
+
+No cookie, Authorization header or per-session token is required for reads. Hardcoded
+in bookies/crownbet.py (like Pinnacle's / Kalshi's keys); if CrownBet rotates it the
+client fails loudly on the next poll.
+
+The endpoint is behind Cloudflare. A plain non-browser TLS fingerprint is 403'd —
+NB specifically on the WebSocket upgrade; a plain HTTPS POST with curl_cffi's
+firefox135 impersonation (the same technique betr/tab use) passes without any cookie
+warm-up. Cloudflare sets a __cf_bm cookie for .bmapollo.com but it is not needed for
+the POST path.
+
+
+3. GRAPHQL SHAPE
+----------------
+Subprotocol on the socket: graphql-transport-ws. Client → server messages seen:
+  {"type":"connection_init","payload":{...}}
+  {"id":"<uuid>","type":"subscribe","payload":{"query":"...","variables":{...}}}
+  {"type":"ping"}
+The only subscription the site uses for live updates is a per-market delta:
+  subscription marketUpdate($market_id: ID!) {
+    marketUpdate(market_id: $market_id) {
+      id event_id name status display_flag
+      selections { id name odds status }
+    }
+  }
+This is seeded by the bulk data below; the client does not use it (POST polling
+covers the whole board).
+
+Introspection is DISABLED ("introspection disabled" / __schema: null). The schema
+below was recovered from GraphQL's own validation + "Did you mean" errors and from
+live responses. There is an operation-COMPLEXITY LIMIT of 100 per request
+(COMPLEXITY_LIMIT_EXCEEDED); each aliased events()-with-markets selection costs ~16,
+so board reads are chunked (see section 5).
+
+Query root fields that matter (all take ID! args, all IDs are v5 UUIDs):
+  sports { id name order }
+  baseCompetitions(sport_id: ID!)        { id name display_flag competitions { id name } }
+  competitions(base_competition_id: ID!) { id name display_flag }
+  events(competition_id: ID!) { id name status start_date teams{id name} markets{...} }
+  eventView(event_id: String!)           { id name status start_date display_flag teams }
+  market(id: ID!) / selection(id: ID!) / selections(selection_ids: [ID!]!)
+
+Notes:
+  - Tennis sport id: 6dcc7442-f264-523f-834f-49b6c636e61c ("Tennis" in `sports`).
+  - The board is a 4-level tree: sports → baseCompetitions → competitions → events.
+    baseCompetitions nests `competitions` (so all competition ids come in one call);
+    Competition does NOT nest events, so events(competition_id) is called per comp.
+  - events(competition_id) returns each event's FULL market breakdown INLINE. This is
+    the only way to get markets — eventView carries header metadata only (no markets
+    field). So one tree walk yields both the moneyline overview and every match's props.
+  - Event.name is "A vs B" for singles and "A & B vs C & D" for doubles (doubles pairs
+    joined with ' & '). teams[] is empty pre-match — names come from the event name.
+  - start_date is ISO-8601 Z, e.g. "2026-07-22T16:30:00Z". status seen: "prematch"
+    (live would differ; is_live = status not in {"", "prematch"}).
+
+Market / selection shape (from events().markets):
+  market:    { id, event_id, name, status="Open", display_flag=true (bool),
+               selections:[...] }
+  selection: { id, name, odds (STRING decimal e.g. "4.80"), status="trading" }
+  - odds is a STRING; parse to float. display_flag is a real bool (hidden if false).
+  - A non-backable price arrives as a suspended selection / non-"trading" status.
+
+
+4. TENNIS MARKET VOCABULARY  (basis for props.crownbet_align_key)
+-----------------------------------------------------------------
+The line value is spelled directly into the market `name`, one market per ladder rung;
+the outcome labels already carry the line too, so nothing is re-attached. Verified by
+sweeping every market of all 92 open fixtures on the live board — 9 distinct market
+shapes, and NOTHING else:
+
+  market name (line elided)          align_key            example outcomes
+  ---------------------------------  -------------------  --------------------------------
+  head to head                       match_winner         "Carle, Maria Lourdes" / "Kalinina, Anhelina"
+  set handicap -1.5                  match_set_handicap   "Carle, Maria Lourdes +1.5" / "Kalinina, Anhelina -1.5"
+  match handicap games 2way -2.5     match_games_handicap "Carle, Maria Lourdes +2.5" / "Kalinina, Anhelina -2.5"
+  Match Total Games 2way 23.5        match_total_games    "Over +23.5" / "Under +23.5"
+  match correct score                match_set_betting    "Carle, Maria Lourdes 2-0" / "...2-1" / "Kalinina, Anhelina 2-0" / "...2-1"
+  set 1 winner / set 2 winner        set{n}_winner        "Carle, Maria Lourdes" / "Kalinina, Anhelina"
+  set 1 total games 2way 8.5         set{n}_total_games   "Over +8.5" / "Under +8.5"
+  match total games odd/even         crownbet_only:...    "Even" / "Odd"
+
+Deliberate calls (mirrors the other clients; see props.py docstring):
+  - Player names are "Surname, First" ("Carle, Maria Lourdes"); the event name is
+    "First Last". Both reduce to the same token bag, so they cluster cross-bookie
+    regardless of order. Doubles selections join with '/', matching the app's doubles
+    convention; bookies/crownbet.py rewrites the event-name ' & ' to ' / ' so the
+    moneyline side lines up too.
+  - "match correct score" is the whole-match set scoreline → match_set_betting: aligned
+    for side-by-side display, NOT arb-verified (its "2-0"/"2-1" labels are a display
+    convenience, per is_verified_market).
+  - "match total games odd/even" shares the "match total games" wording with the O/U
+    total but is a different bet — left namespaced, and tested BEFORE the "match total
+    games" prefix that would otherwise swallow it.
+  - Set-scoped names ("set 1 ...") are parsed BEFORE the match-level prefixes, so
+    "set 1 total games ..." is not mistaken for the whole-match total. The whole-match
+    "set handicap ..." (sets handicap, no set number) has no digit after "set" and
+    falls to its own prefix rule.
+  - NOT observed anywhere on the board and therefore NOT mapped (they namespace on
+    crownbet_only: and render unpaired if they ever appear): whole-match Total Sets,
+    per-set handicap, per-set correct score, per-player games/sets won.
+
+
+5. HOW THE CLIENT FETCHES  (bookies/crownbet.py)
+------------------------------------------------
+  - _competitions(): one nested baseCompetitions(sport_id){competitions{id name}} call
+    → every tennis competition id + display name.
+  - _events_for_competitions(cids): events(competition_id) for each comp, batched via
+    GraphQL ALIASES (c0:, c1:, …) EVENTS_PER_QUERY=5 at a time to stay under the
+    complexity limit of 100 (5×~16 = 80). The whole board is thus ~1 + ceil(N/5)
+    requests (~4 for the ~14 tennis comps), not one-per-competition. Also refreshes an
+    event_id→competition_id cache.
+  - fetch_tennis_events(): the walk above → NormalizedEvent per event (moneyline from
+    the "head to head" market, selections mapped POSITIONALLY — selection[0] is side_a,
+    verified consistent with the event-name order across the live singles board).
+  - fetch_all_props(event_ids): one board walk covers every match (the scanner's
+    whole-board sweep is the same handful of requests) — a walk failure propagates so
+    the scanner reports the bookie failed; an event not on the board is omitted.
+  - fetch_match_props(event_id): uses the cached competition_id to fetch just that one
+    competition's events (1 request); cold cache falls back to a full walk.
+  - match_url(): not overridden — CrownBet's per-event URL pattern was not confirmed,
+    and a wrong deep link is worse than none.

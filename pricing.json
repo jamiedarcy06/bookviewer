@@ -1,0 +1,7 @@
+{
+  "_about": "Live pricing settings: a patch onto fair.Default() (backend/internal/pricing). Edit, then restart the backend (python scripts/go_operations.py restart). Recorded in the journal on every run, so the archive follows from that moment with no rebuild. source_weights scales a source's vote (0 = shown but never votes, 0.5 = half weight).",
+  "_sportradar": "2026-11-22, user's call: Sportradar (BestBook's no-vig Reference line) never votes in the fair.",
+  "source_weights": {
+    "sportradar": 0
+  }
+}

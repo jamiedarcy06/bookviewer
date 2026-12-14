@@ -1,0 +1,81 @@
+LADBROKES GRAPHQL — NOTES FOR THE MLB BOOKIE CLIENT
+============================================================
+Live probing of api.ladbrokes.com.au on 2026-07-23. See ladbrokes.txt for the general
+Apollo-persisted-query shape -- this file only covers what's different for MLB.
+
+1. FINDING THE SPORT
+---------------------
+category=BASEBALL (same GraphQL operations/hashes as tennis's category=TENNIS) covers every
+baseball league Ladbrokes carries in one response -- confirmed live: MLB (5), KBO League (5),
+Japan - NPB League (3), CPBL (1). Filtered to MLB by league name ("MLB") in the upcoming-events
+loop, and by `event.competition.name` in the in-play loop (same shape, different nesting
+depth -- see bookies/ladbrokes.py's fetch_mlb_events). Team names arrive in full ("Atlanta
+Braves"), no truncation handling needed. event.url already carries the correct
+"/sports/baseball/mlb/..." path, so match_url needed no changes at all -- it was already
+sport-agnostic (built from the event's own stashed url, never hardcoding a sport segment).
+
+2. MARKET SHAPE
+-----------------
+Verified against all 5 live MLB games' full EventCard sweeps (24-31 markets each, mostly
+per-player props):
+
+  Head To Head    -> match_winner
+  Line             -> game_run_line   (2 markets per game -- alt lines, e.g. -1.5/-2.5)
+  Total            -> game_total_runs (1 market per game on this sweep)
+
+No first-5-innings or per-team-total MLB market was found on any of the 5 games (checked
+across the whole live slate, not just one) -- unlike Polymarket/Kalshi/Sportsbet/TabTouch,
+Ladbrokes just doesn't offer these for MLB, so no first5_*/team_total_runs mapping exists here.
+The remaining ~20-25 markets per game are all per-player props ("Player Batter Walks O/U -
+{Name}", "Player Stolen Bases O/U - {Name}") with no cross-bookie equivalent yet.
+
+3. WHY THIS SHARES ladbrokes_align_key (UNLIKE TAB)
+--------------------------------------------------------
+Verified zero collision: "Head To Head"/"Line"/"Total" don't appear anywhere in the existing
+tennis vocabulary ("Match Betting", "Set Betting", "Set Handicap", "Games Handicap", "Total
+Sets", "Total Games", "Set N ..."), so the MLB branches were added directly to the existing
+shared function rather than needing a separate one the way TAB's "Line" collision forced (see
+docs/tab_mlb.txt section 4 for that contrast).
+
+4. THE SIGNED-HANDICAP MECHANISM ALREADY FIT -- NO NEW LOGIC NEEDED
+--------------------------------------------------------------------------
+"Line" carries the identical market-wide signed `handicap` scalar tennis's Games Handicap/Set
+Handicap markets already use (verified live: handicap=2.5 on one alt-line market, home/away
+entrants with no per-entrant handicap of their own) -- the SAME AWAY-perspective sign
+convention (_signed_handicap_label: HOME's own line is the negation of the market scalar).
+Adding "game_run_line" to bookies/ladbrokes.py's _SIGNED_HANDICAP_KEYS was the only change
+needed; _signed_handicap_label itself is untouched. "Total"'s Over/Under entrants (bare
+names, market-level handicap=8) already fell through to the existing generic
+`elif handicap is not None: label = f"{name} {handicap:.1f}"` branch -- also untouched.
+
+Because every branch in fetch_match_props is keyed off the align_key value (never off sport
+directly), and ladbrokes_align_key now recognises MLB's market names too, fetch_mlb_match_props
+is a pure delegation to fetch_match_props -- no separate implementation exists.
+
+5. VERIFIED END-TO-END
+-------------------------
+Real match_events() run against live Ladbrokes + TabTouch + TAB + Sportsbet + Polymarket +
+Kalshi MLB boards: all 5 of Ladbrokes' live games matched correctly against all five other
+bookies (all 6 bookies present in every group), 0 false positives.
+
+6. PLAYER/PITCHER PROPS -- ADDED 2026-07-23's SECOND SWEEP
+------------------------------------------------------------
+Two distinct shapes on Ladbrokes' MLB board:
+
+  Clean per-player markets (one market = one player, entrants a bare "Over"/"Under" needing
+  the name reattached from the market's own name, e.g. "Player Hits O/U - Matt Olson") --
+  every one of these market names ends in the identical " O/U - {Name}" shape regardless of
+  stat, so one regex (LADBROKES_MLB_PLAYER_OU_NAME_RE) extracts the player for all of them:
+  Player Hits/Runs/Doubles/Singles/Runs Batted In/Bases/Batter Walks/Stolen Bases O/U, Pitcher
+  Strikeouts O/U, Player Pitcher Hits Allowed O/U. "Player Batter Strikeouts O/U" is the
+  BATTER's own strikeout total (a different subject/proposition from pitcher_strikeouts, a
+  PITCHER's strikeouts thrown) -- given its own key, player_strikeouts.
+
+  Lumped win-only ladders ("To Have N+ Hits/Runs Batted In/Hits+Runs+RBIs", "To Record N+
+  Bases", "To Hit N+ Home Runs", "To Score N+ Runs") -- every player on both teams bundled as
+  separate entrants of ONE market, the threshold on the market's own name (each entrant is
+  just the bare player name). "Pitcher Strikeouts - Chris Sale" is the alt-lines sibling of
+  "Pitcher Strikeouts O/U - Chris Sale", bundling one pitcher's whole "N+ Strikeouts" ladder as
+  separate entrants instead (threshold in the ENTRANT's own name this time, not the market's).
+  bookies/ladbrokes.py splits both shapes into one PropLine per player/rung -- never a shared
+  PropLine, since the players (or rungs) bundled together are not mutually exclusive bets.

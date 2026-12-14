@@ -1,0 +1,352 @@
+POINTSBET.COM.AU API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: hars/pointsbet.com.au_Archive [26-07-20 16-50-47].har
+  (59 total entries: 54 to api.au.pointsbet.com, 5 to api-global.pointsbet.com;
+   26 GET / 24 CORS preflight OPTIONS / 9 POST, the POSTs all SignalR bookkeeping)
+Captured: 2026-07-20, single short session, Sydney/AU vantage point.
+Supplemented by live probing on the same day (full 30-competition sweep of the
+tennis schedule, 228 events, plus a 40-event sweep of the per-match market feed) —
+anywhere this file says "verified live" it means that probing, not the HAR.
+This is an UNOFFICIAL, traffic-derived reference. No official docs were consulted;
+field meanings are inferred from observed values. Endpoints/shapes may change without
+notice.
+
+
+1. OVERVIEW
+-----------
+pointsbet.com.au is a single-page app served from the apex domain; all odds data
+comes cross-site from:
+
+    https://api.au.pointsbet.com/...
+
+(A second host, api-global.pointsbet.com, serves search terms and a "betting
+stats" widget. Neither carries odds — not used by this app.)
+
+Two API generations coexist and are both live:
+
+  /api/v2/...       older, sport/competition *listings* (no market detail)
+  /api/mes/v3/...   newer "MES" event service, returns events WITH their markets
+
+The session captured is anonymous browsing of the tennis section: the sport
+listing, then two match pages.
+
+Live prices are pushed over SignalR (the /signalr/{connection}/batch-subscribe
+and batch-unsubscribe POSTs make up most of the capture's noise). This app does
+not use the socket — it re-polls the REST endpoints, same as every other bookie
+client here.
+
+
+2. AUTHENTICATION / IDENTITY / BOT GATE
+----------------------------------------
+No API key, no Authorization header, and — unlike Betr — no Cookie header on the
+request at all (confirmed in the HAR: the outbound requests carry none; the
+response sets a Cloudflare __cf_bm but nothing needs it back).
+
+BUT the host is behind Cloudflare (`server: cloudflare`) with TLS-fingerprint
+bot detection turned on. Verified live:
+
+  - plain `requests.Session`, even carrying the web app's exact
+    Accept / Origin / Referer headers          -> 403, text/html error page
+  - curl_cffi impersonating firefox135 or
+    chrome131, same headers                    -> 200, application/json
+
+So bookies/pointsbet.py uses curl_cffi, the same tool and for the same reason as
+bookies/betr.py. Nothing else about the requests is special.
+
+CORS is origin-restricted rather than `*`:
+  access-control-allow-origin: https://pointsbet.com.au
+  access-control-allow-credentials: true
+which is why every GET in the HAR is preceded by an OPTIONS preflight. Irrelevant
+to a non-browser client, but it's why the entry count is roughly double the number
+of real calls.
+
+Responses carry `cache-control: public, max-age=25`, consistent with the app's
+own ~15-30s refresh cadence.
+
+
+3. ENDPOINTS USED BY THIS APP
+------------------------------
+(a) GET /api/v2/sports/tennis/competitions
+
+    { key: "tennis", name: "Tennis", locales: [ ... ] }
+
+    `locales` groups competitions by country ("Austria", "Czech Republic",
+    "Futures Markets", "World"), PLUS a synthetic locale keyed "featured"
+    that repeats a handful of the same competitions. Competitions therefore
+    appear more than once across locales and must be deduped by `key` —
+    ~50 listed entries reduced to 30 unique competitions live.
+
+    Each competition: { key, name, numberOfEvents, numberOfFixedOddsMarkets,
+    minLiveEventStartTime, ... }.
+
+(b) GET /api/mes/v3/events/featured/competition/{competitionKey}?page=1
+
+    { key, name, nextPage, events: [ ... ] }
+
+    Every event in that competition, each carrying ONE inline market (the
+    "Match Result" moneyline) in `fixedOddsMarkets`. `nextPage` was null for
+    every tennis competition observed (largest had 18 events on page 1), but
+    the client still follows it, capped at 20 pages.
+
+    NOT USED: /api/v2/sports/tennis/events/all-featured. It's a single call
+    that looks like the obvious overview endpoint, but it returns only the
+    site's promoted selection — 9 events against the 228 the per-competition
+    sweep found. The 30-request sweep is the price of full coverage; measured
+    ~2.1s end to end, well inside the 15s poll interval.
+
+(c) GET /api/mes/v3/events/{eventKey}
+
+    One event with EVERY market inline (15 on a typical pre-match singles
+    event) — no per-market-group fan-out of the kind Betr's GroupLinks or
+    Sportsbet's MarketGroupings require. One request per match detail tab.
+
+
+4. EVENT SHAPE
+---------------
+  key                    numeric event id, string
+  name                   "Kopriva, Vit v Buse, Ignacio"
+  homeTeam / awayTeam    the two sides — see NAME FORMATS below
+  competitionKey/Name    "177736" / "ATP Kitzbuhel"
+  localeKey / localeName "216" / "Austria"  (mapped to NormalizedEvent.region)
+  startsAt               ISO-8601 Z
+  isLive                 bool
+  source                 "TBS" on every event seen
+  sportEventExternalId   "OF-5072960900" or "BG14151830" — the upstream feed
+                         the event's prices come from. See section 5; this
+                         prefix is the single most useful field in the payload
+                         for understanding why two events look different.
+  fixedOddsMarkets       list of markets (see section 6)
+  numberOfFixedOddsMarkets, tags, score, visionData, sgmStatus, prePricedSgms,
+  insights, ... — none used here.
+
+  OUTRIGHTS. The tennis feed mixes futures in with real matches: a "Futures
+  Markets" locale holds competitions like "Wimbledon Futures" whose events are
+  "Wimbledon Men's 2027 Outrights" with a single "Outright Winner" market.
+  Their `name` looks like an ordinary string and gives nothing away, but
+  `awayTeam` is empty — that's the discriminator _to_normalized filters on.
+  8 such events live.
+
+  MONEYLINE. The "Match Result" market's outcomes are keyed "1" and "2", and
+  "1" is homeTeam / "2" is awayTeam. Verified against all 218 live events
+  carrying the market, zero exceptions (`firstSideOrder` was "Home" on every
+  one of them). A few in-play events have no Match Result market at all — one
+  live example's only open market was "Numbered Service Game Winner" — so the
+  moneyline must be treated as optional.
+
+  NAME FORMATS — the messiest part of this API.
+
+    `homeTeam`/`awayTeam` are "Surname, First" on some events ("Kopriva, Vit")
+    and natural order on others ("Mayar Sherif"). Doubles are two players
+    joined with "/", each half in either format, and lower-tier doubles are
+    abbreviated to "Surname Initial" with no comma at all ("Hipfl N / Kopp S").
+
+    The Match Result market's own outcome names look like the fix — they're
+    "Vit Kopriva", correct order — but they are GENERATED by a naive flip that
+    mangles anything that isn't exactly two words:
+
+      homeTeam "Etcheverry T M / Kestelboim M" -> outcome "M Etcheverry T/M Kestelboim"
+      homeTeam "Dev, S D Prajwal"              -> outcome "Prajwal Dev  S D"
+      homeTeam "Nam Ji / Yuzuki T"             -> outcome "Ji Nam/T Yuzuki"
+      homeTeam "Damir Abdusamadov / ..."       -> outcome "Abdusamadov, Damir/..."  (reversed!)
+
+    So neither field is right on its own. What IS reliable is the comma: it
+    always and only means "surname first". _display_name therefore takes
+    homeTeam/awayTeam and flips only the comma'd halves, leaving everything
+    else alone. Checked over the full 228-event sweep.
+
+
+5. UPSTREAM ODDS FEEDS, AND THE TWO MARKET VOCABULARIES
+--------------------------------------------------------
+PointsBet doesn't price tennis itself (except futures). It buys from two odds
+suppliers, and each event's markets are named in whichever supplier's vocabulary
+priced it. `sportEventExternalId` / `globalFixtureId` (always identical) carries
+a prefix naming the supplier. Distribution over a full 228-event sweep:
+
+  "OF-..."   OddsFactory   157 events (69%)
+  "BG..."    Betgenius      63 events (28%)
+  "PB..."     PointsBet's own    8 events (3.5%)
+
+So OddsFactory is the primary tennis supplier and Betgenius the secondary.
+The 8 "PB" events are exactly the futures/outrights (section 4) — the only
+tennis PointsBet appears to price in-house, and this app drops them anyway.
+
+HOW THE SUPPLIERS WERE IDENTIFIED (this is inference from field values, not
+documentation, so here's the actual evidence):
+
+  BG = Betgenius / Genius Sports. Conclusive. An event's `score.
+  matchSummaryMessage` (an embedded JSON string) reads
+      {"Source":"GeniusMedia","BetgeniusFixtureId":14151830, ...}
+  on a BG event, and 14151830 is exactly the numeric part of its
+  sportEventExternalId "BG14151830". 41 of the 63 BG events carried this;
+  2 more read "Infront" as the Source while still carrying a
+  BetgeniusFixtureId, so the scores sub-supplier varies within the feed.
+
+  OF = OddsFactory. Same mechanism but thinner evidence: exactly one OF event
+  in the sweep carried a score payload, and it read Source "OddsFactory".
+  The other 156 had `score: null`. So the expansion of "OF" rests on a single
+  observation plus the obvious initials — treat it as probable, not certain.
+  What IS certain is that "OF-" denotes a distinct supplier from "BG",
+  because the vocabulary split below tracks the prefix perfectly.
+
+  NOT a supplier: BetRadar. `visionData[].source` says "BetRadar" on 108 OF
+  events AND 7 BG events. That field is the streaming/match-visualisation
+  provider, not the odds feed — it cuts across both suppliers, so reading it
+  as the pricing source (an easy mistake, and one made in an earlier draft of
+  this file) attributes the OF feed to the wrong company.
+
+  Unresolved: every event's top-level `source` field reads "TBS", and every
+  outcome's `optionId` is "TBS:{marketKey}/{outcomeKey}/{fixedMarketId}".
+  That's constant across all three suppliers, so it's PointsBet's own trading
+  platform rather than a feed. Worth noting that its market model (eventClass,
+  groupTypeCode "G###", marketTypeCode "WIN", isOpenForBetting) is
+  structurally the same one Betr/BlueBet's API exposes — see docs/betr.txt —
+  suggesting a shared or common-ancestor trading platform. Not verified, and
+  nothing in this app depends on it.
+
+  PRACTICAL NOTE for arb purposes: PointsBet's moneyline agreed exactly with
+  Betr's, on both sides, on 11.5% of shared events — against 3.5% (Ladbrokes),
+  2.0% (Sportsbet) and 1.8% (TAB). Elevated, consistent with overlapping
+  upstream suppliers, but the two still disagree ~88% of the time, so they are
+  not one price wearing two labels and arbs between them aren't automatically
+  illusory. Worth re-checking if a PointsBet/Betr arb ever looks too good.
+
+The vocabulary split tracks the prefix exactly — across a 28-event sample
+(14 OF, 14 BG) there was not one crossover:
+
+  "BG..."  eventClass == eventName; the set number is spelled into the name
+           ("1st Set Winner", "First Set Correct Score"); whole-match sets
+           handicap is "Set Handicap"; each betting line is its own market.
+  "OF-..." eventClass is a TEMPLATE containing a literal X ("Set X Winner"),
+           and only eventName carries the real set number ("Set 1 Winner");
+           whole-match sets handicap is "Sets Handicap"; per-player markets
+           are "Player A/B ..."; several betting lines are bundled into one
+           market (see section 6).
+
+Same market, different name, per feed:
+
+  match_set_handicap    BG "Set Handicap"      OF "Sets Handicap"
+  match_games_handicap  BG "Games Handicap"    OF eventName "Handicap Games"
+  match_total_games     BG "Total Games"       OF eventName "Total Games Over/Under"
+  set1_total_games      BG "1st Set Total Games"  OF "Set X Total Games"/"Set 1 Total Games"
+
+props.pointsbet_align_key consults eventClass for the match-level markets (stable
+across feeds, and the only place the Player A / Player B distinction survives) and
+eventName for the set-scoped ones (the only field with a real set number on both
+feeds). Unmapped markets namespace on eventClass — EXCEPT where eventClass holds
+the "Set X" template, where they namespace on eventName instead, since the template
+is shared by every set and would otherwise collapse set 1's and set 2's versions of
+the same unrecognised market into one category.
+
+Full observed vocabulary (both feeds, 40-event sweep):
+
+  Match Result                          -> match_winner
+  Set Betting                           -> match_set_betting
+  Set Handicap / Sets Handicap          -> match_set_handicap
+  Total Sets Over/Under                 -> match_total_sets
+  Games Handicap                        -> match_games_handicap
+  Total Games                           -> match_total_games
+  Player A/B Total Games                -> player_games_won
+  Set X Winner | 1st/2nd Set Winner     -> set{n}_winner
+  Set X Total Games | 1st/2nd Set Total Games      -> set{n}_total_games
+  Set X Game Handicap                   -> set{n}_games_handicap
+  Set X Correct Score | First/Second Set Correct Score -> set{n}_correct_score
+  Player A/B To Win A Set               -> pointsbet_only:... (Yes/No proposition,
+                                           no confirmed equivalent in the shared
+                                           vocabulary — left unaligned rather than
+                                           guessed into player_sets_won)
+
+The two "To Win A Set" markets were the ONLY unmapped ones across the 40-event
+sweep.
+
+
+6. MARKET / OUTCOME SHAPE, AND WHY MARKETS GET SPLIT
+------------------------------------------------------
+  market: { key, name "Match Result (Kopriva, Vit v Buse, Ignacio)",
+            eventName, eventClass, groupName "Games", groupTypeCode "G795",
+            points (the market's headline line value), isOpenForBetting,
+            outcomes: [...], hiddenOutcomes: [...], ... }
+
+  outcome: { key "1", name "Vit Kopriva +1.5", price 1.87 (DECIMAL — no
+             conversion needed), points 1.5, isOpenForBetting, isHidden,
+             marketTypeCode "WIN", groupByCode, fixedMarketId, optionId, ... }
+
+Prices are already decimal. Every outcome observed had isOpenForBetting true,
+isHidden false, and a non-null price, but all three are checked anyway.
+
+THE SPLIT. On the OddsFactory feed a whole ladder arrives as ONE market:
+
+  "Total Games Over/Under" (one market, points 22.5):
+      Over 22.5 / Under 22.5 / Over 21.5 / Under 21.5 / Over 23.5 / Under 23.5
+  "Set 1 Game Handicap" (one market, points 1.5):
+      Kopriva +1.5 / Buse -1.5 / Kopriva +2.5 / Buse -2.5 / Kopriva -1.5 / Buse +1.5
+
+props.build_outcome_rows treats one PropLine as that bookie's own claim that the
+legs on it form a mutually exclusive, exhaustive market — the claim the arb math
+rests on. Handing it a six-leg blob would be a false claim, and the damage
+wouldn't stop at PointsBet: when two lines disagree about what an outcome's
+complement is, build_outcome_rows drops BOTH candidate markets, so one bad blob
+would also suppress genuine arbs other bookies had priced correctly in the same
+category. bookies/pointsbet.py._split_lines therefore takes each market apart:
+
+  - first by line value: the per-OUTCOME `points`, signed from that outcome's own
+    side, so a handicap's two halves (+1.5 / -1.5) share abs 1.5 and pair up;
+  - then by "slot" collision within a line value: the player an outcome names, or
+    for outcomes that name no player ("Over 9.5") the Over/Under side. A repeated
+    slot means a new line — which is exactly what separates the +1.5 direction of
+    a handicap from the -1.5 direction sharing the same 1.5.
+
+Note the per-outcome `points` is 0.0 on the Betgenius feed (the value lives on the
+market there instead) — harmless, because that feed already ships one line per
+market, so everything lands in a single abs(0.0) bucket and comes back out intact.
+
+Verified: across a 40-event sweep, every line produced in an arb-verified category
+came out with exactly two legs.
+
+Splitting is invisible in the UI — PropLine grouping only feeds arb candidate
+formation, never row rendering — so the non-MECE display categories it also splits
+(Set Betting, Correct Score, both excluded from arb detection by
+props.is_verified_market anyway) are unaffected.
+
+
+7. MATCH PAGE URL — NOT IMPLEMENTED, DELIBERATELY
+--------------------------------------------------
+PointsbetClient does NOT override match_url. The HAR contains no navigation to a
+match page (the app is a client-side-routed SPA; every request's Referer stays
+"https://pointsbet.com.au/"), and the URL pattern can't be probed either: the
+server returns the same 200 HTML shell, byte-identical length, for
+/sports/tennis/ATP-Kitzbuhel/Vit-Kopriva-v-Ignacio-Buse-2815936, for
+/sports/event/2815936, and for /this-is-definitely-not-a-real-page-xyz alike. A
+200 therefore proves nothing about whether a guessed URL is real.
+
+Per bookies/base.py, a wrong deep link is worse than none, so this stays unset
+until a real match-page URL is captured. To add it: open any tennis match on
+pointsbet.com.au, copy the address bar, and check it against this app's event
+`key`, `competitionName` and `localeName`.
+
+
+8. SENSITIVITY / SAFETY NOTES
+------------------------------
+- Everything this app calls is anonymous read-only odds data. No account,
+  balance, or bet-placement endpoint is touched.
+- The HAR's own sensitive content is the Cloudflare __cf_bm cookie and the
+  SignalR connection token in the /signalr/{token}/... paths — session-scoped
+  and long expired, and neither is used by the client.
+- Response bodies carry odds and fixture metadata only; no PII observed.
+
+
+9. FILE-SPECIFIC NOTES
+-----------------------
+hars/pointsbet.com.au_Archive [26-07-20 16-50-47].har
+  Short anonymous session on the tennis section. Loads /sports (tennis
+  competitions + all-featured + the racing/nextup and events/nextup homepage
+  widgets), opens ATP Kitzbuhel (competition 177736) and one match in it
+  (event 2815936, "Kopriva, Vit v Buse, Ignacio" — a OddsFactory/OF- event), then
+  WTA Iasi (competition 122190) and its one match (event 2816443, "Mayar Sherif
+  v Paula Badosa" — a Betgenius/BG event). That accident of browsing is what
+  exposed both market vocabularies in one capture; the rest of section 5 came
+  from the live sweep.
+
+
+SAME-GAME MULTI PRICING
+-----------------------
+See docs/sgm_pricing.txt (endpoint, payload, ids; verified 2026-11-12).

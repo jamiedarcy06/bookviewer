@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title if not missing else "Match" }} &mdash; Bookviewer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="appbar">
+    <a class="back" href="{{ url_for('overview', sport=sport) }}">&larr; Overview</a>
+    <div class="spacer"></div>
+    <label><input type="checkbox" id="hide-betfair-only" checked> Hide Betfair-only lines</label>
+    <label><input type="checkbox" id="as-percentage"> Show prices as implied probability %</label>
+    <label><input type="checkbox" id="collapse-markets"> Collapse markets (titles only)</label>
+    <label><input type="checkbox" id="arb-only"><span id="arb-only-label"> Only arbable markets</span></label>
+  </header>
+
+  {% if missing %}
+    <div class="empty">
+      This match is no longer on the board (it may have finished or dropped off).<br>
+      <a class="back" href="{{ url_for('overview', sport=sport) }}">Back to Overview</a>
+    </div>
+  {% else %}
+  <div class="detail-head">
+    <div class="row">
+      <div>
+        <div class="title">{{ title }}</div>
+        <div class="subtitle">{{ subtitle }}</div>
+      </div>
+      <div class="spacer"></div>
+      <button id="refresh">Refresh</button>
+    </div>
+  </div>
+
+  <div class="arb-summary" id="arb-summary" hidden></div>
+
+  <div class="status" id="status">Loading markets&hellip;</div>
+  <div class="removed-bar" id="removed-bar" hidden></div>
+
+  <div class="table-wrap">
+    <table id="sheet">
+      <thead>
+        <tr>
+          <th>Market</th>
+          {# Fair sits just left of Polymarket's column when this sport carries
+             it (tennis/MLB); AFL/NRL don't have a Polymarket column at all
+             (poly_column is -1 -- see supports_afl/supports_nrl), but Fair
+             itself doesn't need Polymarket (it devigs Pinnacle or the whole
+             board too), so it still gets a column -- just the leftmost one. #}
+          {% set fair_anchor = poly_column if poly_column != -1 else 0 %}
+          {% for col in bookie_columns %}
+            {% if loop.index0 == fair_anchor %}
+              <th class="fair-head" title="Approximate fair value -- devigged/exchange-consensus price for this outcome (only shown for hand-verified two-way markets)">Fair</th>
+            {% endif %}
+            <th class="bookie-head">
+              {% if col in match_urls %}<a href="{{ match_urls[col] }}" target="_blank" rel="noopener">{{ col }}</a>{% else %}{{ col }}{% endif %}<span class="bookie-count"></span><a class="raw-dl" href="{{ url_for('api_match_raw', key=key, bookie=bookie_keys[loop.index0], sport=sport) }}" title="Download this bookie's raw API response for this match" download>[D]</a>
+            </th>
+          {% endfor %}
+          <th id="arb-head">Arb</th>
+        </tr>
+      </thead>
+      <tbody id="sheet-rows"></tbody>
+    </table>
+  </div>
+
+  <div class="statusbar" id="statusbar"></div>
+
+  <script>
+    window.MATCH_KEY = {{ key|tojson }};
+    window.BOOKIE_COUNT = {{ bookie_columns|length }};
+    window.POLY_COLUMN = {{ poly_column }};
+    window.POLY_EVENT_ID = {{ (poly_event_id or "")|tojson }};
+    window.MATCH_TITLE = {{ title|tojson }};
+    window.SPORT = {{ sport|tojson }};
+    window.BOOKIE_KEYS = {{ bookie_keys|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='arb_modal.js') }}"></script>
+  <script src="{{ url_for('static', filename='ev_detail.js') }}"></script>
+  <script src="{{ url_for('static', filename='detail.js') }}"></script>
+  {% endif %}
+</body>
+</html>

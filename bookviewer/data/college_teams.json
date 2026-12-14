@@ -1,0 +1,5699 @@
+{
+ "source": "ESPN site/core APIs",
+ "seasons": {
+  "ncaab": 2027,
+  "ncaaf": 2026
+ },
+ "ncaab": [
+  {
+   "id": "2000",
+   "abbr": "ACU",
+   "school": "Abilene Christian",
+   "mascot": "Wildcats",
+   "display": "Abilene Christian Wildcats",
+   "short": "Abilene Chrstn",
+   "nickname": "Abilene Chrstn"
+  },
+  {
+   "id": "2005",
+   "abbr": "AF",
+   "school": "Air Force",
+   "mascot": "Falcons",
+   "display": "Air Force Falcons",
+   "short": "Air Force",
+   "nickname": "Air Force"
+  },
+  {
+   "id": "2006",
+   "abbr": "AKR",
+   "school": "Akron",
+   "mascot": "Zips",
+   "display": "Akron Zips",
+   "short": "Akron",
+   "nickname": "Akron"
+  },
+  {
+   "id": "2010",
+   "abbr": "AAMU",
+   "school": "Alabama A&M",
+   "mascot": "Bulldogs",
+   "display": "Alabama A&M Bulldogs",
+   "short": "Alabama A&M",
+   "nickname": "Alabama A&M"
+  },
+  {
+   "id": "333",
+   "abbr": "ALA",
+   "school": "Alabama",
+   "mascot": "Crimson Tide",
+   "display": "Alabama Crimson Tide",
+   "short": "Alabama",
+   "nickname": "Alabama"
+  },
+  {
+   "id": "2011",
+   "abbr": "ALST",
+   "school": "Alabama State",
+   "mascot": "Hornets",
+   "display": "Alabama State Hornets",
+   "short": "Alabama St",
+   "nickname": "Alabama St"
+  },
+  {
+   "id": "2016",
+   "abbr": "ALCN",
+   "school": "Alcorn State",
+   "mascot": "Braves",
+   "display": "Alcorn State Braves",
+   "short": "Alcorn St",
+   "nickname": "Alcorn St"
+  },
+  {
+   "id": "44",
+   "abbr": "AMER",
+   "school": "American University",
+   "mascot": "Eagles",
+   "display": "American University Eagles",
+   "short": "American",
+   "nickname": "American"
+  },
+  {
+   "id": "2026",
+   "abbr": "APP",
+   "school": "App State",
+   "mascot": "Mountaineers",
+   "display": "App State Mountaineers",
+   "short": "App State",
+   "nickname": "App State"
+  },
+  {
+   "id": "9",
+   "abbr": "ASU",
+   "school": "Arizona State",
+   "mascot": "Sun Devils",
+   "display": "Arizona State Sun Devils",
+   "short": "Arizona St",
+   "nickname": "Arizona St"
+  },
+  {
+   "id": "12",
+   "abbr": "ARIZ",
+   "school": "Arizona",
+   "mascot": "Wildcats",
+   "display": "Arizona Wildcats",
+   "short": "Arizona",
+   "nickname": "Arizona"
+  },
+  {
+   "id": "8",
+   "abbr": "ARK",
+   "school": "Arkansas",
+   "mascot": "Razorbacks",
+   "display": "Arkansas Razorbacks",
+   "short": "Arkansas",
+   "nickname": "Arkansas"
+  },
+  {
+   "id": "2032",
+   "abbr": "ARST",
+   "school": "Arkansas State",
+   "mascot": "Red Wolves",
+   "display": "Arkansas State Red Wolves",
+   "short": "Arkansas St",
+   "nickname": "Arkansas St"
+  },
+  {
+   "id": "2029",
+   "abbr": "UAPB",
+   "school": "Arkansas-Pine Bluff",
+   "mascot": "Golden Lions",
+   "display": "Arkansas-Pine Bluff Golden Lions",
+   "short": "AR-Pine Bluff",
+   "nickname": "AR-Pine Bluff"
+  },
+  {
+   "id": "349",
+   "abbr": "ARMY",
+   "school": "Army",
+   "mascot": "Black Knights",
+   "display": "Army Black Knights",
+   "short": "Army",
+   "nickname": "Army"
+  },
+  {
+   "id": "2",
+   "abbr": "AUB",
+   "school": "Auburn",
+   "mascot": "Tigers",
+   "display": "Auburn Tigers",
+   "short": "Auburn",
+   "nickname": "Auburn"
+  },
+  {
+   "id": "2046",
+   "abbr": "APSU",
+   "school": "Austin Peay",
+   "mascot": "Governors",
+   "display": "Austin Peay Governors",
+   "short": "Austin Peay",
+   "nickname": "Austin Peay"
+  },
+  {
+   "id": "252",
+   "abbr": "BYU",
+   "school": "BYU",
+   "mascot": "Cougars",
+   "display": "BYU Cougars",
+   "short": "BYU",
+   "nickname": "BYU"
+  },
+  {
+   "id": "2050",
+   "abbr": "BALL",
+   "school": "Ball State",
+   "mascot": "Cardinals",
+   "display": "Ball State Cardinals",
+   "short": "Ball State",
+   "nickname": "Ball State"
+  },
+  {
+   "id": "239",
+   "abbr": "BAY",
+   "school": "Baylor",
+   "mascot": "Bears",
+   "display": "Baylor Bears",
+   "short": "Baylor",
+   "nickname": "Baylor"
+  },
+  {
+   "id": "91",
+   "abbr": "BELL",
+   "school": "Bellarmine",
+   "mascot": "Knights",
+   "display": "Bellarmine Knights",
+   "short": "Bellarmine",
+   "nickname": "Bellarmine"
+  },
+  {
+   "id": "2057",
+   "abbr": "BEL",
+   "school": "Belmont",
+   "mascot": "Bruins",
+   "display": "Belmont Bruins",
+   "short": "Belmont",
+   "nickname": "Belmont"
+  },
+  {
+   "id": "2065",
+   "abbr": "BCU",
+   "school": "Bethune-Cookman",
+   "mascot": "Wildcats",
+   "display": "Bethune-Cookman Wildcats",
+   "short": "Bethune",
+   "nickname": "Bethune"
+  },
+  {
+   "id": "2066",
+   "abbr": "BING",
+   "school": "Binghamton",
+   "mascot": "Bearcats",
+   "display": "Binghamton Bearcats",
+   "short": "Binghamton",
+   "nickname": "Binghamton"
+  },
+  {
+   "id": "68",
+   "abbr": "BOIS",
+   "school": "Boise State",
+   "mascot": "Broncos",
+   "display": "Boise State Broncos",
+   "short": "Boise St",
+   "nickname": "Boise St"
+  },
+  {
+   "id": "103",
+   "abbr": "BC",
+   "school": "Boston College",
+   "mascot": "Eagles",
+   "display": "Boston College Eagles",
+   "short": "Boston College",
+   "nickname": "Boston College"
+  },
+  {
+   "id": "104",
+   "abbr": "BU",
+   "school": "Boston University",
+   "mascot": "Terriers",
+   "display": "Boston University Terriers",
+   "short": "Boston U",
+   "nickname": "Boston U"
+  },
+  {
+   "id": "189",
+   "abbr": "BGSU",
+   "school": "Bowling Green",
+   "mascot": "Falcons",
+   "display": "Bowling Green Falcons",
+   "short": "Bowling Green",
+   "nickname": "Bowling Green"
+  },
+  {
+   "id": "71",
+   "abbr": "BRAD",
+   "school": "Bradley",
+   "mascot": "Braves",
+   "display": "Bradley Braves",
+   "short": "Bradley",
+   "nickname": "Bradley"
+  },
+  {
+   "id": "225",
+   "abbr": "BRWN",
+   "school": "Brown",
+   "mascot": "Bears",
+   "display": "Brown Bears",
+   "short": "Brown",
+   "nickname": "Brown"
+  },
+  {
+   "id": "2803",
+   "abbr": "BRY",
+   "school": "Bryant",
+   "mascot": "Bulldogs",
+   "display": "Bryant Bulldogs",
+   "short": "Bryant",
+   "nickname": "Bryant"
+  },
+  {
+   "id": "2083",
+   "abbr": "BUCK",
+   "school": "Bucknell",
+   "mascot": "Bison",
+   "display": "Bucknell Bison",
+   "short": "Bucknell",
+   "nickname": "Bucknell"
+  },
+  {
+   "id": "2084",
+   "abbr": "BUF",
+   "school": "Buffalo",
+   "mascot": "Bulls",
+   "display": "Buffalo Bulls",
+   "short": "Buffalo",
+   "nickname": "Buffalo"
+  },
+  {
+   "id": "2086",
+   "abbr": "BTLR",
+   "school": "Butler",
+   "mascot": "Bulldogs",
+   "display": "Butler Bulldogs",
+   "short": "Butler",
+   "nickname": "Butler"
+  },
+  {
+   "id": "13",
+   "abbr": "CP",
+   "school": "Cal Poly",
+   "mascot": "Mustangs",
+   "display": "Cal Poly Mustangs",
+   "short": "Cal Poly",
+   "nickname": "Cal Poly"
+  },
+  {
+   "id": "2934",
+   "abbr": "CSUB",
+   "school": "Cal State Bakersfield",
+   "mascot": "Roadrunners",
+   "display": "Cal State Bakersfield Roadrunners",
+   "short": "Bakersfield",
+   "nickname": "Bakersfield"
+  },
+  {
+   "id": "2239",
+   "abbr": "CSUF",
+   "school": "Cal State Fullerton",
+   "mascot": "Titans",
+   "display": "Cal State Fullerton Titans",
+   "short": "Fullerton",
+   "nickname": "Fullerton"
+  },
+  {
+   "id": "2463",
+   "abbr": "CSUN",
+   "school": "Cal State Northridge",
+   "mascot": "Matadors",
+   "display": "Cal State Northridge Matadors",
+   "short": "CSU Northridge",
+   "nickname": "CSU Northridge"
+  },
+  {
+   "id": "2856",
+   "abbr": "CBU",
+   "school": "California Baptist",
+   "mascot": "Lancers",
+   "display": "California Baptist Lancers",
+   "short": "CA Baptist",
+   "nickname": "CA Baptist"
+  },
+  {
+   "id": "25",
+   "abbr": "CAL",
+   "school": "California",
+   "mascot": "Golden Bears",
+   "display": "California Golden Bears",
+   "short": "California",
+   "nickname": "California"
+  },
+  {
+   "id": "2097",
+   "abbr": "CAM",
+   "school": "Campbell",
+   "mascot": "Fighting Camels",
+   "display": "Campbell Fighting Camels",
+   "short": "Campbell",
+   "nickname": "Campbell"
+  },
+  {
+   "id": "2099",
+   "abbr": "CAN",
+   "school": "Canisius",
+   "mascot": "Golden Griffins",
+   "display": "Canisius Golden Griffins",
+   "short": "Canisius",
+   "nickname": "Canisius"
+  },
+  {
+   "id": "2110",
+   "abbr": "CARK",
+   "school": "Central Arkansas",
+   "mascot": "Bears",
+   "display": "Central Arkansas Bears",
+   "short": "C Arkansas",
+   "nickname": "C Arkansas"
+  },
+  {
+   "id": "2115",
+   "abbr": "CCSU",
+   "school": "Central Connecticut",
+   "mascot": "Blue Devils",
+   "display": "Central Connecticut Blue Devils",
+   "short": "C Connecticut",
+   "nickname": "C Connecticut"
+  },
+  {
+   "id": "2117",
+   "abbr": "CMU",
+   "school": "Central Michigan",
+   "mascot": "Chippewas",
+   "display": "Central Michigan Chippewas",
+   "short": "C Michigan",
+   "nickname": "C Michigan"
+  },
+  {
+   "id": "232",
+   "abbr": "COFC",
+   "school": "Charleston",
+   "mascot": "Cougars",
+   "display": "Charleston Cougars",
+   "short": "Charleston",
+   "nickname": "Charleston"
+  },
+  {
+   "id": "2127",
+   "abbr": "CHSO",
+   "school": "Charleston Southern",
+   "mascot": "Buccaneers",
+   "display": "Charleston Southern Buccaneers",
+   "short": "Charleston So",
+   "nickname": "Charleston So"
+  },
+  {
+   "id": "2429",
+   "abbr": "CLT",
+   "school": "Charlotte",
+   "mascot": "49ers",
+   "display": "Charlotte 49ers",
+   "short": "Charlotte",
+   "nickname": "Charlotte"
+  },
+  {
+   "id": "236",
+   "abbr": "UTC",
+   "school": "Chattanooga",
+   "mascot": "Mocs",
+   "display": "Chattanooga Mocs",
+   "short": "Chattanooga",
+   "nickname": "Chattanooga"
+  },
+  {
+   "id": "2130",
+   "abbr": "CHST",
+   "school": "Chicago State",
+   "mascot": "Cougars",
+   "display": "Chicago State Cougars",
+   "short": "Chicago St",
+   "nickname": "Chicago St"
+  },
+  {
+   "id": "2132",
+   "abbr": "CIN",
+   "school": "Cincinnati",
+   "mascot": "Bearcats",
+   "display": "Cincinnati Bearcats",
+   "short": "Cincinnati",
+   "nickname": "Cincinnati"
+  },
+  {
+   "id": "228",
+   "abbr": "CLEM",
+   "school": "Clemson",
+   "mascot": "Tigers",
+   "display": "Clemson Tigers",
+   "short": "Clemson",
+   "nickname": "Clemson"
+  },
+  {
+   "id": "325",
+   "abbr": "CLE",
+   "school": "Cleveland State",
+   "mascot": "Vikings",
+   "display": "Cleveland State Vikings",
+   "short": "Cleveland St",
+   "nickname": "Cleveland St"
+  },
+  {
+   "id": "324",
+   "abbr": "CCU",
+   "school": "Coastal Carolina",
+   "mascot": "Chanticleers",
+   "display": "Coastal Carolina Chanticleers",
+   "short": "Coastal",
+   "nickname": "Coastal"
+  },
+  {
+   "id": "2142",
+   "abbr": "COLG",
+   "school": "Colgate",
+   "mascot": "Raiders",
+   "display": "Colgate Raiders",
+   "short": "Colgate",
+   "nickname": "Colgate"
+  },
+  {
+   "id": "38",
+   "abbr": "COLO",
+   "school": "Colorado",
+   "mascot": "Buffaloes",
+   "display": "Colorado Buffaloes",
+   "short": "Colorado",
+   "nickname": "Colorado"
+  },
+  {
+   "id": "36",
+   "abbr": "CSU",
+   "school": "Colorado State",
+   "mascot": "Rams",
+   "display": "Colorado State Rams",
+   "short": "Colorado St",
+   "nickname": "Colorado St"
+  },
+  {
+   "id": "171",
+   "abbr": "COLU",
+   "school": "Columbia",
+   "mascot": "Lions",
+   "display": "Columbia Lions",
+   "short": "Columbia",
+   "nickname": "Columbia"
+  },
+  {
+   "id": "2154",
+   "abbr": "COPP",
+   "school": "Coppin State",
+   "mascot": "Eagles",
+   "display": "Coppin State Eagles",
+   "short": "Coppin St",
+   "nickname": "Coppin St"
+  },
+  {
+   "id": "172",
+   "abbr": "COR",
+   "school": "Cornell",
+   "mascot": "Big Red",
+   "display": "Cornell Big Red",
+   "short": "Cornell",
+   "nickname": "Cornell"
+  },
+  {
+   "id": "156",
+   "abbr": "CREI",
+   "school": "Creighton",
+   "mascot": "Bluejays",
+   "display": "Creighton Bluejays",
+   "short": "Creighton",
+   "nickname": "Creighton"
+  },
+  {
+   "id": "159",
+   "abbr": "DART",
+   "school": "Dartmouth",
+   "mascot": "Big Green",
+   "display": "Dartmouth Big Green",
+   "short": "Dartmouth",
+   "nickname": "Dartmouth"
+  },
+  {
+   "id": "2166",
+   "abbr": "DAV",
+   "school": "Davidson",
+   "mascot": "Wildcats",
+   "display": "Davidson Wildcats",
+   "short": "Davidson",
+   "nickname": "Davidson"
+  },
+  {
+   "id": "2168",
+   "abbr": "DAY",
+   "school": "Dayton",
+   "mascot": "Flyers",
+   "display": "Dayton Flyers",
+   "short": "Dayton",
+   "nickname": "Dayton"
+  },
+  {
+   "id": "305",
+   "abbr": "DEP",
+   "school": "DePaul",
+   "mascot": "Blue Demons",
+   "display": "DePaul Blue Demons",
+   "short": "DePaul",
+   "nickname": "DePaul"
+  },
+  {
+   "id": "48",
+   "abbr": "DEL",
+   "school": "Delaware",
+   "mascot": "Blue Hens",
+   "display": "Delaware Blue Hens",
+   "short": "Delaware",
+   "nickname": "Delaware"
+  },
+  {
+   "id": "2169",
+   "abbr": "DSU",
+   "school": "Delaware State",
+   "mascot": "Hornets",
+   "display": "Delaware State Hornets",
+   "short": "Delaware St",
+   "nickname": "Delaware St"
+  },
+  {
+   "id": "2172",
+   "abbr": "DEN",
+   "school": "Denver",
+   "mascot": "Pioneers",
+   "display": "Denver Pioneers",
+   "short": "Denver",
+   "nickname": "Denver"
+  },
+  {
+   "id": "2174",
+   "abbr": "DETM",
+   "school": "Detroit Mercy",
+   "mascot": "Titans",
+   "display": "Detroit Mercy Titans",
+   "short": "Detroit Mercy",
+   "nickname": "Detroit Mercy"
+  },
+  {
+   "id": "2181",
+   "abbr": "DRKE",
+   "school": "Drake",
+   "mascot": "Bulldogs",
+   "display": "Drake Bulldogs",
+   "short": "Drake",
+   "nickname": "Drake"
+  },
+  {
+   "id": "2182",
+   "abbr": "DREX",
+   "school": "Drexel",
+   "mascot": "Dragons",
+   "display": "Drexel Dragons",
+   "short": "Drexel",
+   "nickname": "Drexel"
+  },
+  {
+   "id": "150",
+   "abbr": "DUKE",
+   "school": "Duke",
+   "mascot": "Blue Devils",
+   "display": "Duke Blue Devils",
+   "short": "Duke",
+   "nickname": "Duke"
+  },
+  {
+   "id": "2184",
+   "abbr": "DUQ",
+   "school": "Duquesne",
+   "mascot": "Dukes",
+   "display": "Duquesne Dukes",
+   "short": "Duquesne",
+   "nickname": "Duquesne"
+  },
+  {
+   "id": "151",
+   "abbr": "ECU",
+   "school": "East Carolina",
+   "mascot": "Pirates",
+   "display": "East Carolina Pirates",
+   "short": "East Carolina",
+   "nickname": "East Carolina"
+  },
+  {
+   "id": "2193",
+   "abbr": "ETSU",
+   "school": "East Tennessee State",
+   "mascot": "Buccaneers",
+   "display": "East Tennessee State Buccaneers",
+   "short": "ETSU",
+   "nickname": "ETSU"
+  },
+  {
+   "id": "2837",
+   "abbr": "ETAM",
+   "school": "East Texas A&M",
+   "mascot": "Lions",
+   "display": "East Texas A&M Lions",
+   "short": "East Texas A&M",
+   "nickname": "East Texas A&M"
+  },
+  {
+   "id": "2197",
+   "abbr": "EIU",
+   "school": "Eastern Illinois",
+   "mascot": "Panthers",
+   "display": "Eastern Illinois Panthers",
+   "short": "E Illinois",
+   "nickname": "E Illinois"
+  },
+  {
+   "id": "2198",
+   "abbr": "EKU",
+   "school": "Eastern Kentucky",
+   "mascot": "Colonels",
+   "display": "Eastern Kentucky Colonels",
+   "short": "E Kentucky",
+   "nickname": "E Kentucky"
+  },
+  {
+   "id": "2199",
+   "abbr": "EMU",
+   "school": "Eastern Michigan",
+   "mascot": "Eagles",
+   "display": "Eastern Michigan Eagles",
+   "short": "E Michigan",
+   "nickname": "E Michigan"
+  },
+  {
+   "id": "331",
+   "abbr": "EWU",
+   "school": "Eastern Washington",
+   "mascot": "Eagles",
+   "display": "Eastern Washington Eagles",
+   "short": "E Washington",
+   "nickname": "E Washington"
+  },
+  {
+   "id": "2210",
+   "abbr": "ELON",
+   "school": "Elon",
+   "mascot": "Phoenix",
+   "display": "Elon Phoenix",
+   "short": "Elon",
+   "nickname": "Elon"
+  },
+  {
+   "id": "339",
+   "abbr": "EVAN",
+   "school": "Evansville",
+   "mascot": "Purple Aces",
+   "display": "Evansville Purple Aces",
+   "short": "Evansville",
+   "nickname": "Evansville"
+  },
+  {
+   "id": "2217",
+   "abbr": "FAIR",
+   "school": "Fairfield",
+   "mascot": "Stags",
+   "display": "Fairfield Stags",
+   "short": "Fairfield",
+   "nickname": "Fairfield"
+  },
+  {
+   "id": "161",
+   "abbr": "FDU",
+   "school": "Fairleigh Dickinson",
+   "mascot": "Knights",
+   "display": "Fairleigh Dickinson Knights",
+   "short": "FDU",
+   "nickname": "FDU"
+  },
+  {
+   "id": "50",
+   "abbr": "FAMU",
+   "school": "Florida A&M",
+   "mascot": "Rattlers",
+   "display": "Florida A&M Rattlers",
+   "short": "Florida A&M",
+   "nickname": "Florida A&M"
+  },
+  {
+   "id": "2226",
+   "abbr": "FAU",
+   "school": "Florida Atlantic",
+   "mascot": "Owls",
+   "display": "Florida Atlantic Owls",
+   "short": "FAU",
+   "nickname": "FAU"
+  },
+  {
+   "id": "57",
+   "abbr": "FLA",
+   "school": "Florida",
+   "mascot": "Gators",
+   "display": "Florida Gators",
+   "short": "Florida",
+   "nickname": "Florida"
+  },
+  {
+   "id": "526",
+   "abbr": "FGCU",
+   "school": "Florida Gulf Coast",
+   "mascot": "Eagles",
+   "display": "Florida Gulf Coast Eagles",
+   "short": "FGCU",
+   "nickname": "FGCU"
+  },
+  {
+   "id": "2229",
+   "abbr": "FIU",
+   "school": "Florida International",
+   "mascot": "Panthers",
+   "display": "Florida International Panthers",
+   "short": "FIU",
+   "nickname": "FIU"
+  },
+  {
+   "id": "52",
+   "abbr": "FSU",
+   "school": "Florida State",
+   "mascot": "Seminoles",
+   "display": "Florida State Seminoles",
+   "short": "Florida St",
+   "nickname": "Florida St"
+  },
+  {
+   "id": "2230",
+   "abbr": "FOR",
+   "school": "Fordham",
+   "mascot": "Rams",
+   "display": "Fordham Rams",
+   "short": "Fordham",
+   "nickname": "Fordham"
+  },
+  {
+   "id": "278",
+   "abbr": "FRES",
+   "school": "Fresno State",
+   "mascot": "Bulldogs",
+   "display": "Fresno State Bulldogs",
+   "short": "Fresno St",
+   "nickname": "Fresno St"
+  },
+  {
+   "id": "231",
+   "abbr": "FUR",
+   "school": "Furman",
+   "mascot": "Paladins",
+   "display": "Furman Paladins",
+   "short": "Furman",
+   "nickname": "Furman"
+  },
+  {
+   "id": "2241",
+   "abbr": "GWEB",
+   "school": "Gardner-Webb",
+   "mascot": "Runnin' Bulldogs",
+   "display": "Gardner-Webb Runnin' Bulldogs",
+   "short": "Gardner-Webb",
+   "nickname": "Gardner-Webb"
+  },
+  {
+   "id": "2244",
+   "abbr": "GMU",
+   "school": "George Mason",
+   "mascot": "Patriots",
+   "display": "George Mason Patriots",
+   "short": "George Mason",
+   "nickname": "George Mason"
+  },
+  {
+   "id": "45",
+   "abbr": "GW",
+   "school": "George Washington",
+   "mascot": "Revolutionaries",
+   "display": "George Washington Revolutionaries",
+   "short": "G Washington",
+   "nickname": "G Washington"
+  },
+  {
+   "id": "46",
+   "abbr": "GTWN",
+   "school": "Georgetown",
+   "mascot": "Hoyas",
+   "display": "Georgetown Hoyas",
+   "short": "Georgetown",
+   "nickname": "Georgetown"
+  },
+  {
+   "id": "61",
+   "abbr": "UGA",
+   "school": "Georgia",
+   "mascot": "Bulldogs",
+   "display": "Georgia Bulldogs",
+   "short": "Georgia",
+   "nickname": "Georgia"
+  },
+  {
+   "id": "290",
+   "abbr": "GASO",
+   "school": "Georgia Southern",
+   "mascot": "Eagles",
+   "display": "Georgia Southern Eagles",
+   "short": "GA Southern",
+   "nickname": "GA Southern"
+  },
+  {
+   "id": "2247",
+   "abbr": "GAST",
+   "school": "Georgia State",
+   "mascot": "Panthers",
+   "display": "Georgia State Panthers",
+   "short": "Georgia St",
+   "nickname": "Georgia St"
+  },
+  {
+   "id": "59",
+   "abbr": "GT",
+   "school": "Georgia Tech",
+   "mascot": "Yellow Jackets",
+   "display": "Georgia Tech Yellow Jackets",
+   "short": "Georgia Tech",
+   "nickname": "Georgia Tech"
+  },
+  {
+   "id": "2250",
+   "abbr": "GONZ",
+   "school": "Gonzaga",
+   "mascot": "Bulldogs",
+   "display": "Gonzaga Bulldogs",
+   "short": "Gonzaga",
+   "nickname": "Gonzaga"
+  },
+  {
+   "id": "2755",
+   "abbr": "GRAM",
+   "school": "Grambling",
+   "mascot": "Tigers",
+   "display": "Grambling Tigers",
+   "short": "Grambling",
+   "nickname": "Grambling"
+  },
+  {
+   "id": "2253",
+   "abbr": "GCU",
+   "school": "Grand Canyon",
+   "mascot": "Lopes",
+   "display": "Grand Canyon Lopes",
+   "short": "Grand Canyon",
+   "nickname": "Grand Canyon"
+  },
+  {
+   "id": "2739",
+   "abbr": "GB",
+   "school": "Green Bay",
+   "mascot": "Phoenix",
+   "display": "Green Bay Phoenix",
+   "short": "Green Bay",
+   "nickname": "Green Bay"
+  },
+  {
+   "id": "2261",
+   "abbr": "HAMP",
+   "school": "Hampton",
+   "mascot": "Pirates",
+   "display": "Hampton Pirates",
+   "short": "Hampton",
+   "nickname": "Hampton"
+  },
+  {
+   "id": "42",
+   "abbr": "HART",
+   "school": "Hartford",
+   "mascot": "Hawks",
+   "display": "Hartford Hawks",
+   "short": "Hartford",
+   "nickname": "Hartford"
+  },
+  {
+   "id": "108",
+   "abbr": "HARV",
+   "school": "Harvard",
+   "mascot": "Crimson",
+   "display": "Harvard Crimson",
+   "short": "Harvard",
+   "nickname": "Harvard"
+  },
+  {
+   "id": "62",
+   "abbr": "HAW",
+   "school": "Hawai'i",
+   "mascot": "Rainbow Warriors",
+   "display": "Hawai'i Rainbow Warriors",
+   "short": "Hawai'i",
+   "nickname": "Hawai'i"
+  },
+  {
+   "id": "2272",
+   "abbr": "HPU",
+   "school": "High Point",
+   "mascot": "Panthers",
+   "display": "High Point Panthers",
+   "short": "High Point",
+   "nickname": "High Point"
+  },
+  {
+   "id": "2275",
+   "abbr": "HOF",
+   "school": "Hofstra",
+   "mascot": "Pride",
+   "display": "Hofstra Pride",
+   "short": "Hofstra",
+   "nickname": "Hofstra"
+  },
+  {
+   "id": "107",
+   "abbr": "HC",
+   "school": "Holy Cross",
+   "mascot": "Crusaders",
+   "display": "Holy Cross Crusaders",
+   "short": "Holy Cross",
+   "nickname": "Holy Cross"
+  },
+  {
+   "id": "2277",
+   "abbr": "HCU",
+   "school": "Houston Christian",
+   "mascot": "Huskies",
+   "display": "Houston Christian Huskies",
+   "short": "Hou Christian",
+   "nickname": "Hou Christian"
+  },
+  {
+   "id": "248",
+   "abbr": "HOU",
+   "school": "Houston",
+   "mascot": "Cougars",
+   "display": "Houston Cougars",
+   "short": "Houston",
+   "nickname": "Houston"
+  },
+  {
+   "id": "47",
+   "abbr": "HOW",
+   "school": "Howard",
+   "mascot": "Bison",
+   "display": "Howard Bison",
+   "short": "Howard",
+   "nickname": "Howard"
+  },
+  {
+   "id": "85",
+   "abbr": "IUIN",
+   "school": "IU Indianapolis",
+   "mascot": "Jaguars",
+   "display": "IU Indianapolis Jaguars",
+   "short": "IU Indy",
+   "nickname": "IU Indy"
+  },
+  {
+   "id": "304",
+   "abbr": "IDST",
+   "school": "Idaho State",
+   "mascot": "Bengals",
+   "display": "Idaho State Bengals",
+   "short": "Idaho St",
+   "nickname": "Idaho St"
+  },
+  {
+   "id": "70",
+   "abbr": "IDHO",
+   "school": "Idaho",
+   "mascot": "Vandals",
+   "display": "Idaho Vandals",
+   "short": "Idaho",
+   "nickname": "Idaho"
+  },
+  {
+   "id": "356",
+   "abbr": "ILL",
+   "school": "Illinois",
+   "mascot": "Fighting Illini",
+   "display": "Illinois Fighting Illini",
+   "short": "Illinois",
+   "nickname": "Illinois"
+  },
+  {
+   "id": "2287",
+   "abbr": "ILST",
+   "school": "Illinois State",
+   "mascot": "Redbirds",
+   "display": "Illinois State Redbirds",
+   "short": "Illinois St",
+   "nickname": "Illinois St"
+  },
+  {
+   "id": "2916",
+   "abbr": "UIW",
+   "school": "Incarnate Word",
+   "mascot": "Cardinals",
+   "display": "Incarnate Word Cardinals",
+   "short": "Incarnate Word",
+   "nickname": "Incarnate Word"
+  },
+  {
+   "id": "84",
+   "abbr": "IU",
+   "school": "Indiana",
+   "mascot": "Hoosiers",
+   "display": "Indiana Hoosiers",
+   "short": "Indiana",
+   "nickname": "Indiana"
+  },
+  {
+   "id": "282",
+   "abbr": "INST",
+   "school": "Indiana State",
+   "mascot": "Sycamores",
+   "display": "Indiana State Sycamores",
+   "short": "Indiana St",
+   "nickname": "Indiana St"
+  },
+  {
+   "id": "314",
+   "abbr": "IONA",
+   "school": "Iona",
+   "mascot": "Gaels",
+   "display": "Iona Gaels",
+   "short": "Iona",
+   "nickname": "Iona"
+  },
+  {
+   "id": "2294",
+   "abbr": "IOWA",
+   "school": "Iowa",
+   "mascot": "Hawkeyes",
+   "display": "Iowa Hawkeyes",
+   "short": "Iowa",
+   "nickname": "Iowa"
+  },
+  {
+   "id": "66",
+   "abbr": "ISU",
+   "school": "Iowa State",
+   "mascot": "Cyclones",
+   "display": "Iowa State Cyclones",
+   "short": "Iowa State",
+   "nickname": "Iowa State"
+  },
+  {
+   "id": "2296",
+   "abbr": "JKST",
+   "school": "Jackson State",
+   "mascot": "Tigers",
+   "display": "Jackson State Tigers",
+   "short": "Jackson St",
+   "nickname": "Jackson St"
+  },
+  {
+   "id": "294",
+   "abbr": "JAX",
+   "school": "Jacksonville",
+   "mascot": "Dolphins",
+   "display": "Jacksonville Dolphins",
+   "short": "Jacksonville",
+   "nickname": "Jacksonville"
+  },
+  {
+   "id": "55",
+   "abbr": "JXST",
+   "school": "Jacksonville State",
+   "mascot": "Gamecocks",
+   "display": "Jacksonville State Gamecocks",
+   "short": "Jax State",
+   "nickname": "Jax State"
+  },
+  {
+   "id": "256",
+   "abbr": "JMU",
+   "school": "James Madison",
+   "mascot": "Dukes",
+   "display": "James Madison Dukes",
+   "short": "James Madison",
+   "nickname": "James Madison"
+  },
+  {
+   "id": "140",
+   "abbr": "KC",
+   "school": "Kansas City",
+   "mascot": "Roos",
+   "display": "Kansas City Roos",
+   "short": "Kansas City",
+   "nickname": "Kansas City"
+  },
+  {
+   "id": "2305",
+   "abbr": "KU",
+   "school": "Kansas",
+   "mascot": "Jayhawks",
+   "display": "Kansas Jayhawks",
+   "short": "Kansas",
+   "nickname": "Kansas"
+  },
+  {
+   "id": "2306",
+   "abbr": "KSU",
+   "school": "Kansas State",
+   "mascot": "Wildcats",
+   "display": "Kansas State Wildcats",
+   "short": "Kansas St",
+   "nickname": "Kansas St"
+  },
+  {
+   "id": "338",
+   "abbr": "KENN",
+   "school": "Kennesaw State",
+   "mascot": "Owls",
+   "display": "Kennesaw State Owls",
+   "short": "Kennesaw St",
+   "nickname": "Kennesaw St"
+  },
+  {
+   "id": "2309",
+   "abbr": "KENT",
+   "school": "Kent State",
+   "mascot": "Golden Flashes",
+   "display": "Kent State Golden Flashes",
+   "short": "Kent State",
+   "nickname": "Kent State"
+  },
+  {
+   "id": "96",
+   "abbr": "UK",
+   "school": "Kentucky",
+   "mascot": "Wildcats",
+   "display": "Kentucky Wildcats",
+   "short": "Kentucky",
+   "nickname": "Kentucky"
+  },
+  {
+   "id": "2443",
+   "abbr": "NOLA",
+   "school": "LSU New Orleans",
+   "mascot": "Privateers",
+   "display": "LSU New Orleans Privateers",
+   "short": "LSU N Orleans",
+   "nickname": "LSU N Orleans"
+  },
+  {
+   "id": "99",
+   "abbr": "LSU",
+   "school": "LSU",
+   "mascot": "Tigers",
+   "display": "LSU Tigers",
+   "short": "LSU",
+   "nickname": "LSU"
+  },
+  {
+   "id": "2325",
+   "abbr": "LAS",
+   "school": "La Salle",
+   "mascot": "Explorers",
+   "display": "La Salle Explorers",
+   "short": "La Salle",
+   "nickname": "La Salle"
+  },
+  {
+   "id": "322",
+   "abbr": "LAF",
+   "school": "Lafayette",
+   "mascot": "Leopards",
+   "display": "Lafayette Leopards",
+   "short": "Lafayette",
+   "nickname": "Lafayette"
+  },
+  {
+   "id": "2320",
+   "abbr": "LAM",
+   "school": "Lamar",
+   "mascot": "Cardinals",
+   "display": "Lamar Cardinals",
+   "short": "Lamar",
+   "nickname": "Lamar"
+  },
+  {
+   "id": "2330",
+   "abbr": "LEM",
+   "school": "Le Moyne",
+   "mascot": "Dolphins",
+   "display": "Le Moyne Dolphins",
+   "short": "Le Moyne",
+   "nickname": "Le Moyne"
+  },
+  {
+   "id": "2329",
+   "abbr": "LEH",
+   "school": "Lehigh",
+   "mascot": "Mountain Hawks",
+   "display": "Lehigh Mountain Hawks",
+   "short": "Lehigh",
+   "nickname": "Lehigh"
+  },
+  {
+   "id": "2335",
+   "abbr": "LIB",
+   "school": "Liberty",
+   "mascot": "Flames",
+   "display": "Liberty Flames",
+   "short": "Liberty",
+   "nickname": "Liberty"
+  },
+  {
+   "id": "2815",
+   "abbr": "LIN",
+   "school": "Lindenwood",
+   "mascot": "Lions",
+   "display": "Lindenwood Lions",
+   "short": "Lindenwood",
+   "nickname": "Lindenwood"
+  },
+  {
+   "id": "288",
+   "abbr": "LIP",
+   "school": "Lipscomb",
+   "mascot": "Bisons",
+   "display": "Lipscomb Bisons",
+   "short": "Lipscomb",
+   "nickname": "Lipscomb"
+  },
+  {
+   "id": "2031",
+   "abbr": "LR",
+   "school": "Little Rock",
+   "mascot": "Trojans",
+   "display": "Little Rock Trojans",
+   "short": "Little Rock",
+   "nickname": "Little Rock"
+  },
+  {
+   "id": "299",
+   "abbr": "LBSU",
+   "school": "Long Beach State",
+   "mascot": "Beach",
+   "display": "Long Beach State Beach",
+   "short": "Long Beach St",
+   "nickname": "Long Beach St"
+  },
+  {
+   "id": "112358",
+   "abbr": "LIU",
+   "school": "Long Island University",
+   "mascot": "Sharks",
+   "display": "Long Island University Sharks",
+   "short": "Long Island",
+   "nickname": "Long Island"
+  },
+  {
+   "id": "2344",
+   "abbr": "LONG",
+   "school": "Longwood",
+   "mascot": "Lancers",
+   "display": "Longwood Lancers",
+   "short": "Longwood",
+   "nickname": "Longwood"
+  },
+  {
+   "id": "309",
+   "abbr": "UL",
+   "school": "Louisiana",
+   "mascot": "Ragin' Cajuns",
+   "display": "Louisiana Ragin' Cajuns",
+   "short": "Louisiana",
+   "nickname": "Louisiana"
+  },
+  {
+   "id": "2348",
+   "abbr": "LT",
+   "school": "Louisiana Tech",
+   "mascot": "Bulldogs",
+   "display": "Louisiana Tech Bulldogs",
+   "short": "Louisiana Tech",
+   "nickname": "Louisiana Tech"
+  },
+  {
+   "id": "97",
+   "abbr": "LOU",
+   "school": "Louisville",
+   "mascot": "Cardinals",
+   "display": "Louisville Cardinals",
+   "short": "Louisville",
+   "nickname": "Louisville"
+  },
+  {
+   "id": "2350",
+   "abbr": "LUC",
+   "school": "Loyola Chicago",
+   "mascot": "Ramblers",
+   "display": "Loyola Chicago Ramblers",
+   "short": "Loyola Chicago",
+   "nickname": "Loyola Chicago"
+  },
+  {
+   "id": "2352",
+   "abbr": "L-MD",
+   "school": "Loyola Maryland",
+   "mascot": "Greyhounds",
+   "display": "Loyola Maryland Greyhounds",
+   "short": "Loyola MD",
+   "nickname": "Loyola MD"
+  },
+  {
+   "id": "2351",
+   "abbr": "LMU",
+   "school": "Loyola Marymount",
+   "mascot": "Lions",
+   "display": "Loyola Marymount Lions",
+   "short": "LMU",
+   "nickname": "LMU"
+  },
+  {
+   "id": "311",
+   "abbr": "ME",
+   "school": "Maine",
+   "mascot": "Black Bears",
+   "display": "Maine Black Bears",
+   "short": "Maine",
+   "nickname": "Maine"
+  },
+  {
+   "id": "2363",
+   "abbr": "MAN",
+   "school": "Manhattan",
+   "mascot": "Jaspers",
+   "display": "Manhattan Jaspers",
+   "short": "Manhattan",
+   "nickname": "Manhattan"
+  },
+  {
+   "id": "2368",
+   "abbr": "MRST",
+   "school": "Marist",
+   "mascot": "Red Foxes",
+   "display": "Marist Red Foxes",
+   "short": "Marist",
+   "nickname": "Marist"
+  },
+  {
+   "id": "269",
+   "abbr": "MARQ",
+   "school": "Marquette",
+   "mascot": "Golden Eagles",
+   "display": "Marquette Golden Eagles",
+   "short": "Marquette",
+   "nickname": "Marquette"
+  },
+  {
+   "id": "276",
+   "abbr": "MRSH",
+   "school": "Marshall",
+   "mascot": "Thundering Herd",
+   "display": "Marshall Thundering Herd",
+   "short": "Marshall",
+   "nickname": "Marshall"
+  },
+  {
+   "id": "2379",
+   "abbr": "UMES",
+   "school": "Maryland Eastern Shore",
+   "mascot": "Hawks",
+   "display": "Maryland Eastern Shore Hawks",
+   "short": "MD Eastern",
+   "nickname": "MD Eastern"
+  },
+  {
+   "id": "120",
+   "abbr": "MD",
+   "school": "Maryland",
+   "mascot": "Terrapins",
+   "display": "Maryland Terrapins",
+   "short": "Maryland",
+   "nickname": "Maryland"
+  },
+  {
+   "id": "113",
+   "abbr": "MASS",
+   "school": "Massachusetts",
+   "mascot": "Minutemen",
+   "display": "Massachusetts Minutemen",
+   "short": "UMass",
+   "nickname": "UMass"
+  },
+  {
+   "id": "2377",
+   "abbr": "MCN",
+   "school": "McNeese",
+   "mascot": "Cowboys",
+   "display": "McNeese Cowboys",
+   "short": "McNeese",
+   "nickname": "McNeese"
+  },
+  {
+   "id": "235",
+   "abbr": "MEM",
+   "school": "Memphis",
+   "mascot": "Tigers",
+   "display": "Memphis Tigers",
+   "short": "Memphis",
+   "nickname": "Memphis"
+  },
+  {
+   "id": "2382",
+   "abbr": "MER",
+   "school": "Mercer",
+   "mascot": "Bears",
+   "display": "Mercer Bears",
+   "short": "Mercer",
+   "nickname": "Mercer"
+  },
+  {
+   "id": "2385",
+   "abbr": "MERC",
+   "school": "Mercyhurst",
+   "mascot": "Lakers",
+   "display": "Mercyhurst Lakers",
+   "short": "Mercyhurst",
+   "nickname": "Mercyhurst"
+  },
+  {
+   "id": "2771",
+   "abbr": "MRMK",
+   "school": "Merrimack",
+   "mascot": "Warriors",
+   "display": "Merrimack Warriors",
+   "short": "Merrimack",
+   "nickname": "Merrimack"
+  },
+  {
+   "id": "193",
+   "abbr": "M-OH",
+   "school": "Miami (OH)",
+   "mascot": "RedHawks",
+   "display": "Miami (OH) RedHawks",
+   "short": "Miami OH",
+   "nickname": "Miami OH"
+  },
+  {
+   "id": "2390",
+   "abbr": "MIA",
+   "school": "Miami",
+   "mascot": "Hurricanes",
+   "display": "Miami Hurricanes",
+   "short": "Miami",
+   "nickname": "Miami"
+  },
+  {
+   "id": "127",
+   "abbr": "MSU",
+   "school": "Michigan State",
+   "mascot": "Spartans",
+   "display": "Michigan State Spartans",
+   "short": "Michigan St",
+   "nickname": "Michigan St"
+  },
+  {
+   "id": "130",
+   "abbr": "MICH",
+   "school": "Michigan",
+   "mascot": "Wolverines",
+   "display": "Michigan Wolverines",
+   "short": "Michigan",
+   "nickname": "Michigan"
+  },
+  {
+   "id": "2393",
+   "abbr": "MTSU",
+   "school": "Middle Tennessee",
+   "mascot": "Blue Raiders",
+   "display": "Middle Tennessee Blue Raiders",
+   "short": "MTSU",
+   "nickname": "MTSU"
+  },
+  {
+   "id": "270",
+   "abbr": "MILW",
+   "school": "Milwaukee",
+   "mascot": "Panthers",
+   "display": "Milwaukee Panthers",
+   "short": "Milwaukee",
+   "nickname": "Milwaukee"
+  },
+  {
+   "id": "135",
+   "abbr": "MINN",
+   "school": "Minnesota",
+   "mascot": "Golden Gophers",
+   "display": "Minnesota Golden Gophers",
+   "short": "Minnesota",
+   "nickname": "Minnesota"
+  },
+  {
+   "id": "344",
+   "abbr": "MSST",
+   "school": "Mississippi State",
+   "mascot": "Bulldogs",
+   "display": "Mississippi State Bulldogs",
+   "short": "Mississippi St",
+   "nickname": "Mississippi St"
+  },
+  {
+   "id": "2400",
+   "abbr": "MVSU",
+   "school": "Mississippi Valley State",
+   "mascot": "Delta Devils",
+   "display": "Mississippi Valley State Delta Devils",
+   "short": "Miss Valley St",
+   "nickname": "Miss Valley St"
+  },
+  {
+   "id": "2623",
+   "abbr": "MOST",
+   "school": "Missouri State",
+   "mascot": "Bears",
+   "display": "Missouri State Bears",
+   "short": "Missouri St",
+   "nickname": "Missouri St"
+  },
+  {
+   "id": "142",
+   "abbr": "MIZ",
+   "school": "Missouri",
+   "mascot": "Tigers",
+   "display": "Missouri Tigers",
+   "short": "Missouri",
+   "nickname": "Missouri"
+  },
+  {
+   "id": "2405",
+   "abbr": "MONM",
+   "school": "Monmouth",
+   "mascot": "Hawks",
+   "display": "Monmouth Hawks",
+   "short": "Monmouth",
+   "nickname": "Monmouth"
+  },
+  {
+   "id": "149",
+   "abbr": "MONT",
+   "school": "Montana",
+   "mascot": "Grizzlies",
+   "display": "Montana Grizzlies",
+   "short": "Montana",
+   "nickname": "Montana"
+  },
+  {
+   "id": "147",
+   "abbr": "MTST",
+   "school": "Montana State",
+   "mascot": "Bobcats",
+   "display": "Montana State Bobcats",
+   "short": "Montana St",
+   "nickname": "Montana St"
+  },
+  {
+   "id": "2413",
+   "abbr": "MORE",
+   "school": "Morehead State",
+   "mascot": "Eagles",
+   "display": "Morehead State Eagles",
+   "short": "Morehead St",
+   "nickname": "Morehead St"
+  },
+  {
+   "id": "2415",
+   "abbr": "MORG",
+   "school": "Morgan State",
+   "mascot": "Bears",
+   "display": "Morgan State Bears",
+   "short": "Morgan St",
+   "nickname": "Morgan St"
+  },
+  {
+   "id": "116",
+   "abbr": "MSM",
+   "school": "Mount St. Mary's",
+   "mascot": "Mountaineers",
+   "display": "Mount St. Mary's Mountaineers",
+   "short": "Mount St Marys",
+   "nickname": "Mount St Marys"
+  },
+  {
+   "id": "93",
+   "abbr": "MUR",
+   "school": "Murray State",
+   "mascot": "Racers",
+   "display": "Murray State Racers",
+   "short": "Murray St",
+   "nickname": "Murray St"
+  },
+  {
+   "id": "152",
+   "abbr": "NCSU",
+   "school": "NC State",
+   "mascot": "Wolfpack",
+   "display": "NC State Wolfpack",
+   "short": "NC State",
+   "nickname": "NC State"
+  },
+  {
+   "id": "2885",
+   "abbr": "NJIT",
+   "school": "NJIT",
+   "mascot": "Highlanders",
+   "display": "NJIT Highlanders",
+   "short": "NJIT",
+   "nickname": "NJIT"
+  },
+  {
+   "id": "2426",
+   "abbr": "NAVY",
+   "school": "Navy",
+   "mascot": "Midshipmen",
+   "display": "Navy Midshipmen",
+   "short": "Navy",
+   "nickname": "Navy"
+  },
+  {
+   "id": "158",
+   "abbr": "NEB",
+   "school": "Nebraska",
+   "mascot": "Cornhuskers",
+   "display": "Nebraska Cornhuskers",
+   "short": "Nebraska",
+   "nickname": "Nebraska"
+  },
+  {
+   "id": "2440",
+   "abbr": "NEV",
+   "school": "Nevada",
+   "mascot": "Wolf Pack",
+   "display": "Nevada Wolf Pack",
+   "short": "Nevada",
+   "nickname": "Nevada"
+  },
+  {
+   "id": "160",
+   "abbr": "UNH",
+   "school": "New Hampshire",
+   "mascot": "Wildcats",
+   "display": "New Hampshire Wildcats",
+   "short": "New Hampshire",
+   "nickname": "New Hampshire"
+  },
+  {
+   "id": "2441",
+   "abbr": "NHVN",
+   "school": "New Haven",
+   "mascot": "Chargers",
+   "display": "New Haven Chargers",
+   "short": "New Haven",
+   "nickname": "New Haven"
+  },
+  {
+   "id": "167",
+   "abbr": "UNM",
+   "school": "New Mexico",
+   "mascot": "Lobos",
+   "display": "New Mexico Lobos",
+   "short": "New Mexico",
+   "nickname": "New Mexico"
+  },
+  {
+   "id": "166",
+   "abbr": "NMSU",
+   "school": "New Mexico State",
+   "mascot": "Aggies",
+   "display": "New Mexico State Aggies",
+   "short": "New Mexico St",
+   "nickname": "New Mexico St"
+  },
+  {
+   "id": "315",
+   "abbr": "NIA",
+   "school": "Niagara",
+   "mascot": "Purple Eagles",
+   "display": "Niagara Purple Eagles",
+   "short": "Niagara",
+   "nickname": "Niagara"
+  },
+  {
+   "id": "2447",
+   "abbr": "NICH",
+   "school": "Nicholls",
+   "mascot": "Colonels",
+   "display": "Nicholls Colonels",
+   "short": "Nicholls",
+   "nickname": "Nicholls"
+  },
+  {
+   "id": "2450",
+   "abbr": "NORF",
+   "school": "Norfolk State",
+   "mascot": "Spartans",
+   "display": "Norfolk State Spartans",
+   "short": "Norfolk St",
+   "nickname": "Norfolk St"
+  },
+  {
+   "id": "2453",
+   "abbr": "UNA",
+   "school": "North Alabama",
+   "mascot": "Lions",
+   "display": "North Alabama Lions",
+   "short": "North Alabama",
+   "nickname": "North Alabama"
+  },
+  {
+   "id": "2448",
+   "abbr": "NCAT",
+   "school": "North Carolina A&T",
+   "mascot": "Aggies",
+   "display": "North Carolina A&T Aggies",
+   "short": "NC A&T",
+   "nickname": "NC A&T"
+  },
+  {
+   "id": "2428",
+   "abbr": "NCCU",
+   "school": "North Carolina Central",
+   "mascot": "Eagles",
+   "display": "North Carolina Central Eagles",
+   "short": "NC Central",
+   "nickname": "NC Central"
+  },
+  {
+   "id": "153",
+   "abbr": "UNC",
+   "school": "North Carolina",
+   "mascot": "Tar Heels",
+   "display": "North Carolina Tar Heels",
+   "short": "North Carolina",
+   "nickname": "North Carolina"
+  },
+  {
+   "id": "155",
+   "abbr": "UND",
+   "school": "North Dakota",
+   "mascot": "Fighting Hawks",
+   "display": "North Dakota Fighting Hawks",
+   "short": "North Dakota",
+   "nickname": "North Dakota"
+  },
+  {
+   "id": "2449",
+   "abbr": "NDSU",
+   "school": "North Dakota State",
+   "mascot": "Bison",
+   "display": "North Dakota State Bison",
+   "short": "N Dakota St",
+   "nickname": "N Dakota St"
+  },
+  {
+   "id": "2454",
+   "abbr": "UNF",
+   "school": "North Florida",
+   "mascot": "Ospreys",
+   "display": "North Florida Ospreys",
+   "short": "North Florida",
+   "nickname": "North Florida"
+  },
+  {
+   "id": "249",
+   "abbr": "UNT",
+   "school": "North Texas",
+   "mascot": "Mean Green",
+   "display": "North Texas Mean Green",
+   "short": "North Texas",
+   "nickname": "North Texas"
+  },
+  {
+   "id": "111",
+   "abbr": "NE",
+   "school": "Northeastern",
+   "mascot": "Huskies",
+   "display": "Northeastern Huskies",
+   "short": "Northeastern",
+   "nickname": "Northeastern"
+  },
+  {
+   "id": "2464",
+   "abbr": "NAU",
+   "school": "Northern Arizona",
+   "mascot": "Lumberjacks",
+   "display": "Northern Arizona Lumberjacks",
+   "short": "N Arizona",
+   "nickname": "N Arizona"
+  },
+  {
+   "id": "2458",
+   "abbr": "UNCO",
+   "school": "Northern Colorado",
+   "mascot": "Bears",
+   "display": "Northern Colorado Bears",
+   "short": "N Colorado",
+   "nickname": "N Colorado"
+  },
+  {
+   "id": "2459",
+   "abbr": "NIU",
+   "school": "Northern Illinois",
+   "mascot": "Huskies",
+   "display": "Northern Illinois Huskies",
+   "short": "N Illinois",
+   "nickname": "N Illinois"
+  },
+  {
+   "id": "2460",
+   "abbr": "UNI",
+   "school": "Northern Iowa",
+   "mascot": "Panthers",
+   "display": "Northern Iowa Panthers",
+   "short": "Northern Iowa",
+   "nickname": "Northern Iowa"
+  },
+  {
+   "id": "94",
+   "abbr": "NKU",
+   "school": "Northern Kentucky",
+   "mascot": "Norse",
+   "display": "Northern Kentucky Norse",
+   "short": "N Kentucky",
+   "nickname": "N Kentucky"
+  },
+  {
+   "id": "2466",
+   "abbr": "NWST",
+   "school": "Northwestern State",
+   "mascot": "Demons",
+   "display": "Northwestern State Demons",
+   "short": "N'Western St",
+   "nickname": "N'Western St"
+  },
+  {
+   "id": "77",
+   "abbr": "NU",
+   "school": "Northwestern",
+   "mascot": "Wildcats",
+   "display": "Northwestern Wildcats",
+   "short": "Northwestern",
+   "nickname": "Northwestern"
+  },
+  {
+   "id": "87",
+   "abbr": "ND",
+   "school": "Notre Dame",
+   "mascot": "Fighting Irish",
+   "display": "Notre Dame Fighting Irish",
+   "short": "Notre Dame",
+   "nickname": "Notre Dame"
+  },
+  {
+   "id": "2473",
+   "abbr": "OAK",
+   "school": "Oakland",
+   "mascot": "Golden Grizzlies",
+   "display": "Oakland Golden Grizzlies",
+   "short": "Oakland",
+   "nickname": "Oakland"
+  },
+  {
+   "id": "195",
+   "abbr": "OHIO",
+   "school": "Ohio",
+   "mascot": "Bobcats",
+   "display": "Ohio Bobcats",
+   "short": "Ohio",
+   "nickname": "Ohio"
+  },
+  {
+   "id": "194",
+   "abbr": "OSU",
+   "school": "Ohio State",
+   "mascot": "Buckeyes",
+   "display": "Ohio State Buckeyes",
+   "short": "Ohio State",
+   "nickname": "Ohio State"
+  },
+  {
+   "id": "201",
+   "abbr": "OU",
+   "school": "Oklahoma",
+   "mascot": "Sooners",
+   "display": "Oklahoma Sooners",
+   "short": "Oklahoma",
+   "nickname": "Oklahoma"
+  },
+  {
+   "id": "197",
+   "abbr": "OKST",
+   "school": "Oklahoma State",
+   "mascot": "Cowboys",
+   "display": "Oklahoma State Cowboys",
+   "short": "Oklahoma St",
+   "nickname": "Oklahoma St"
+  },
+  {
+   "id": "295",
+   "abbr": "ODU",
+   "school": "Old Dominion",
+   "mascot": "Monarchs",
+   "display": "Old Dominion Monarchs",
+   "short": "Old Dominion",
+   "nickname": "Old Dominion"
+  },
+  {
+   "id": "145",
+   "abbr": "MISS",
+   "school": "Ole Miss",
+   "mascot": "Rebels",
+   "display": "Ole Miss Rebels",
+   "short": "Ole Miss",
+   "nickname": "Ole Miss"
+  },
+  {
+   "id": "2437",
+   "abbr": "OMA",
+   "school": "Omaha",
+   "mascot": "Mavericks",
+   "display": "Omaha Mavericks",
+   "short": "Omaha",
+   "nickname": "Omaha"
+  },
+  {
+   "id": "198",
+   "abbr": "ORU",
+   "school": "Oral Roberts",
+   "mascot": "Golden Eagles",
+   "display": "Oral Roberts Golden Eagles",
+   "short": "Oral Roberts",
+   "nickname": "Oral Roberts"
+  },
+  {
+   "id": "2483",
+   "abbr": "ORE",
+   "school": "Oregon",
+   "mascot": "Ducks",
+   "display": "Oregon Ducks",
+   "short": "Oregon",
+   "nickname": "Oregon"
+  },
+  {
+   "id": "204",
+   "abbr": "ORST",
+   "school": "Oregon State",
+   "mascot": "Beavers",
+   "display": "Oregon State Beavers",
+   "short": "Oregon St",
+   "nickname": "Oregon St"
+  },
+  {
+   "id": "279",
+   "abbr": "PAC",
+   "school": "Pacific",
+   "mascot": "Tigers",
+   "display": "Pacific Tigers",
+   "short": "Pacific",
+   "nickname": "Pacific"
+  },
+  {
+   "id": "213",
+   "abbr": "PSU",
+   "school": "Penn State",
+   "mascot": "Nittany Lions",
+   "display": "Penn State Nittany Lions",
+   "short": "Penn State",
+   "nickname": "Penn State"
+  },
+  {
+   "id": "219",
+   "abbr": "PENN",
+   "school": "Pennsylvania",
+   "mascot": "Quakers",
+   "display": "Pennsylvania Quakers",
+   "short": "Penn",
+   "nickname": "Penn"
+  },
+  {
+   "id": "2492",
+   "abbr": "PEPP",
+   "school": "Pepperdine",
+   "mascot": "Waves",
+   "display": "Pepperdine Waves",
+   "short": "Pepperdine",
+   "nickname": "Pepperdine"
+  },
+  {
+   "id": "221",
+   "abbr": "PITT",
+   "school": "Pittsburgh",
+   "mascot": "Panthers",
+   "display": "Pittsburgh Panthers",
+   "short": "Pitt",
+   "nickname": "Pitt"
+  },
+  {
+   "id": "2501",
+   "abbr": "PORT",
+   "school": "Portland",
+   "mascot": "Pilots",
+   "display": "Portland Pilots",
+   "short": "Portland",
+   "nickname": "Portland"
+  },
+  {
+   "id": "2502",
+   "abbr": "PRST",
+   "school": "Portland State",
+   "mascot": "Vikings",
+   "display": "Portland State Vikings",
+   "short": "Portland St",
+   "nickname": "Portland St"
+  },
+  {
+   "id": "2504",
+   "abbr": "PV",
+   "school": "Prairie View A&M",
+   "mascot": "Panthers",
+   "display": "Prairie View A&M Panthers",
+   "short": "Prairie View",
+   "nickname": "Prairie View"
+  },
+  {
+   "id": "2506",
+   "abbr": "PRES",
+   "school": "Presbyterian",
+   "mascot": "Blue Hose",
+   "display": "Presbyterian Blue Hose",
+   "short": "Presbyterian",
+   "nickname": "Presbyterian"
+  },
+  {
+   "id": "163",
+   "abbr": "PRIN",
+   "school": "Princeton",
+   "mascot": "Tigers",
+   "display": "Princeton Tigers",
+   "short": "Princeton",
+   "nickname": "Princeton"
+  },
+  {
+   "id": "2507",
+   "abbr": "PROV",
+   "school": "Providence",
+   "mascot": "Friars",
+   "display": "Providence Friars",
+   "short": "Providence",
+   "nickname": "Providence"
+  },
+  {
+   "id": "2509",
+   "abbr": "PUR",
+   "school": "Purdue",
+   "mascot": "Boilermakers",
+   "display": "Purdue Boilermakers",
+   "short": "Purdue",
+   "nickname": "Purdue"
+  },
+  {
+   "id": "2870",
+   "abbr": "PFW",
+   "school": "Purdue Fort Wayne",
+   "mascot": "Mastodons",
+   "display": "Purdue Fort Wayne Mastodons",
+   "short": "Purdue FW",
+   "nickname": "Purdue FW"
+  },
+  {
+   "id": "2511",
+   "abbr": "QUC",
+   "school": "Queens University",
+   "mascot": "Royals",
+   "display": "Queens University Royals",
+   "short": "Queens",
+   "nickname": "Queens"
+  },
+  {
+   "id": "2514",
+   "abbr": "QUIN",
+   "school": "Quinnipiac",
+   "mascot": "Bobcats",
+   "display": "Quinnipiac Bobcats",
+   "short": "Quinnipiac",
+   "nickname": "Quinnipiac"
+  },
+  {
+   "id": "2515",
+   "abbr": "RAD",
+   "school": "Radford",
+   "mascot": "Highlanders",
+   "display": "Radford Highlanders",
+   "short": "Radford",
+   "nickname": "Radford"
+  },
+  {
+   "id": "227",
+   "abbr": "URI",
+   "school": "Rhode Island",
+   "mascot": "Rams",
+   "display": "Rhode Island Rams",
+   "short": "Rhode Island",
+   "nickname": "Rhode Island"
+  },
+  {
+   "id": "242",
+   "abbr": "RICE",
+   "school": "Rice",
+   "mascot": "Owls",
+   "display": "Rice Owls",
+   "short": "Rice",
+   "nickname": "Rice"
+  },
+  {
+   "id": "257",
+   "abbr": "RICH",
+   "school": "Richmond",
+   "mascot": "Spiders",
+   "display": "Richmond Spiders",
+   "short": "Richmond",
+   "nickname": "Richmond"
+  },
+  {
+   "id": "2520",
+   "abbr": "RID",
+   "school": "Rider",
+   "mascot": "Broncs",
+   "display": "Rider Broncs",
+   "short": "Rider",
+   "nickname": "Rider"
+  },
+  {
+   "id": "2523",
+   "abbr": "RMU",
+   "school": "Robert Morris",
+   "mascot": "Colonials",
+   "display": "Robert Morris Colonials",
+   "short": "Robert Morris",
+   "nickname": "Robert Morris"
+  },
+  {
+   "id": "164",
+   "abbr": "RUTG",
+   "school": "Rutgers",
+   "mascot": "Scarlet Knights",
+   "display": "Rutgers Scarlet Knights",
+   "short": "Rutgers",
+   "nickname": "Rutgers"
+  },
+  {
+   "id": "2545",
+   "abbr": "SELA",
+   "school": "SE Louisiana",
+   "mascot": "Lions",
+   "display": "SE Louisiana Lions",
+   "short": "SE Louisiana",
+   "nickname": "SE Louisiana"
+  },
+  {
+   "id": "2565",
+   "abbr": "SIUE",
+   "school": "SIU Edwardsville",
+   "mascot": "Cougars",
+   "display": "SIU Edwardsville Cougars",
+   "short": "SIUE",
+   "nickname": "SIUE"
+  },
+  {
+   "id": "2567",
+   "abbr": "SMU",
+   "school": "SMU",
+   "mascot": "Mustangs",
+   "display": "SMU Mustangs",
+   "short": "SMU",
+   "nickname": "SMU"
+  },
+  {
+   "id": "16",
+   "abbr": "SAC",
+   "school": "Sacramento State",
+   "mascot": "Hornets",
+   "display": "Sacramento State Hornets",
+   "short": "Sacramento St",
+   "nickname": "Sacramento St"
+  },
+  {
+   "id": "2529",
+   "abbr": "SHU",
+   "school": "Sacred Heart",
+   "mascot": "Pioneers",
+   "display": "Sacred Heart Pioneers",
+   "short": "Sacred Heart",
+   "nickname": "Sacred Heart"
+  },
+  {
+   "id": "2603",
+   "abbr": "JOES",
+   "school": "Saint Joseph's",
+   "mascot": "Hawks",
+   "display": "Saint Joseph's Hawks",
+   "short": "Saint Joseph's",
+   "nickname": "Saint Joseph's"
+  },
+  {
+   "id": "139",
+   "abbr": "SLU",
+   "school": "Saint Louis",
+   "mascot": "Billikens",
+   "display": "Saint Louis Billikens",
+   "short": "Saint Louis",
+   "nickname": "Saint Louis"
+  },
+  {
+   "id": "2608",
+   "abbr": "SMC",
+   "school": "Saint Mary's",
+   "mascot": "Gaels",
+   "display": "Saint Mary's Gaels",
+   "short": "Saint Mary's",
+   "nickname": "Saint Mary's"
+  },
+  {
+   "id": "2612",
+   "abbr": "SPU",
+   "school": "Saint Peter's",
+   "mascot": "Peacocks",
+   "display": "Saint Peter's Peacocks",
+   "short": "Saint Peter's",
+   "nickname": "Saint Peter's"
+  },
+  {
+   "id": "2534",
+   "abbr": "SHSU",
+   "school": "Sam Houston",
+   "mascot": "Bearkats",
+   "display": "Sam Houston Bearkats",
+   "short": "Sam Houston",
+   "nickname": "Sam Houston"
+  },
+  {
+   "id": "2535",
+   "abbr": "SAM",
+   "school": "Samford",
+   "mascot": "Bulldogs",
+   "display": "Samford Bulldogs",
+   "short": "Samford",
+   "nickname": "Samford"
+  },
+  {
+   "id": "21",
+   "abbr": "SDSU",
+   "school": "San Diego State",
+   "mascot": "Aztecs",
+   "display": "San Diego State Aztecs",
+   "short": "San Diego St",
+   "nickname": "San Diego St"
+  },
+  {
+   "id": "301",
+   "abbr": "USD",
+   "school": "San Diego",
+   "mascot": "Toreros",
+   "display": "San Diego Toreros",
+   "short": "San Diego",
+   "nickname": "San Diego"
+  },
+  {
+   "id": "2539",
+   "abbr": "SF",
+   "school": "San Francisco",
+   "mascot": "Dons",
+   "display": "San Francisco Dons",
+   "short": "San Francisco",
+   "nickname": "San Francisco"
+  },
+  {
+   "id": "23",
+   "abbr": "SJSU",
+   "school": "San José State",
+   "mascot": "Spartans",
+   "display": "San José State Spartans",
+   "short": "San José St",
+   "nickname": "San José St"
+  },
+  {
+   "id": "2541",
+   "abbr": "SCU",
+   "school": "Santa Clara",
+   "mascot": "Broncos",
+   "display": "Santa Clara Broncos",
+   "short": "Santa Clara",
+   "nickname": "Santa Clara"
+  },
+  {
+   "id": "2547",
+   "abbr": "SEA",
+   "school": "Seattle U",
+   "mascot": "Redhawks",
+   "display": "Seattle U Redhawks",
+   "short": "Seattle U",
+   "nickname": "Seattle U"
+  },
+  {
+   "id": "2550",
+   "abbr": "HALL",
+   "school": "Seton Hall",
+   "mascot": "Pirates",
+   "display": "Seton Hall Pirates",
+   "short": "Seton Hall",
+   "nickname": "Seton Hall"
+  },
+  {
+   "id": "2561",
+   "abbr": "SIE",
+   "school": "Siena",
+   "mascot": "Saints",
+   "display": "Siena Saints",
+   "short": "Siena",
+   "nickname": "Siena"
+  },
+  {
+   "id": "6",
+   "abbr": "USA",
+   "school": "South Alabama",
+   "mascot": "Jaguars",
+   "display": "South Alabama Jaguars",
+   "short": "South Alabama",
+   "nickname": "South Alabama"
+  },
+  {
+   "id": "2579",
+   "abbr": "SC",
+   "school": "South Carolina",
+   "mascot": "Gamecocks",
+   "display": "South Carolina Gamecocks",
+   "short": "South Carolina",
+   "nickname": "South Carolina"
+  },
+  {
+   "id": "2569",
+   "abbr": "SCST",
+   "school": "South Carolina State",
+   "mascot": "Bulldogs",
+   "display": "South Carolina State Bulldogs",
+   "short": "SC State",
+   "nickname": "SC State"
+  },
+  {
+   "id": "2908",
+   "abbr": "UPST",
+   "school": "South Carolina Upstate",
+   "mascot": "Spartans",
+   "display": "South Carolina Upstate Spartans",
+   "short": "SC Upstate",
+   "nickname": "SC Upstate"
+  },
+  {
+   "id": "233",
+   "abbr": "SDAK",
+   "school": "South Dakota",
+   "mascot": "Coyotes",
+   "display": "South Dakota Coyotes",
+   "short": "South Dakota",
+   "nickname": "South Dakota"
+  },
+  {
+   "id": "2571",
+   "abbr": "SDST",
+   "school": "South Dakota State",
+   "mascot": "Jackrabbits",
+   "display": "South Dakota State Jackrabbits",
+   "short": "S Dakota St",
+   "nickname": "S Dakota St"
+  },
+  {
+   "id": "58",
+   "abbr": "USF",
+   "school": "South Florida",
+   "mascot": "Bulls",
+   "display": "South Florida Bulls",
+   "short": "South Florida",
+   "nickname": "South Florida"
+  },
+  {
+   "id": "2546",
+   "abbr": "SEMO",
+   "school": "Southeast Missouri State",
+   "mascot": "Redhawks",
+   "display": "Southeast Missouri State Redhawks",
+   "short": "SE Missouri",
+   "nickname": "SE Missouri"
+  },
+  {
+   "id": "79",
+   "abbr": "SIU",
+   "school": "Southern Illinois",
+   "mascot": "Salukis",
+   "display": "Southern Illinois Salukis",
+   "short": "S Illinois",
+   "nickname": "S Illinois"
+  },
+  {
+   "id": "88",
+   "abbr": "USI",
+   "school": "Southern Indiana",
+   "mascot": "Screaming Eagles",
+   "display": "Southern Indiana Screaming Eagles",
+   "short": "S Indiana",
+   "nickname": "S Indiana"
+  },
+  {
+   "id": "2582",
+   "abbr": "SOU",
+   "school": "Southern",
+   "mascot": "Jaguars",
+   "display": "Southern Jaguars",
+   "short": "Southern",
+   "nickname": "Southern"
+  },
+  {
+   "id": "2572",
+   "abbr": "USM",
+   "school": "Southern Miss",
+   "mascot": "Golden Eagles",
+   "display": "Southern Miss Golden Eagles",
+   "short": "Southern Miss",
+   "nickname": "Southern Miss"
+  },
+  {
+   "id": "253",
+   "abbr": "SUU",
+   "school": "Southern Utah",
+   "mascot": "Thunderbirds",
+   "display": "Southern Utah Thunderbirds",
+   "short": "Southern Utah",
+   "nickname": "Southern Utah"
+  },
+  {
+   "id": "179",
+   "abbr": "SBU",
+   "school": "St. Bonaventure",
+   "mascot": "Bonnies",
+   "display": "St. Bonaventure Bonnies",
+   "short": "St Bonaventure",
+   "nickname": "St Bonaventure"
+  },
+  {
+   "id": "2599",
+   "abbr": "SJU",
+   "school": "St. John's",
+   "mascot": "Red Storm",
+   "display": "St. John's Red Storm",
+   "short": "St John's",
+   "nickname": "St John's"
+  },
+  {
+   "id": "2900",
+   "abbr": "STMN",
+   "school": "St. Thomas",
+   "mascot": "Tommies",
+   "display": "St. Thomas Tommies",
+   "short": "St Thomas",
+   "nickname": "St Thomas"
+  },
+  {
+   "id": "24",
+   "abbr": "STAN",
+   "school": "Stanford",
+   "mascot": "Cardinal",
+   "display": "Stanford Cardinal",
+   "short": "Stanford",
+   "nickname": "Stanford"
+  },
+  {
+   "id": "2617",
+   "abbr": "SFA",
+   "school": "Stephen F. Austin",
+   "mascot": "Lumberjacks",
+   "display": "Stephen F. Austin Lumberjacks",
+   "short": "SF Austin",
+   "nickname": "SF Austin"
+  },
+  {
+   "id": "56",
+   "abbr": "STET",
+   "school": "Stetson",
+   "mascot": "Hatters",
+   "display": "Stetson Hatters",
+   "short": "Stetson",
+   "nickname": "Stetson"
+  },
+  {
+   "id": "284",
+   "abbr": "STO",
+   "school": "Stonehill",
+   "mascot": "Skyhawks",
+   "display": "Stonehill Skyhawks",
+   "short": "Stonehill",
+   "nickname": "Stonehill"
+  },
+  {
+   "id": "2619",
+   "abbr": "STBK",
+   "school": "Stony Brook",
+   "mascot": "Seawolves",
+   "display": "Stony Brook Seawolves",
+   "short": "Stony Brook",
+   "nickname": "Stony Brook"
+  },
+  {
+   "id": "183",
+   "abbr": "SYR",
+   "school": "Syracuse",
+   "mascot": "Orange",
+   "display": "Syracuse Orange",
+   "short": "Syracuse",
+   "nickname": "Syracuse"
+  },
+  {
+   "id": "2628",
+   "abbr": "TCU",
+   "school": "TCU",
+   "mascot": "Horned Frogs",
+   "display": "TCU Horned Frogs",
+   "short": "TCU",
+   "nickname": "TCU"
+  },
+  {
+   "id": "2627",
+   "abbr": "TAR",
+   "school": "Tarleton State",
+   "mascot": "Texans",
+   "display": "Tarleton State Texans",
+   "short": "Tarleton St",
+   "nickname": "Tarleton St"
+  },
+  {
+   "id": "218",
+   "abbr": "TEM",
+   "school": "Temple",
+   "mascot": "Owls",
+   "display": "Temple Owls",
+   "short": "Temple",
+   "nickname": "Temple"
+  },
+  {
+   "id": "2634",
+   "abbr": "TNST",
+   "school": "Tennessee State",
+   "mascot": "Tigers",
+   "display": "Tennessee State Tigers",
+   "short": "Tennessee St",
+   "nickname": "Tennessee St"
+  },
+  {
+   "id": "2635",
+   "abbr": "TNTC",
+   "school": "Tennessee Tech",
+   "mascot": "Golden Eagles",
+   "display": "Tennessee Tech Golden Eagles",
+   "short": "Tennessee Tech",
+   "nickname": "Tennessee Tech"
+  },
+  {
+   "id": "2633",
+   "abbr": "TENN",
+   "school": "Tennessee",
+   "mascot": "Volunteers",
+   "display": "Tennessee Volunteers",
+   "short": "Tennessee",
+   "nickname": "Tennessee"
+  },
+  {
+   "id": "245",
+   "abbr": "TA&M",
+   "school": "Texas A&M",
+   "mascot": "Aggies",
+   "display": "Texas A&M Aggies",
+   "short": "Texas A&M",
+   "nickname": "Texas A&M"
+  },
+  {
+   "id": "357",
+   "abbr": "AMCC",
+   "school": "Texas A&M-Corpus Christi",
+   "mascot": "Islanders",
+   "display": "Texas A&M-Corpus Christi Islanders",
+   "short": "Texas A&M-CC",
+   "nickname": "Texas A&M-CC"
+  },
+  {
+   "id": "251",
+   "abbr": "TEX",
+   "school": "Texas",
+   "mascot": "Longhorns",
+   "display": "Texas Longhorns",
+   "short": "Texas",
+   "nickname": "Texas"
+  },
+  {
+   "id": "2640",
+   "abbr": "TXSO",
+   "school": "Texas Southern",
+   "mascot": "Tigers",
+   "display": "Texas Southern Tigers",
+   "short": "Texas Southern",
+   "nickname": "Texas Southern"
+  },
+  {
+   "id": "326",
+   "abbr": "TXST",
+   "school": "Texas State",
+   "mascot": "Bobcats",
+   "display": "Texas State Bobcats",
+   "short": "Texas St",
+   "nickname": "Texas St"
+  },
+  {
+   "id": "2641",
+   "abbr": "TTU",
+   "school": "Texas Tech",
+   "mascot": "Red Raiders",
+   "display": "Texas Tech Red Raiders",
+   "short": "Texas Tech",
+   "nickname": "Texas Tech"
+  },
+  {
+   "id": "2643",
+   "abbr": "CIT",
+   "school": "The Citadel",
+   "mascot": "Bulldogs",
+   "display": "The Citadel Bulldogs",
+   "short": "The Citadel",
+   "nickname": "The Citadel"
+  },
+  {
+   "id": "2649",
+   "abbr": "TOL",
+   "school": "Toledo",
+   "mascot": "Rockets",
+   "display": "Toledo Rockets",
+   "short": "Toledo",
+   "nickname": "Toledo"
+  },
+  {
+   "id": "119",
+   "abbr": "TOW",
+   "school": "Towson",
+   "mascot": "Tigers",
+   "display": "Towson Tigers",
+   "short": "Towson",
+   "nickname": "Towson"
+  },
+  {
+   "id": "2653",
+   "abbr": "TROY",
+   "school": "Troy",
+   "mascot": "Trojans",
+   "display": "Troy Trojans",
+   "short": "Troy",
+   "nickname": "Troy"
+  },
+  {
+   "id": "2655",
+   "abbr": "TULN",
+   "school": "Tulane",
+   "mascot": "Green Wave",
+   "display": "Tulane Green Wave",
+   "short": "Tulane",
+   "nickname": "Tulane"
+  },
+  {
+   "id": "202",
+   "abbr": "TLSA",
+   "school": "Tulsa",
+   "mascot": "Golden Hurricane",
+   "display": "Tulsa Golden Hurricane",
+   "short": "Tulsa",
+   "nickname": "Tulsa"
+  },
+  {
+   "id": "5",
+   "abbr": "UAB",
+   "school": "UAB",
+   "mascot": "Blazers",
+   "display": "UAB Blazers",
+   "short": "UAB",
+   "nickname": "UAB"
+  },
+  {
+   "id": "399",
+   "abbr": "UALB",
+   "school": "UAlbany",
+   "mascot": "Great Danes",
+   "display": "UAlbany Great Danes",
+   "short": "UAlbany",
+   "nickname": "UAlbany"
+  },
+  {
+   "id": "302",
+   "abbr": "UCD",
+   "school": "UC Davis",
+   "mascot": "Aggies",
+   "display": "UC Davis Aggies",
+   "short": "UC Davis",
+   "nickname": "UC Davis"
+  },
+  {
+   "id": "300",
+   "abbr": "UCI",
+   "school": "UC Irvine",
+   "mascot": "Anteaters",
+   "display": "UC Irvine Anteaters",
+   "short": "UC Irvine",
+   "nickname": "UC Irvine"
+  },
+  {
+   "id": "27",
+   "abbr": "UCR",
+   "school": "UC Riverside",
+   "mascot": "Highlanders",
+   "display": "UC Riverside Highlanders",
+   "short": "UC Riverside",
+   "nickname": "UC Riverside"
+  },
+  {
+   "id": "28",
+   "abbr": "UCSD",
+   "school": "UC San Diego",
+   "mascot": "Tritons",
+   "display": "UC San Diego Tritons",
+   "short": "UC San Diego",
+   "nickname": "UC San Diego"
+  },
+  {
+   "id": "2540",
+   "abbr": "UCSB",
+   "school": "UC Santa Barbara",
+   "mascot": "Gauchos",
+   "display": "UC Santa Barbara Gauchos",
+   "short": "Santa Barbara",
+   "nickname": "Santa Barbara"
+  },
+  {
+   "id": "2116",
+   "abbr": "UCF",
+   "school": "UCF",
+   "mascot": "Knights",
+   "display": "UCF Knights",
+   "short": "UCF",
+   "nickname": "UCF"
+  },
+  {
+   "id": "26",
+   "abbr": "UCLA",
+   "school": "UCLA",
+   "mascot": "Bruins",
+   "display": "UCLA Bruins",
+   "short": "UCLA",
+   "nickname": "UCLA"
+  },
+  {
+   "id": "41",
+   "abbr": "CONN",
+   "school": "UConn",
+   "mascot": "Huskies",
+   "display": "UConn Huskies",
+   "short": "UConn",
+   "nickname": "UConn"
+  },
+  {
+   "id": "82",
+   "abbr": "UIC",
+   "school": "UIC",
+   "mascot": "Flames",
+   "display": "UIC Flames",
+   "short": "UIC",
+   "nickname": "UIC"
+  },
+  {
+   "id": "2433",
+   "abbr": "ULM",
+   "school": "UL Monroe",
+   "mascot": "Warhawks",
+   "display": "UL Monroe Warhawks",
+   "short": "UL Monroe",
+   "nickname": "UL Monroe"
+  },
+  {
+   "id": "2378",
+   "abbr": "UMBC",
+   "school": "UMBC",
+   "mascot": "Retrievers",
+   "display": "UMBC Retrievers",
+   "short": "UMBC",
+   "nickname": "UMBC"
+  },
+  {
+   "id": "2349",
+   "abbr": "UML",
+   "school": "UMass Lowell",
+   "mascot": "River Hawks",
+   "display": "UMass Lowell River Hawks",
+   "short": "UMass Lowell",
+   "nickname": "UMass Lowell"
+  },
+  {
+   "id": "2427",
+   "abbr": "UNCA",
+   "school": "UNC Asheville",
+   "mascot": "Bulldogs",
+   "display": "UNC Asheville Bulldogs",
+   "short": "UNC Asheville",
+   "nickname": "UNC Asheville"
+  },
+  {
+   "id": "2430",
+   "abbr": "UNCG",
+   "school": "UNC Greensboro",
+   "mascot": "Spartans",
+   "display": "UNC Greensboro Spartans",
+   "short": "UNC Greensboro",
+   "nickname": "UNC Greensboro"
+  },
+  {
+   "id": "350",
+   "abbr": "UNCW",
+   "school": "UNC Wilmington",
+   "mascot": "Seahawks",
+   "display": "UNC Wilmington Seahawks",
+   "short": "UNC Wilmington",
+   "nickname": "UNC Wilmington"
+  },
+  {
+   "id": "2439",
+   "abbr": "UNLV",
+   "school": "UNLV",
+   "mascot": "Rebels",
+   "display": "UNLV Rebels",
+   "short": "UNLV",
+   "nickname": "UNLV"
+  },
+  {
+   "id": "30",
+   "abbr": "USC",
+   "school": "USC",
+   "mascot": "Trojans",
+   "display": "USC Trojans",
+   "short": "USC",
+   "nickname": "USC"
+  },
+  {
+   "id": "250",
+   "abbr": "UTA",
+   "school": "UT Arlington",
+   "mascot": "Mavericks",
+   "display": "UT Arlington Mavericks",
+   "short": "UT Arlington",
+   "nickname": "UT Arlington"
+  },
+  {
+   "id": "2630",
+   "abbr": "UTM",
+   "school": "UT Martin",
+   "mascot": "Skyhawks",
+   "display": "UT Martin Skyhawks",
+   "short": "UT Martin",
+   "nickname": "UT Martin"
+  },
+  {
+   "id": "292",
+   "abbr": "RGV",
+   "school": "UT Rio Grande Valley",
+   "mascot": "Vaqueros",
+   "display": "UT Rio Grande Valley Vaqueros",
+   "short": "UT Rio Grande",
+   "nickname": "UT Rio Grande"
+  },
+  {
+   "id": "2638",
+   "abbr": "UTEP",
+   "school": "UTEP",
+   "mascot": "Miners",
+   "display": "UTEP Miners",
+   "short": "UTEP",
+   "nickname": "UTEP"
+  },
+  {
+   "id": "2636",
+   "abbr": "UTSA",
+   "school": "UTSA",
+   "mascot": "Roadrunners",
+   "display": "UTSA Roadrunners",
+   "short": "UTSA",
+   "nickname": "UTSA"
+  },
+  {
+   "id": "328",
+   "abbr": "USU",
+   "school": "Utah State",
+   "mascot": "Aggies",
+   "display": "Utah State Aggies",
+   "short": "Utah State",
+   "nickname": "Utah State"
+  },
+  {
+   "id": "3101",
+   "abbr": "UTU",
+   "school": "Utah Tech",
+   "mascot": "Trailblazers",
+   "display": "Utah Tech Trailblazers",
+   "short": "Utah Tech",
+   "nickname": "Utah Tech"
+  },
+  {
+   "id": "254",
+   "abbr": "UTAH",
+   "school": "Utah",
+   "mascot": "Utes",
+   "display": "Utah Utes",
+   "short": "Utah",
+   "nickname": "Utah"
+  },
+  {
+   "id": "3084",
+   "abbr": "UVU",
+   "school": "Utah Valley",
+   "mascot": "Wolverines",
+   "display": "Utah Valley Wolverines",
+   "short": "Utah Valley",
+   "nickname": "Utah Valley"
+  },
+  {
+   "id": "2670",
+   "abbr": "VCU",
+   "school": "VCU",
+   "mascot": "Rams",
+   "display": "VCU Rams",
+   "short": "VCU",
+   "nickname": "VCU"
+  },
+  {
+   "id": "2678",
+   "abbr": "VMI",
+   "school": "VMI",
+   "mascot": "Keydets",
+   "display": "VMI Keydets",
+   "short": "VMI",
+   "nickname": "VMI"
+  },
+  {
+   "id": "2674",
+   "abbr": "VAL",
+   "school": "Valparaiso",
+   "mascot": "Beacons",
+   "display": "Valparaiso Beacons",
+   "short": "Valparaiso",
+   "nickname": "Valparaiso"
+  },
+  {
+   "id": "238",
+   "abbr": "VAN",
+   "school": "Vanderbilt",
+   "mascot": "Commodores",
+   "display": "Vanderbilt Commodores",
+   "short": "Vanderbilt",
+   "nickname": "Vanderbilt"
+  },
+  {
+   "id": "261",
+   "abbr": "UVM",
+   "school": "Vermont",
+   "mascot": "Catamounts",
+   "display": "Vermont Catamounts",
+   "short": "Vermont",
+   "nickname": "Vermont"
+  },
+  {
+   "id": "222",
+   "abbr": "VILL",
+   "school": "Villanova",
+   "mascot": "Wildcats",
+   "display": "Villanova Wildcats",
+   "short": "Villanova",
+   "nickname": "Villanova"
+  },
+  {
+   "id": "258",
+   "abbr": "UVA",
+   "school": "Virginia",
+   "mascot": "Cavaliers",
+   "display": "Virginia Cavaliers",
+   "short": "Virginia",
+   "nickname": "Virginia"
+  },
+  {
+   "id": "259",
+   "abbr": "VT",
+   "school": "Virginia Tech",
+   "mascot": "Hokies",
+   "display": "Virginia Tech Hokies",
+   "short": "Virginia Tech",
+   "nickname": "Virginia Tech"
+  },
+  {
+   "id": "2681",
+   "abbr": "WAG",
+   "school": "Wagner",
+   "mascot": "Seahawks",
+   "display": "Wagner Seahawks",
+   "short": "Wagner",
+   "nickname": "Wagner"
+  },
+  {
+   "id": "154",
+   "abbr": "WAKE",
+   "school": "Wake Forest",
+   "mascot": "Demon Deacons",
+   "display": "Wake Forest Demon Deacons",
+   "short": "Wake Forest",
+   "nickname": "Wake Forest"
+  },
+  {
+   "id": "264",
+   "abbr": "WASH",
+   "school": "Washington",
+   "mascot": "Huskies",
+   "display": "Washington Huskies",
+   "short": "Washington",
+   "nickname": "Washington"
+  },
+  {
+   "id": "265",
+   "abbr": "WSU",
+   "school": "Washington State",
+   "mascot": "Cougars",
+   "display": "Washington State Cougars",
+   "short": "Washington St",
+   "nickname": "Washington St"
+  },
+  {
+   "id": "2692",
+   "abbr": "WEB",
+   "school": "Weber State",
+   "mascot": "Wildcats",
+   "display": "Weber State Wildcats",
+   "short": "Weber St",
+   "nickname": "Weber St"
+  },
+  {
+   "id": "2697",
+   "abbr": "UWF",
+   "school": "West Florida",
+   "mascot": "Argonauts",
+   "display": "West Florida Argonauts",
+   "short": "West Florida",
+   "nickname": "West Florida"
+  },
+  {
+   "id": "2698",
+   "abbr": "WGA",
+   "school": "West Georgia",
+   "mascot": "Wolves",
+   "display": "West Georgia Wolves",
+   "short": "West Georgia",
+   "nickname": "West Georgia"
+  },
+  {
+   "id": "277",
+   "abbr": "WVU",
+   "school": "West Virginia",
+   "mascot": "Mountaineers",
+   "display": "West Virginia Mountaineers",
+   "short": "West Virginia",
+   "nickname": "West Virginia"
+  },
+  {
+   "id": "2717",
+   "abbr": "WCU",
+   "school": "Western Carolina",
+   "mascot": "Catamounts",
+   "display": "Western Carolina Catamounts",
+   "short": "W Carolina",
+   "nickname": "W Carolina"
+  },
+  {
+   "id": "2710",
+   "abbr": "WIU",
+   "school": "Western Illinois",
+   "mascot": "Leathernecks",
+   "display": "Western Illinois Leathernecks",
+   "short": "W Illinois",
+   "nickname": "W Illinois"
+  },
+  {
+   "id": "98",
+   "abbr": "WKU",
+   "school": "Western Kentucky",
+   "mascot": "Hilltoppers",
+   "display": "Western Kentucky Hilltoppers",
+   "short": "Western KY",
+   "nickname": "Western KY"
+  },
+  {
+   "id": "2711",
+   "abbr": "WMU",
+   "school": "Western Michigan",
+   "mascot": "Broncos",
+   "display": "Western Michigan Broncos",
+   "short": "W Michigan",
+   "nickname": "W Michigan"
+  },
+  {
+   "id": "2724",
+   "abbr": "WICH",
+   "school": "Wichita State",
+   "mascot": "Shockers",
+   "display": "Wichita State Shockers",
+   "short": "Wichita St",
+   "nickname": "Wichita St"
+  },
+  {
+   "id": "2729",
+   "abbr": "W&M",
+   "school": "William & Mary",
+   "mascot": "Tribe",
+   "display": "William & Mary Tribe",
+   "short": "William & Mary",
+   "nickname": "William & Mary"
+  },
+  {
+   "id": "2737",
+   "abbr": "WIN",
+   "school": "Winthrop",
+   "mascot": "Eagles",
+   "display": "Winthrop Eagles",
+   "short": "Winthrop",
+   "nickname": "Winthrop"
+  },
+  {
+   "id": "275",
+   "abbr": "WIS",
+   "school": "Wisconsin",
+   "mascot": "Badgers",
+   "display": "Wisconsin Badgers",
+   "short": "Wisconsin",
+   "nickname": "Wisconsin"
+  },
+  {
+   "id": "2747",
+   "abbr": "WOF",
+   "school": "Wofford",
+   "mascot": "Terriers",
+   "display": "Wofford Terriers",
+   "short": "Wofford",
+   "nickname": "Wofford"
+  },
+  {
+   "id": "2750",
+   "abbr": "WRST",
+   "school": "Wright State",
+   "mascot": "Raiders",
+   "display": "Wright State Raiders",
+   "short": "Wright St",
+   "nickname": "Wright St"
+  },
+  {
+   "id": "2751",
+   "abbr": "WYO",
+   "school": "Wyoming",
+   "mascot": "Cowboys",
+   "display": "Wyoming Cowboys",
+   "short": "Wyoming",
+   "nickname": "Wyoming"
+  },
+  {
+   "id": "2752",
+   "abbr": "XAV",
+   "school": "Xavier",
+   "mascot": "Musketeers",
+   "display": "Xavier Musketeers",
+   "short": "Xavier",
+   "nickname": "Xavier"
+  },
+  {
+   "id": "43",
+   "abbr": "YALE",
+   "school": "Yale",
+   "mascot": "Bulldogs",
+   "display": "Yale Bulldogs",
+   "short": "Yale",
+   "nickname": "Yale"
+  },
+  {
+   "id": "2754",
+   "abbr": "YSU",
+   "school": "Youngstown State",
+   "mascot": "Penguins",
+   "display": "Youngstown State Penguins",
+   "short": "Youngstown St",
+   "nickname": "Youngstown St"
+  }
+ ],
+ "ncaaf": [
+  {
+   "id": "2000",
+   "abbr": "ACU",
+   "school": "Abilene Christian",
+   "mascot": "Wildcats",
+   "display": "Abilene Christian Wildcats",
+   "short": "Abilene Chrstn",
+   "nickname": "Abilene Chrstn"
+  },
+  {
+   "id": "2005",
+   "abbr": "AF",
+   "school": "Air Force",
+   "mascot": "Falcons",
+   "display": "Air Force Falcons",
+   "short": "Air Force",
+   "nickname": "Air Force"
+  },
+  {
+   "id": "2006",
+   "abbr": "AKR",
+   "school": "Akron",
+   "mascot": "Zips",
+   "display": "Akron Zips",
+   "short": "Akron",
+   "nickname": "Akron"
+  },
+  {
+   "id": "2010",
+   "abbr": "AAMU",
+   "school": "Alabama A&M",
+   "mascot": "Bulldogs",
+   "display": "Alabama A&M Bulldogs",
+   "short": "Alabama A&M",
+   "nickname": "Alabama A&M"
+  },
+  {
+   "id": "333",
+   "abbr": "ALA",
+   "school": "Alabama",
+   "mascot": "Crimson Tide",
+   "display": "Alabama Crimson Tide",
+   "short": "Alabama",
+   "nickname": "Alabama"
+  },
+  {
+   "id": "2011",
+   "abbr": "ALST",
+   "school": "Alabama State",
+   "mascot": "Hornets",
+   "display": "Alabama State Hornets",
+   "short": "Alabama St",
+   "nickname": "Alabama St"
+  },
+  {
+   "id": "2016",
+   "abbr": "ALCN",
+   "school": "Alcorn State",
+   "mascot": "Braves",
+   "display": "Alcorn State Braves",
+   "short": "Alcorn St",
+   "nickname": "Alcorn St"
+  },
+  {
+   "id": "2026",
+   "abbr": "APP",
+   "school": "App State",
+   "mascot": "Mountaineers",
+   "display": "App State Mountaineers",
+   "short": "App State",
+   "nickname": "App State"
+  },
+  {
+   "id": "9",
+   "abbr": "ASU",
+   "school": "Arizona State",
+   "mascot": "Sun Devils",
+   "display": "Arizona State Sun Devils",
+   "short": "Arizona St",
+   "nickname": "Arizona St"
+  },
+  {
+   "id": "12",
+   "abbr": "ARIZ",
+   "school": "Arizona",
+   "mascot": "Wildcats",
+   "display": "Arizona Wildcats",
+   "short": "Arizona",
+   "nickname": "Arizona"
+  },
+  {
+   "id": "8",
+   "abbr": "ARK",
+   "school": "Arkansas",
+   "mascot": "Razorbacks",
+   "display": "Arkansas Razorbacks",
+   "short": "Arkansas",
+   "nickname": "Arkansas"
+  },
+  {
+   "id": "2032",
+   "abbr": "ARST",
+   "school": "Arkansas State",
+   "mascot": "Red Wolves",
+   "display": "Arkansas State Red Wolves",
+   "short": "Arkansas St",
+   "nickname": "Arkansas St"
+  },
+  {
+   "id": "2029",
+   "abbr": "UAPB",
+   "school": "Arkansas-Pine Bluff",
+   "mascot": "Golden Lions",
+   "display": "Arkansas-Pine Bluff Golden Lions",
+   "short": "AR-Pine Bluff",
+   "nickname": "AR-Pine Bluff"
+  },
+  {
+   "id": "349",
+   "abbr": "ARMY",
+   "school": "Army",
+   "mascot": "Black Knights",
+   "display": "Army Black Knights",
+   "short": "Army",
+   "nickname": "Army"
+  },
+  {
+   "id": "2",
+   "abbr": "AUB",
+   "school": "Auburn",
+   "mascot": "Tigers",
+   "display": "Auburn Tigers",
+   "short": "Auburn",
+   "nickname": "Auburn"
+  },
+  {
+   "id": "2046",
+   "abbr": "APSU",
+   "school": "Austin Peay",
+   "mascot": "Governors",
+   "display": "Austin Peay Governors",
+   "short": "Austin Peay",
+   "nickname": "Austin Peay"
+  },
+  {
+   "id": "252",
+   "abbr": "BYU",
+   "school": "BYU",
+   "mascot": "Cougars",
+   "display": "BYU Cougars",
+   "short": "BYU",
+   "nickname": "BYU"
+  },
+  {
+   "id": "2050",
+   "abbr": "BALL",
+   "school": "Ball State",
+   "mascot": "Cardinals",
+   "display": "Ball State Cardinals",
+   "short": "Ball State",
+   "nickname": "Ball State"
+  },
+  {
+   "id": "239",
+   "abbr": "BAY",
+   "school": "Baylor",
+   "mascot": "Bears",
+   "display": "Baylor Bears",
+   "short": "Baylor",
+   "nickname": "Baylor"
+  },
+  {
+   "id": "2065",
+   "abbr": "BCU",
+   "school": "Bethune-Cookman",
+   "mascot": "Wildcats",
+   "display": "Bethune-Cookman Wildcats",
+   "short": "Bethune",
+   "nickname": "Bethune"
+  },
+  {
+   "id": "68",
+   "abbr": "BOIS",
+   "school": "Boise State",
+   "mascot": "Broncos",
+   "display": "Boise State Broncos",
+   "short": "Boise St",
+   "nickname": "Boise St"
+  },
+  {
+   "id": "103",
+   "abbr": "BC",
+   "school": "Boston College",
+   "mascot": "Eagles",
+   "display": "Boston College Eagles",
+   "short": "Boston College",
+   "nickname": "Boston College"
+  },
+  {
+   "id": "189",
+   "abbr": "BGSU",
+   "school": "Bowling Green",
+   "mascot": "Falcons",
+   "display": "Bowling Green Falcons",
+   "short": "Bowling Green",
+   "nickname": "Bowling Green"
+  },
+  {
+   "id": "225",
+   "abbr": "BRWN",
+   "school": "Brown",
+   "mascot": "Bears",
+   "display": "Brown Bears",
+   "short": "Brown",
+   "nickname": "Brown"
+  },
+  {
+   "id": "2803",
+   "abbr": "BRY",
+   "school": "Bryant",
+   "mascot": "Bulldogs",
+   "display": "Bryant Bulldogs",
+   "short": "Bryant",
+   "nickname": "Bryant"
+  },
+  {
+   "id": "2083",
+   "abbr": "BUCK",
+   "school": "Bucknell",
+   "mascot": "Bison",
+   "display": "Bucknell Bison",
+   "short": "Bucknell",
+   "nickname": "Bucknell"
+  },
+  {
+   "id": "2084",
+   "abbr": "BUF",
+   "school": "Buffalo",
+   "mascot": "Bulls",
+   "display": "Buffalo Bulls",
+   "short": "Buffalo",
+   "nickname": "Buffalo"
+  },
+  {
+   "id": "2086",
+   "abbr": "BTLR",
+   "school": "Butler",
+   "mascot": "Bulldogs",
+   "display": "Butler Bulldogs",
+   "short": "Butler",
+   "nickname": "Butler"
+  },
+  {
+   "id": "13",
+   "abbr": "CP",
+   "school": "Cal Poly",
+   "mascot": "Mustangs",
+   "display": "Cal Poly Mustangs",
+   "short": "Cal Poly",
+   "nickname": "Cal Poly"
+  },
+  {
+   "id": "25",
+   "abbr": "CAL",
+   "school": "California",
+   "mascot": "Golden Bears",
+   "display": "California Golden Bears",
+   "short": "California",
+   "nickname": "California"
+  },
+  {
+   "id": "2097",
+   "abbr": "CAM",
+   "school": "Campbell",
+   "mascot": "Fighting Camels",
+   "display": "Campbell Fighting Camels",
+   "short": "Campbell",
+   "nickname": "Campbell"
+  },
+  {
+   "id": "2110",
+   "abbr": "CARK",
+   "school": "Central Arkansas",
+   "mascot": "Bears",
+   "display": "Central Arkansas Bears",
+   "short": "C Arkansas",
+   "nickname": "C Arkansas"
+  },
+  {
+   "id": "2115",
+   "abbr": "CCSU",
+   "school": "Central Connecticut",
+   "mascot": "Blue Devils",
+   "display": "Central Connecticut Blue Devils",
+   "short": "C Connecticut",
+   "nickname": "C Connecticut"
+  },
+  {
+   "id": "2117",
+   "abbr": "CMU",
+   "school": "Central Michigan",
+   "mascot": "Chippewas",
+   "display": "Central Michigan Chippewas",
+   "short": "C Michigan",
+   "nickname": "C Michigan"
+  },
+  {
+   "id": "2127",
+   "abbr": "CHSO",
+   "school": "Charleston Southern",
+   "mascot": "Buccaneers",
+   "display": "Charleston Southern Buccaneers",
+   "short": "Charleston So",
+   "nickname": "Charleston So"
+  },
+  {
+   "id": "2429",
+   "abbr": "CLT",
+   "school": "Charlotte",
+   "mascot": "49ers",
+   "display": "Charlotte 49ers",
+   "short": "Charlotte",
+   "nickname": "Charlotte"
+  },
+  {
+   "id": "236",
+   "abbr": "UTC",
+   "school": "Chattanooga",
+   "mascot": "Mocs",
+   "display": "Chattanooga Mocs",
+   "short": "Chattanooga",
+   "nickname": "Chattanooga"
+  },
+  {
+   "id": "2130",
+   "abbr": "CHST",
+   "school": "Chicago State",
+   "mascot": "Cougars",
+   "display": "Chicago State Cougars",
+   "short": "Chicago St",
+   "nickname": "Chicago St"
+  },
+  {
+   "id": "2132",
+   "abbr": "CIN",
+   "school": "Cincinnati",
+   "mascot": "Bearcats",
+   "display": "Cincinnati Bearcats",
+   "short": "Cincinnati",
+   "nickname": "Cincinnati"
+  },
+  {
+   "id": "228",
+   "abbr": "CLEM",
+   "school": "Clemson",
+   "mascot": "Tigers",
+   "display": "Clemson Tigers",
+   "short": "Clemson",
+   "nickname": "Clemson"
+  },
+  {
+   "id": "324",
+   "abbr": "CCU",
+   "school": "Coastal Carolina",
+   "mascot": "Chanticleers",
+   "display": "Coastal Carolina Chanticleers",
+   "short": "Coastal",
+   "nickname": "Coastal"
+  },
+  {
+   "id": "2142",
+   "abbr": "COLG",
+   "school": "Colgate",
+   "mascot": "Raiders",
+   "display": "Colgate Raiders",
+   "short": "Colgate",
+   "nickname": "Colgate"
+  },
+  {
+   "id": "38",
+   "abbr": "COLO",
+   "school": "Colorado",
+   "mascot": "Buffaloes",
+   "display": "Colorado Buffaloes",
+   "short": "Colorado",
+   "nickname": "Colorado"
+  },
+  {
+   "id": "36",
+   "abbr": "CSU",
+   "school": "Colorado State",
+   "mascot": "Rams",
+   "display": "Colorado State Rams",
+   "short": "Colorado St",
+   "nickname": "Colorado St"
+  },
+  {
+   "id": "171",
+   "abbr": "COLU",
+   "school": "Columbia",
+   "mascot": "Lions",
+   "display": "Columbia Lions",
+   "short": "Columbia",
+   "nickname": "Columbia"
+  },
+  {
+   "id": "172",
+   "abbr": "COR",
+   "school": "Cornell",
+   "mascot": "Big Red",
+   "display": "Cornell Big Red",
+   "short": "Cornell",
+   "nickname": "Cornell"
+  },
+  {
+   "id": "159",
+   "abbr": "DART",
+   "school": "Dartmouth",
+   "mascot": "Big Green",
+   "display": "Dartmouth Big Green",
+   "short": "Dartmouth",
+   "nickname": "Dartmouth"
+  },
+  {
+   "id": "2166",
+   "abbr": "DAV",
+   "school": "Davidson",
+   "mascot": "Wildcats",
+   "display": "Davidson Wildcats",
+   "short": "Davidson",
+   "nickname": "Davidson"
+  },
+  {
+   "id": "2168",
+   "abbr": "DAY",
+   "school": "Dayton",
+   "mascot": "Flyers",
+   "display": "Dayton Flyers",
+   "short": "Dayton",
+   "nickname": "Dayton"
+  },
+  {
+   "id": "48",
+   "abbr": "DEL",
+   "school": "Delaware",
+   "mascot": "Blue Hens",
+   "display": "Delaware Blue Hens",
+   "short": "Delaware",
+   "nickname": "Delaware"
+  },
+  {
+   "id": "2169",
+   "abbr": "DSU",
+   "school": "Delaware State",
+   "mascot": "Hornets",
+   "display": "Delaware State Hornets",
+   "short": "Delaware St",
+   "nickname": "Delaware St"
+  },
+  {
+   "id": "2181",
+   "abbr": "DRKE",
+   "school": "Drake",
+   "mascot": "Bulldogs",
+   "display": "Drake Bulldogs",
+   "short": "Drake",
+   "nickname": "Drake"
+  },
+  {
+   "id": "150",
+   "abbr": "DUKE",
+   "school": "Duke",
+   "mascot": "Blue Devils",
+   "display": "Duke Blue Devils",
+   "short": "Duke",
+   "nickname": "Duke"
+  },
+  {
+   "id": "2184",
+   "abbr": "DUQ",
+   "school": "Duquesne",
+   "mascot": "Dukes",
+   "display": "Duquesne Dukes",
+   "short": "Duquesne",
+   "nickname": "Duquesne"
+  },
+  {
+   "id": "151",
+   "abbr": "ECU",
+   "school": "East Carolina",
+   "mascot": "Pirates",
+   "display": "East Carolina Pirates",
+   "short": "East Carolina",
+   "nickname": "East Carolina"
+  },
+  {
+   "id": "2193",
+   "abbr": "ETSU",
+   "school": "East Tennessee State",
+   "mascot": "Buccaneers",
+   "display": "East Tennessee State Buccaneers",
+   "short": "ETSU",
+   "nickname": "ETSU"
+  },
+  {
+   "id": "2837",
+   "abbr": "ETAM",
+   "school": "East Texas A&M",
+   "mascot": "Lions",
+   "display": "East Texas A&M Lions",
+   "short": "East Texas A&M",
+   "nickname": "East Texas A&M"
+  },
+  {
+   "id": "2197",
+   "abbr": "EIU",
+   "school": "Eastern Illinois",
+   "mascot": "Panthers",
+   "display": "Eastern Illinois Panthers",
+   "short": "E Illinois",
+   "nickname": "E Illinois"
+  },
+  {
+   "id": "2198",
+   "abbr": "EKU",
+   "school": "Eastern Kentucky",
+   "mascot": "Colonels",
+   "display": "Eastern Kentucky Colonels",
+   "short": "E Kentucky",
+   "nickname": "E Kentucky"
+  },
+  {
+   "id": "2199",
+   "abbr": "EMU",
+   "school": "Eastern Michigan",
+   "mascot": "Eagles",
+   "display": "Eastern Michigan Eagles",
+   "short": "E Michigan",
+   "nickname": "E Michigan"
+  },
+  {
+   "id": "331",
+   "abbr": "EWU",
+   "school": "Eastern Washington",
+   "mascot": "Eagles",
+   "display": "Eastern Washington Eagles",
+   "short": "E Washington",
+   "nickname": "E Washington"
+  },
+  {
+   "id": "2210",
+   "abbr": "ELON",
+   "school": "Elon",
+   "mascot": "Phoenix",
+   "display": "Elon Phoenix",
+   "short": "Elon",
+   "nickname": "Elon"
+  },
+  {
+   "id": "50",
+   "abbr": "FAMU",
+   "school": "Florida A&M",
+   "mascot": "Rattlers",
+   "display": "Florida A&M Rattlers",
+   "short": "Florida A&M",
+   "nickname": "Florida A&M"
+  },
+  {
+   "id": "2226",
+   "abbr": "FAU",
+   "school": "Florida Atlantic",
+   "mascot": "Owls",
+   "display": "Florida Atlantic Owls",
+   "short": "FAU",
+   "nickname": "FAU"
+  },
+  {
+   "id": "57",
+   "abbr": "FLA",
+   "school": "Florida",
+   "mascot": "Gators",
+   "display": "Florida Gators",
+   "short": "Florida",
+   "nickname": "Florida"
+  },
+  {
+   "id": "2229",
+   "abbr": "FIU",
+   "school": "Florida International",
+   "mascot": "Panthers",
+   "display": "Florida International Panthers",
+   "short": "FIU",
+   "nickname": "FIU"
+  },
+  {
+   "id": "52",
+   "abbr": "FSU",
+   "school": "Florida State",
+   "mascot": "Seminoles",
+   "display": "Florida State Seminoles",
+   "short": "Florida St",
+   "nickname": "Florida St"
+  },
+  {
+   "id": "2230",
+   "abbr": "FOR",
+   "school": "Fordham",
+   "mascot": "Rams",
+   "display": "Fordham Rams",
+   "short": "Fordham",
+   "nickname": "Fordham"
+  },
+  {
+   "id": "278",
+   "abbr": "FRES",
+   "school": "Fresno State",
+   "mascot": "Bulldogs",
+   "display": "Fresno State Bulldogs",
+   "short": "Fresno St",
+   "nickname": "Fresno St"
+  },
+  {
+   "id": "231",
+   "abbr": "FUR",
+   "school": "Furman",
+   "mascot": "Paladins",
+   "display": "Furman Paladins",
+   "short": "Furman",
+   "nickname": "Furman"
+  },
+  {
+   "id": "2241",
+   "abbr": "GWEB",
+   "school": "Gardner-Webb",
+   "mascot": "Runnin' Bulldogs",
+   "display": "Gardner-Webb Runnin' Bulldogs",
+   "short": "Gardner-Webb",
+   "nickname": "Gardner-Webb"
+  },
+  {
+   "id": "46",
+   "abbr": "GTWN",
+   "school": "Georgetown",
+   "mascot": "Hoyas",
+   "display": "Georgetown Hoyas",
+   "short": "Georgetown",
+   "nickname": "Georgetown"
+  },
+  {
+   "id": "61",
+   "abbr": "UGA",
+   "school": "Georgia",
+   "mascot": "Bulldogs",
+   "display": "Georgia Bulldogs",
+   "short": "Georgia",
+   "nickname": "Georgia"
+  },
+  {
+   "id": "290",
+   "abbr": "GASO",
+   "school": "Georgia Southern",
+   "mascot": "Eagles",
+   "display": "Georgia Southern Eagles",
+   "short": "GA Southern",
+   "nickname": "GA Southern"
+  },
+  {
+   "id": "2247",
+   "abbr": "GAST",
+   "school": "Georgia State",
+   "mascot": "Panthers",
+   "display": "Georgia State Panthers",
+   "short": "Georgia St",
+   "nickname": "Georgia St"
+  },
+  {
+   "id": "59",
+   "abbr": "GT",
+   "school": "Georgia Tech",
+   "mascot": "Yellow Jackets",
+   "display": "Georgia Tech Yellow Jackets",
+   "short": "Georgia Tech",
+   "nickname": "Georgia Tech"
+  },
+  {
+   "id": "2755",
+   "abbr": "GRAM",
+   "school": "Grambling",
+   "mascot": "Tigers",
+   "display": "Grambling Tigers",
+   "short": "Grambling",
+   "nickname": "Grambling"
+  },
+  {
+   "id": "2261",
+   "abbr": "HAMP",
+   "school": "Hampton",
+   "mascot": "Pirates",
+   "display": "Hampton Pirates",
+   "short": "Hampton",
+   "nickname": "Hampton"
+  },
+  {
+   "id": "108",
+   "abbr": "HARV",
+   "school": "Harvard",
+   "mascot": "Crimson",
+   "display": "Harvard Crimson",
+   "short": "Harvard",
+   "nickname": "Harvard"
+  },
+  {
+   "id": "62",
+   "abbr": "HAW",
+   "school": "Hawai'i",
+   "mascot": "Rainbow Warriors",
+   "display": "Hawai'i Rainbow Warriors",
+   "short": "Hawai'i",
+   "nickname": "Hawai'i"
+  },
+  {
+   "id": "107",
+   "abbr": "HC",
+   "school": "Holy Cross",
+   "mascot": "Crusaders",
+   "display": "Holy Cross Crusaders",
+   "short": "Holy Cross",
+   "nickname": "Holy Cross"
+  },
+  {
+   "id": "2277",
+   "abbr": "HCU",
+   "school": "Houston Christian",
+   "mascot": "Huskies",
+   "display": "Houston Christian Huskies",
+   "short": "Hou Christian",
+   "nickname": "Hou Christian"
+  },
+  {
+   "id": "248",
+   "abbr": "HOU",
+   "school": "Houston",
+   "mascot": "Cougars",
+   "display": "Houston Cougars",
+   "short": "Houston",
+   "nickname": "Houston"
+  },
+  {
+   "id": "47",
+   "abbr": "HOW",
+   "school": "Howard",
+   "mascot": "Bison",
+   "display": "Howard Bison",
+   "short": "Howard",
+   "nickname": "Howard"
+  },
+  {
+   "id": "304",
+   "abbr": "IDST",
+   "school": "Idaho State",
+   "mascot": "Bengals",
+   "display": "Idaho State Bengals",
+   "short": "Idaho St",
+   "nickname": "Idaho St"
+  },
+  {
+   "id": "70",
+   "abbr": "IDHO",
+   "school": "Idaho",
+   "mascot": "Vandals",
+   "display": "Idaho Vandals",
+   "short": "Idaho",
+   "nickname": "Idaho"
+  },
+  {
+   "id": "356",
+   "abbr": "ILL",
+   "school": "Illinois",
+   "mascot": "Fighting Illini",
+   "display": "Illinois Fighting Illini",
+   "short": "Illinois",
+   "nickname": "Illinois"
+  },
+  {
+   "id": "2287",
+   "abbr": "ILST",
+   "school": "Illinois State",
+   "mascot": "Redbirds",
+   "display": "Illinois State Redbirds",
+   "short": "Illinois St",
+   "nickname": "Illinois St"
+  },
+  {
+   "id": "2916",
+   "abbr": "UIW",
+   "school": "Incarnate Word",
+   "mascot": "Cardinals",
+   "display": "Incarnate Word Cardinals",
+   "short": "Incarnate Word",
+   "nickname": "Incarnate Word"
+  },
+  {
+   "id": "84",
+   "abbr": "IU",
+   "school": "Indiana",
+   "mascot": "Hoosiers",
+   "display": "Indiana Hoosiers",
+   "short": "Indiana",
+   "nickname": "Indiana"
+  },
+  {
+   "id": "282",
+   "abbr": "INST",
+   "school": "Indiana State",
+   "mascot": "Sycamores",
+   "display": "Indiana State Sycamores",
+   "short": "Indiana St",
+   "nickname": "Indiana St"
+  },
+  {
+   "id": "2294",
+   "abbr": "IOWA",
+   "school": "Iowa",
+   "mascot": "Hawkeyes",
+   "display": "Iowa Hawkeyes",
+   "short": "Iowa",
+   "nickname": "Iowa"
+  },
+  {
+   "id": "66",
+   "abbr": "ISU",
+   "school": "Iowa State",
+   "mascot": "Cyclones",
+   "display": "Iowa State Cyclones",
+   "short": "Iowa State",
+   "nickname": "Iowa State"
+  },
+  {
+   "id": "2296",
+   "abbr": "JKST",
+   "school": "Jackson State",
+   "mascot": "Tigers",
+   "display": "Jackson State Tigers",
+   "short": "Jackson St",
+   "nickname": "Jackson St"
+  },
+  {
+   "id": "55",
+   "abbr": "JXST",
+   "school": "Jacksonville State",
+   "mascot": "Gamecocks",
+   "display": "Jacksonville State Gamecocks",
+   "short": "Jax State",
+   "nickname": "Jax State"
+  },
+  {
+   "id": "256",
+   "abbr": "JMU",
+   "school": "James Madison",
+   "mascot": "Dukes",
+   "display": "James Madison Dukes",
+   "short": "James Madison",
+   "nickname": "James Madison"
+  },
+  {
+   "id": "2305",
+   "abbr": "KU",
+   "school": "Kansas",
+   "mascot": "Jayhawks",
+   "display": "Kansas Jayhawks",
+   "short": "Kansas",
+   "nickname": "Kansas"
+  },
+  {
+   "id": "2306",
+   "abbr": "KSU",
+   "school": "Kansas State",
+   "mascot": "Wildcats",
+   "display": "Kansas State Wildcats",
+   "short": "Kansas St",
+   "nickname": "Kansas St"
+  },
+  {
+   "id": "338",
+   "abbr": "KENN",
+   "school": "Kennesaw State",
+   "mascot": "Owls",
+   "display": "Kennesaw State Owls",
+   "short": "Kennesaw St",
+   "nickname": "Kennesaw St"
+  },
+  {
+   "id": "2309",
+   "abbr": "KENT",
+   "school": "Kent State",
+   "mascot": "Golden Flashes",
+   "display": "Kent State Golden Flashes",
+   "short": "Kent State",
+   "nickname": "Kent State"
+  },
+  {
+   "id": "96",
+   "abbr": "UK",
+   "school": "Kentucky",
+   "mascot": "Wildcats",
+   "display": "Kentucky Wildcats",
+   "short": "Kentucky",
+   "nickname": "Kentucky"
+  },
+  {
+   "id": "99",
+   "abbr": "LSU",
+   "school": "LSU",
+   "mascot": "Tigers",
+   "display": "LSU Tigers",
+   "short": "LSU",
+   "nickname": "LSU"
+  },
+  {
+   "id": "322",
+   "abbr": "LAF",
+   "school": "Lafayette",
+   "mascot": "Leopards",
+   "display": "Lafayette Leopards",
+   "short": "Lafayette",
+   "nickname": "Lafayette"
+  },
+  {
+   "id": "2320",
+   "abbr": "LAM",
+   "school": "Lamar",
+   "mascot": "Cardinals",
+   "display": "Lamar Cardinals",
+   "short": "Lamar",
+   "nickname": "Lamar"
+  },
+  {
+   "id": "2329",
+   "abbr": "LEH",
+   "school": "Lehigh",
+   "mascot": "Mountain Hawks",
+   "display": "Lehigh Mountain Hawks",
+   "short": "Lehigh",
+   "nickname": "Lehigh"
+  },
+  {
+   "id": "2335",
+   "abbr": "LIB",
+   "school": "Liberty",
+   "mascot": "Flames",
+   "display": "Liberty Flames",
+   "short": "Liberty",
+   "nickname": "Liberty"
+  },
+  {
+   "id": "2815",
+   "abbr": "LIN",
+   "school": "Lindenwood",
+   "mascot": "Lions",
+   "display": "Lindenwood Lions",
+   "short": "Lindenwood",
+   "nickname": "Lindenwood"
+  },
+  {
+   "id": "2341",
+   "abbr": "LIU",
+   "school": "Long Island University",
+   "mascot": "Sharks",
+   "display": "Long Island University Sharks",
+   "short": "Long Island",
+   "nickname": "Long Island"
+  },
+  {
+   "id": "309",
+   "abbr": "UL",
+   "school": "Louisiana",
+   "mascot": "Ragin' Cajuns",
+   "display": "Louisiana Ragin' Cajuns",
+   "short": "Louisiana",
+   "nickname": "Louisiana"
+  },
+  {
+   "id": "2348",
+   "abbr": "LT",
+   "school": "Louisiana Tech",
+   "mascot": "Bulldogs",
+   "display": "Louisiana Tech Bulldogs",
+   "short": "Louisiana Tech",
+   "nickname": "Louisiana Tech"
+  },
+  {
+   "id": "97",
+   "abbr": "LOU",
+   "school": "Louisville",
+   "mascot": "Cardinals",
+   "display": "Louisville Cardinals",
+   "short": "Louisville",
+   "nickname": "Louisville"
+  },
+  {
+   "id": "311",
+   "abbr": "ME",
+   "school": "Maine",
+   "mascot": "Black Bears",
+   "display": "Maine Black Bears",
+   "short": "Maine",
+   "nickname": "Maine"
+  },
+  {
+   "id": "2368",
+   "abbr": "MRST",
+   "school": "Marist",
+   "mascot": "Red Foxes",
+   "display": "Marist Red Foxes",
+   "short": "Marist",
+   "nickname": "Marist"
+  },
+  {
+   "id": "276",
+   "abbr": "MRSH",
+   "school": "Marshall",
+   "mascot": "Thundering Herd",
+   "display": "Marshall Thundering Herd",
+   "short": "Marshall",
+   "nickname": "Marshall"
+  },
+  {
+   "id": "120",
+   "abbr": "MD",
+   "school": "Maryland",
+   "mascot": "Terrapins",
+   "display": "Maryland Terrapins",
+   "short": "Maryland",
+   "nickname": "Maryland"
+  },
+  {
+   "id": "113",
+   "abbr": "MASS",
+   "school": "Massachusetts",
+   "mascot": "Minutemen",
+   "display": "Massachusetts Minutemen",
+   "short": "UMass",
+   "nickname": "UMass"
+  },
+  {
+   "id": "2377",
+   "abbr": "MCN",
+   "school": "McNeese",
+   "mascot": "Cowboys",
+   "display": "McNeese Cowboys",
+   "short": "McNeese",
+   "nickname": "McNeese"
+  },
+  {
+   "id": "235",
+   "abbr": "MEM",
+   "school": "Memphis",
+   "mascot": "Tigers",
+   "display": "Memphis Tigers",
+   "short": "Memphis",
+   "nickname": "Memphis"
+  },
+  {
+   "id": "2382",
+   "abbr": "MER",
+   "school": "Mercer",
+   "mascot": "Bears",
+   "display": "Mercer Bears",
+   "short": "Mercer",
+   "nickname": "Mercer"
+  },
+  {
+   "id": "2385",
+   "abbr": "MERC",
+   "school": "Mercyhurst",
+   "mascot": "Lakers",
+   "display": "Mercyhurst Lakers",
+   "short": "Mercyhurst",
+   "nickname": "Mercyhurst"
+  },
+  {
+   "id": "2771",
+   "abbr": "MRMK",
+   "school": "Merrimack",
+   "mascot": "Warriors",
+   "display": "Merrimack Warriors",
+   "short": "Merrimack",
+   "nickname": "Merrimack"
+  },
+  {
+   "id": "193",
+   "abbr": "M-OH",
+   "school": "Miami (OH)",
+   "mascot": "RedHawks",
+   "display": "Miami (OH) RedHawks",
+   "short": "Miami OH",
+   "nickname": "Miami OH"
+  },
+  {
+   "id": "2390",
+   "abbr": "MIA",
+   "school": "Miami",
+   "mascot": "Hurricanes",
+   "display": "Miami Hurricanes",
+   "short": "Miami",
+   "nickname": "Miami"
+  },
+  {
+   "id": "127",
+   "abbr": "MSU",
+   "school": "Michigan State",
+   "mascot": "Spartans",
+   "display": "Michigan State Spartans",
+   "short": "Michigan St",
+   "nickname": "Michigan St"
+  },
+  {
+   "id": "130",
+   "abbr": "MICH",
+   "school": "Michigan",
+   "mascot": "Wolverines",
+   "display": "Michigan Wolverines",
+   "short": "Michigan",
+   "nickname": "Michigan"
+  },
+  {
+   "id": "2393",
+   "abbr": "MTSU",
+   "school": "Middle Tennessee",
+   "mascot": "Blue Raiders",
+   "display": "Middle Tennessee Blue Raiders",
+   "short": "MTSU",
+   "nickname": "MTSU"
+  },
+  {
+   "id": "135",
+   "abbr": "MINN",
+   "school": "Minnesota",
+   "mascot": "Golden Gophers",
+   "display": "Minnesota Golden Gophers",
+   "short": "Minnesota",
+   "nickname": "Minnesota"
+  },
+  {
+   "id": "344",
+   "abbr": "MSST",
+   "school": "Mississippi State",
+   "mascot": "Bulldogs",
+   "display": "Mississippi State Bulldogs",
+   "short": "Mississippi St",
+   "nickname": "Mississippi St"
+  },
+  {
+   "id": "2400",
+   "abbr": "MVSU",
+   "school": "Mississippi Valley State",
+   "mascot": "Delta Devils",
+   "display": "Mississippi Valley State Delta Devils",
+   "short": "Miss Valley St",
+   "nickname": "Miss Valley St"
+  },
+  {
+   "id": "2623",
+   "abbr": "MOST",
+   "school": "Missouri State",
+   "mascot": "Bears",
+   "display": "Missouri State Bears",
+   "short": "Missouri St",
+   "nickname": "Missouri St"
+  },
+  {
+   "id": "142",
+   "abbr": "MIZ",
+   "school": "Missouri",
+   "mascot": "Tigers",
+   "display": "Missouri Tigers",
+   "short": "Missouri",
+   "nickname": "Missouri"
+  },
+  {
+   "id": "2405",
+   "abbr": "MONM",
+   "school": "Monmouth",
+   "mascot": "Hawks",
+   "display": "Monmouth Hawks",
+   "short": "Monmouth",
+   "nickname": "Monmouth"
+  },
+  {
+   "id": "149",
+   "abbr": "MONT",
+   "school": "Montana",
+   "mascot": "Grizzlies",
+   "display": "Montana Grizzlies",
+   "short": "Montana",
+   "nickname": "Montana"
+  },
+  {
+   "id": "147",
+   "abbr": "MTST",
+   "school": "Montana State",
+   "mascot": "Bobcats",
+   "display": "Montana State Bobcats",
+   "short": "Montana St",
+   "nickname": "Montana St"
+  },
+  {
+   "id": "2413",
+   "abbr": "MORE",
+   "school": "Morehead State",
+   "mascot": "Eagles",
+   "display": "Morehead State Eagles",
+   "short": "Morehead St",
+   "nickname": "Morehead St"
+  },
+  {
+   "id": "2415",
+   "abbr": "MORG",
+   "school": "Morgan State",
+   "mascot": "Bears",
+   "display": "Morgan State Bears",
+   "short": "Morgan St",
+   "nickname": "Morgan St"
+  },
+  {
+   "id": "93",
+   "abbr": "MUR",
+   "school": "Murray State",
+   "mascot": "Racers",
+   "display": "Murray State Racers",
+   "short": "Murray St",
+   "nickname": "Murray St"
+  },
+  {
+   "id": "152",
+   "abbr": "NCSU",
+   "school": "NC State",
+   "mascot": "Wolfpack",
+   "display": "NC State Wolfpack",
+   "short": "NC State",
+   "nickname": "NC State"
+  },
+  {
+   "id": "2426",
+   "abbr": "NAVY",
+   "school": "Navy",
+   "mascot": "Midshipmen",
+   "display": "Navy Midshipmen",
+   "short": "Navy",
+   "nickname": "Navy"
+  },
+  {
+   "id": "158",
+   "abbr": "NEB",
+   "school": "Nebraska",
+   "mascot": "Cornhuskers",
+   "display": "Nebraska Cornhuskers",
+   "short": "Nebraska",
+   "nickname": "Nebraska"
+  },
+  {
+   "id": "2440",
+   "abbr": "NEV",
+   "school": "Nevada",
+   "mascot": "Wolf Pack",
+   "display": "Nevada Wolf Pack",
+   "short": "Nevada",
+   "nickname": "Nevada"
+  },
+  {
+   "id": "160",
+   "abbr": "UNH",
+   "school": "New Hampshire",
+   "mascot": "Wildcats",
+   "display": "New Hampshire Wildcats",
+   "short": "New Hampshire",
+   "nickname": "New Hampshire"
+  },
+  {
+   "id": "2441",
+   "abbr": "NHVN",
+   "school": "New Haven",
+   "mascot": "Chargers",
+   "display": "New Haven Chargers",
+   "short": "New Haven",
+   "nickname": "New Haven"
+  },
+  {
+   "id": "167",
+   "abbr": "UNM",
+   "school": "New Mexico",
+   "mascot": "Lobos",
+   "display": "New Mexico Lobos",
+   "short": "New Mexico",
+   "nickname": "New Mexico"
+  },
+  {
+   "id": "166",
+   "abbr": "NMSU",
+   "school": "New Mexico State",
+   "mascot": "Aggies",
+   "display": "New Mexico State Aggies",
+   "short": "New Mexico St",
+   "nickname": "New Mexico St"
+  },
+  {
+   "id": "2447",
+   "abbr": "NICH",
+   "school": "Nicholls",
+   "mascot": "Colonels",
+   "display": "Nicholls Colonels",
+   "short": "Nicholls",
+   "nickname": "Nicholls"
+  },
+  {
+   "id": "2450",
+   "abbr": "NORF",
+   "school": "Norfolk State",
+   "mascot": "Spartans",
+   "display": "Norfolk State Spartans",
+   "short": "Norfolk St",
+   "nickname": "Norfolk St"
+  },
+  {
+   "id": "2453",
+   "abbr": "UNA",
+   "school": "North Alabama",
+   "mascot": "Lions",
+   "display": "North Alabama Lions",
+   "short": "North Alabama",
+   "nickname": "North Alabama"
+  },
+  {
+   "id": "2448",
+   "abbr": "NCAT",
+   "school": "North Carolina A&T",
+   "mascot": "Aggies",
+   "display": "North Carolina A&T Aggies",
+   "short": "NC A&T",
+   "nickname": "NC A&T"
+  },
+  {
+   "id": "2428",
+   "abbr": "NCCU",
+   "school": "North Carolina Central",
+   "mascot": "Eagles",
+   "display": "North Carolina Central Eagles",
+   "short": "NC Central",
+   "nickname": "NC Central"
+  },
+  {
+   "id": "153",
+   "abbr": "UNC",
+   "school": "North Carolina",
+   "mascot": "Tar Heels",
+   "display": "North Carolina Tar Heels",
+   "short": "North Carolina",
+   "nickname": "North Carolina"
+  },
+  {
+   "id": "155",
+   "abbr": "UND",
+   "school": "North Dakota",
+   "mascot": "Fighting Hawks",
+   "display": "North Dakota Fighting Hawks",
+   "short": "North Dakota",
+   "nickname": "North Dakota"
+  },
+  {
+   "id": "2449",
+   "abbr": "NDSU",
+   "school": "North Dakota State",
+   "mascot": "Bison",
+   "display": "North Dakota State Bison",
+   "short": "N Dakota St",
+   "nickname": "N Dakota St"
+  },
+  {
+   "id": "249",
+   "abbr": "UNT",
+   "school": "North Texas",
+   "mascot": "Mean Green",
+   "display": "North Texas Mean Green",
+   "short": "North Texas",
+   "nickname": "North Texas"
+  },
+  {
+   "id": "2464",
+   "abbr": "NAU",
+   "school": "Northern Arizona",
+   "mascot": "Lumberjacks",
+   "display": "Northern Arizona Lumberjacks",
+   "short": "N Arizona",
+   "nickname": "N Arizona"
+  },
+  {
+   "id": "2458",
+   "abbr": "UNCO",
+   "school": "Northern Colorado",
+   "mascot": "Bears",
+   "display": "Northern Colorado Bears",
+   "short": "N Colorado",
+   "nickname": "N Colorado"
+  },
+  {
+   "id": "2459",
+   "abbr": "NIU",
+   "school": "Northern Illinois",
+   "mascot": "Huskies",
+   "display": "Northern Illinois Huskies",
+   "short": "N Illinois",
+   "nickname": "N Illinois"
+  },
+  {
+   "id": "2460",
+   "abbr": "UNI",
+   "school": "Northern Iowa",
+   "mascot": "Panthers",
+   "display": "Northern Iowa Panthers",
+   "short": "Northern Iowa",
+   "nickname": "Northern Iowa"
+  },
+  {
+   "id": "2466",
+   "abbr": "NWST",
+   "school": "Northwestern State",
+   "mascot": "Demons",
+   "display": "Northwestern State Demons",
+   "short": "N'Western St",
+   "nickname": "N'Western St"
+  },
+  {
+   "id": "77",
+   "abbr": "NU",
+   "school": "Northwestern",
+   "mascot": "Wildcats",
+   "display": "Northwestern Wildcats",
+   "short": "Northwestern",
+   "nickname": "Northwestern"
+  },
+  {
+   "id": "87",
+   "abbr": "ND",
+   "school": "Notre Dame",
+   "mascot": "Fighting Irish",
+   "display": "Notre Dame Fighting Irish",
+   "short": "Notre Dame",
+   "nickname": "Notre Dame"
+  },
+  {
+   "id": "195",
+   "abbr": "OHIO",
+   "school": "Ohio",
+   "mascot": "Bobcats",
+   "display": "Ohio Bobcats",
+   "short": "Ohio",
+   "nickname": "Ohio"
+  },
+  {
+   "id": "194",
+   "abbr": "OSU",
+   "school": "Ohio State",
+   "mascot": "Buckeyes",
+   "display": "Ohio State Buckeyes",
+   "short": "Ohio State",
+   "nickname": "Ohio State"
+  },
+  {
+   "id": "201",
+   "abbr": "OU",
+   "school": "Oklahoma",
+   "mascot": "Sooners",
+   "display": "Oklahoma Sooners",
+   "short": "Oklahoma",
+   "nickname": "Oklahoma"
+  },
+  {
+   "id": "197",
+   "abbr": "OKST",
+   "school": "Oklahoma State",
+   "mascot": "Cowboys",
+   "display": "Oklahoma State Cowboys",
+   "short": "Oklahoma St",
+   "nickname": "Oklahoma St"
+  },
+  {
+   "id": "295",
+   "abbr": "ODU",
+   "school": "Old Dominion",
+   "mascot": "Monarchs",
+   "display": "Old Dominion Monarchs",
+   "short": "Old Dominion",
+   "nickname": "Old Dominion"
+  },
+  {
+   "id": "145",
+   "abbr": "MISS",
+   "school": "Ole Miss",
+   "mascot": "Rebels",
+   "display": "Ole Miss Rebels",
+   "short": "Ole Miss",
+   "nickname": "Ole Miss"
+  },
+  {
+   "id": "2483",
+   "abbr": "ORE",
+   "school": "Oregon",
+   "mascot": "Ducks",
+   "display": "Oregon Ducks",
+   "short": "Oregon",
+   "nickname": "Oregon"
+  },
+  {
+   "id": "204",
+   "abbr": "ORST",
+   "school": "Oregon State",
+   "mascot": "Beavers",
+   "display": "Oregon State Beavers",
+   "short": "Oregon St",
+   "nickname": "Oregon St"
+  },
+  {
+   "id": "213",
+   "abbr": "PSU",
+   "school": "Penn State",
+   "mascot": "Nittany Lions",
+   "display": "Penn State Nittany Lions",
+   "short": "Penn State",
+   "nickname": "Penn State"
+  },
+  {
+   "id": "219",
+   "abbr": "PENN",
+   "school": "Pennsylvania",
+   "mascot": "Quakers",
+   "display": "Pennsylvania Quakers",
+   "short": "Penn",
+   "nickname": "Penn"
+  },
+  {
+   "id": "221",
+   "abbr": "PITT",
+   "school": "Pittsburgh",
+   "mascot": "Panthers",
+   "display": "Pittsburgh Panthers",
+   "short": "Pitt",
+   "nickname": "Pitt"
+  },
+  {
+   "id": "2502",
+   "abbr": "PRST",
+   "school": "Portland State",
+   "mascot": "Vikings",
+   "display": "Portland State Vikings",
+   "short": "Portland St",
+   "nickname": "Portland St"
+  },
+  {
+   "id": "2504",
+   "abbr": "PV",
+   "school": "Prairie View A&M",
+   "mascot": "Panthers",
+   "display": "Prairie View A&M Panthers",
+   "short": "Prairie View",
+   "nickname": "Prairie View"
+  },
+  {
+   "id": "2506",
+   "abbr": "PRES",
+   "school": "Presbyterian",
+   "mascot": "Blue Hose",
+   "display": "Presbyterian Blue Hose",
+   "short": "Presbyterian",
+   "nickname": "Presbyterian"
+  },
+  {
+   "id": "163",
+   "abbr": "PRIN",
+   "school": "Princeton",
+   "mascot": "Tigers",
+   "display": "Princeton Tigers",
+   "short": "Princeton",
+   "nickname": "Princeton"
+  },
+  {
+   "id": "2509",
+   "abbr": "PUR",
+   "school": "Purdue",
+   "mascot": "Boilermakers",
+   "display": "Purdue Boilermakers",
+   "short": "Purdue",
+   "nickname": "Purdue"
+  },
+  {
+   "id": "227",
+   "abbr": "URI",
+   "school": "Rhode Island",
+   "mascot": "Rams",
+   "display": "Rhode Island Rams",
+   "short": "Rhode Island",
+   "nickname": "Rhode Island"
+  },
+  {
+   "id": "242",
+   "abbr": "RICE",
+   "school": "Rice",
+   "mascot": "Owls",
+   "display": "Rice Owls",
+   "short": "Rice",
+   "nickname": "Rice"
+  },
+  {
+   "id": "257",
+   "abbr": "RICH",
+   "school": "Richmond",
+   "mascot": "Spiders",
+   "display": "Richmond Spiders",
+   "short": "Richmond",
+   "nickname": "Richmond"
+  },
+  {
+   "id": "2523",
+   "abbr": "RMU",
+   "school": "Robert Morris",
+   "mascot": "Colonials",
+   "display": "Robert Morris Colonials",
+   "short": "Robert Morris",
+   "nickname": "Robert Morris"
+  },
+  {
+   "id": "164",
+   "abbr": "RUTG",
+   "school": "Rutgers",
+   "mascot": "Scarlet Knights",
+   "display": "Rutgers Scarlet Knights",
+   "short": "Rutgers",
+   "nickname": "Rutgers"
+  },
+  {
+   "id": "2545",
+   "abbr": "SELA",
+   "school": "SE Louisiana",
+   "mascot": "Lions",
+   "display": "SE Louisiana Lions",
+   "short": "SE Louisiana",
+   "nickname": "SE Louisiana"
+  },
+  {
+   "id": "2567",
+   "abbr": "SMU",
+   "school": "SMU",
+   "mascot": "Mustangs",
+   "display": "SMU Mustangs",
+   "short": "SMU",
+   "nickname": "SMU"
+  },
+  {
+   "id": "16",
+   "abbr": "SAC",
+   "school": "Sacramento State",
+   "mascot": "Hornets",
+   "display": "Sacramento State Hornets",
+   "short": "Sacramento St",
+   "nickname": "Sacramento St"
+  },
+  {
+   "id": "2529",
+   "abbr": "SHU",
+   "school": "Sacred Heart",
+   "mascot": "Pioneers",
+   "display": "Sacred Heart Pioneers",
+   "short": "Sacred Heart",
+   "nickname": "Sacred Heart"
+  },
+  {
+   "id": "2534",
+   "abbr": "SHSU",
+   "school": "Sam Houston",
+   "mascot": "Bearkats",
+   "display": "Sam Houston Bearkats",
+   "short": "Sam Houston",
+   "nickname": "Sam Houston"
+  },
+  {
+   "id": "2535",
+   "abbr": "SAM",
+   "school": "Samford",
+   "mascot": "Bulldogs",
+   "display": "Samford Bulldogs",
+   "short": "Samford",
+   "nickname": "Samford"
+  },
+  {
+   "id": "21",
+   "abbr": "SDSU",
+   "school": "San Diego State",
+   "mascot": "Aztecs",
+   "display": "San Diego State Aztecs",
+   "short": "San Diego St",
+   "nickname": "San Diego St"
+  },
+  {
+   "id": "301",
+   "abbr": "USD",
+   "school": "San Diego",
+   "mascot": "Toreros",
+   "display": "San Diego Toreros",
+   "short": "San Diego",
+   "nickname": "San Diego"
+  },
+  {
+   "id": "23",
+   "abbr": "SJSU",
+   "school": "San José State",
+   "mascot": "Spartans",
+   "display": "San José State Spartans",
+   "short": "San José St",
+   "nickname": "San José St"
+  },
+  {
+   "id": "6",
+   "abbr": "USA",
+   "school": "South Alabama",
+   "mascot": "Jaguars",
+   "display": "South Alabama Jaguars",
+   "short": "South Alabama",
+   "nickname": "South Alabama"
+  },
+  {
+   "id": "2579",
+   "abbr": "SC",
+   "school": "South Carolina",
+   "mascot": "Gamecocks",
+   "display": "South Carolina Gamecocks",
+   "short": "South Carolina",
+   "nickname": "South Carolina"
+  },
+  {
+   "id": "2569",
+   "abbr": "SCST",
+   "school": "South Carolina State",
+   "mascot": "Bulldogs",
+   "display": "South Carolina State Bulldogs",
+   "short": "SC State",
+   "nickname": "SC State"
+  },
+  {
+   "id": "233",
+   "abbr": "SDAK",
+   "school": "South Dakota",
+   "mascot": "Coyotes",
+   "display": "South Dakota Coyotes",
+   "short": "South Dakota",
+   "nickname": "South Dakota"
+  },
+  {
+   "id": "2571",
+   "abbr": "SDST",
+   "school": "South Dakota State",
+   "mascot": "Jackrabbits",
+   "display": "South Dakota State Jackrabbits",
+   "short": "S Dakota St",
+   "nickname": "S Dakota St"
+  },
+  {
+   "id": "58",
+   "abbr": "USF",
+   "school": "South Florida",
+   "mascot": "Bulls",
+   "display": "South Florida Bulls",
+   "short": "South Florida",
+   "nickname": "South Florida"
+  },
+  {
+   "id": "2546",
+   "abbr": "SEMO",
+   "school": "Southeast Missouri State",
+   "mascot": "Redhawks",
+   "display": "Southeast Missouri State Redhawks",
+   "short": "SE Missouri",
+   "nickname": "SE Missouri"
+  },
+  {
+   "id": "79",
+   "abbr": "SIU",
+   "school": "Southern Illinois",
+   "mascot": "Salukis",
+   "display": "Southern Illinois Salukis",
+   "short": "S Illinois",
+   "nickname": "S Illinois"
+  },
+  {
+   "id": "2582",
+   "abbr": "SOU",
+   "school": "Southern",
+   "mascot": "Jaguars",
+   "display": "Southern Jaguars",
+   "short": "Southern",
+   "nickname": "Southern"
+  },
+  {
+   "id": "2572",
+   "abbr": "USM",
+   "school": "Southern Miss",
+   "mascot": "Golden Eagles",
+   "display": "Southern Miss Golden Eagles",
+   "short": "Southern Miss",
+   "nickname": "Southern Miss"
+  },
+  {
+   "id": "253",
+   "abbr": "SUU",
+   "school": "Southern Utah",
+   "mascot": "Thunderbirds",
+   "display": "Southern Utah Thunderbirds",
+   "short": "Southern Utah",
+   "nickname": "Southern Utah"
+  },
+  {
+   "id": "2900",
+   "abbr": "STMN",
+   "school": "St. Thomas",
+   "mascot": "Tommies",
+   "display": "St. Thomas Tommies",
+   "short": "St Thomas",
+   "nickname": "St Thomas"
+  },
+  {
+   "id": "24",
+   "abbr": "STAN",
+   "school": "Stanford",
+   "mascot": "Cardinal",
+   "display": "Stanford Cardinal",
+   "short": "Stanford",
+   "nickname": "Stanford"
+  },
+  {
+   "id": "2617",
+   "abbr": "SFA",
+   "school": "Stephen F. Austin",
+   "mascot": "Lumberjacks",
+   "display": "Stephen F. Austin Lumberjacks",
+   "short": "SF Austin",
+   "nickname": "SF Austin"
+  },
+  {
+   "id": "56",
+   "abbr": "STET",
+   "school": "Stetson",
+   "mascot": "Hatters",
+   "display": "Stetson Hatters",
+   "short": "Stetson",
+   "nickname": "Stetson"
+  },
+  {
+   "id": "284",
+   "abbr": "STO",
+   "school": "Stonehill",
+   "mascot": "Skyhawks",
+   "display": "Stonehill Skyhawks",
+   "short": "Stonehill",
+   "nickname": "Stonehill"
+  },
+  {
+   "id": "2619",
+   "abbr": "STBK",
+   "school": "Stony Brook",
+   "mascot": "Seawolves",
+   "display": "Stony Brook Seawolves",
+   "short": "Stony Brook",
+   "nickname": "Stony Brook"
+  },
+  {
+   "id": "183",
+   "abbr": "SYR",
+   "school": "Syracuse",
+   "mascot": "Orange",
+   "display": "Syracuse Orange",
+   "short": "Syracuse",
+   "nickname": "Syracuse"
+  },
+  {
+   "id": "2628",
+   "abbr": "TCU",
+   "school": "TCU",
+   "mascot": "Horned Frogs",
+   "display": "TCU Horned Frogs",
+   "short": "TCU",
+   "nickname": "TCU"
+  },
+  {
+   "id": "2627",
+   "abbr": "TAR",
+   "school": "Tarleton State",
+   "mascot": "Texans",
+   "display": "Tarleton State Texans",
+   "short": "Tarleton St",
+   "nickname": "Tarleton St"
+  },
+  {
+   "id": "218",
+   "abbr": "TEM",
+   "school": "Temple",
+   "mascot": "Owls",
+   "display": "Temple Owls",
+   "short": "Temple",
+   "nickname": "Temple"
+  },
+  {
+   "id": "2634",
+   "abbr": "TNST",
+   "school": "Tennessee State",
+   "mascot": "Tigers",
+   "display": "Tennessee State Tigers",
+   "short": "Tennessee St",
+   "nickname": "Tennessee St"
+  },
+  {
+   "id": "2635",
+   "abbr": "TNTC",
+   "school": "Tennessee Tech",
+   "mascot": "Golden Eagles",
+   "display": "Tennessee Tech Golden Eagles",
+   "short": "Tennessee Tech",
+   "nickname": "Tennessee Tech"
+  },
+  {
+   "id": "2633",
+   "abbr": "TENN",
+   "school": "Tennessee",
+   "mascot": "Volunteers",
+   "display": "Tennessee Volunteers",
+   "short": "Tennessee",
+   "nickname": "Tennessee"
+  },
+  {
+   "id": "245",
+   "abbr": "TA&M",
+   "school": "Texas A&M",
+   "mascot": "Aggies",
+   "display": "Texas A&M Aggies",
+   "short": "Texas A&M",
+   "nickname": "Texas A&M"
+  },
+  {
+   "id": "251",
+   "abbr": "TEX",
+   "school": "Texas",
+   "mascot": "Longhorns",
+   "display": "Texas Longhorns",
+   "short": "Texas",
+   "nickname": "Texas"
+  },
+  {
+   "id": "2640",
+   "abbr": "TXSO",
+   "school": "Texas Southern",
+   "mascot": "Tigers",
+   "display": "Texas Southern Tigers",
+   "short": "Texas Southern",
+   "nickname": "Texas Southern"
+  },
+  {
+   "id": "326",
+   "abbr": "TXST",
+   "school": "Texas State",
+   "mascot": "Bobcats",
+   "display": "Texas State Bobcats",
+   "short": "Texas St",
+   "nickname": "Texas St"
+  },
+  {
+   "id": "2641",
+   "abbr": "TTU",
+   "school": "Texas Tech",
+   "mascot": "Red Raiders",
+   "display": "Texas Tech Red Raiders",
+   "short": "Texas Tech",
+   "nickname": "Texas Tech"
+  },
+  {
+   "id": "2643",
+   "abbr": "CIT",
+   "school": "The Citadel",
+   "mascot": "Bulldogs",
+   "display": "The Citadel Bulldogs",
+   "short": "The Citadel",
+   "nickname": "The Citadel"
+  },
+  {
+   "id": "2649",
+   "abbr": "TOL",
+   "school": "Toledo",
+   "mascot": "Rockets",
+   "display": "Toledo Rockets",
+   "short": "Toledo",
+   "nickname": "Toledo"
+  },
+  {
+   "id": "119",
+   "abbr": "TOW",
+   "school": "Towson",
+   "mascot": "Tigers",
+   "display": "Towson Tigers",
+   "short": "Towson",
+   "nickname": "Towson"
+  },
+  {
+   "id": "2653",
+   "abbr": "TROY",
+   "school": "Troy",
+   "mascot": "Trojans",
+   "display": "Troy Trojans",
+   "short": "Troy",
+   "nickname": "Troy"
+  },
+  {
+   "id": "2655",
+   "abbr": "TULN",
+   "school": "Tulane",
+   "mascot": "Green Wave",
+   "display": "Tulane Green Wave",
+   "short": "Tulane",
+   "nickname": "Tulane"
+  },
+  {
+   "id": "202",
+   "abbr": "TLSA",
+   "school": "Tulsa",
+   "mascot": "Golden Hurricane",
+   "display": "Tulsa Golden Hurricane",
+   "short": "Tulsa",
+   "nickname": "Tulsa"
+  },
+  {
+   "id": "5",
+   "abbr": "UAB",
+   "school": "UAB",
+   "mascot": "Blazers",
+   "display": "UAB Blazers",
+   "short": "UAB",
+   "nickname": "UAB"
+  },
+  {
+   "id": "399",
+   "abbr": "UALB",
+   "school": "UAlbany",
+   "mascot": "Great Danes",
+   "display": "UAlbany Great Danes",
+   "short": "UAlbany",
+   "nickname": "UAlbany"
+  },
+  {
+   "id": "302",
+   "abbr": "UCD",
+   "school": "UC Davis",
+   "mascot": "Aggies",
+   "display": "UC Davis Aggies",
+   "short": "UC Davis",
+   "nickname": "UC Davis"
+  },
+  {
+   "id": "2116",
+   "abbr": "UCF",
+   "school": "UCF",
+   "mascot": "Knights",
+   "display": "UCF Knights",
+   "short": "UCF",
+   "nickname": "UCF"
+  },
+  {
+   "id": "26",
+   "abbr": "UCLA",
+   "school": "UCLA",
+   "mascot": "Bruins",
+   "display": "UCLA Bruins",
+   "short": "UCLA",
+   "nickname": "UCLA"
+  },
+  {
+   "id": "41",
+   "abbr": "CONN",
+   "school": "UConn",
+   "mascot": "Huskies",
+   "display": "UConn Huskies",
+   "short": "UConn",
+   "nickname": "UConn"
+  },
+  {
+   "id": "2433",
+   "abbr": "ULM",
+   "school": "UL Monroe",
+   "mascot": "Warhawks",
+   "display": "UL Monroe Warhawks",
+   "short": "UL Monroe",
+   "nickname": "UL Monroe"
+  },
+  {
+   "id": "2439",
+   "abbr": "UNLV",
+   "school": "UNLV",
+   "mascot": "Rebels",
+   "display": "UNLV Rebels",
+   "short": "UNLV",
+   "nickname": "UNLV"
+  },
+  {
+   "id": "30",
+   "abbr": "USC",
+   "school": "USC",
+   "mascot": "Trojans",
+   "display": "USC Trojans",
+   "short": "USC",
+   "nickname": "USC"
+  },
+  {
+   "id": "2630",
+   "abbr": "UTM",
+   "school": "UT Martin",
+   "mascot": "Skyhawks",
+   "display": "UT Martin Skyhawks",
+   "short": "UT Martin",
+   "nickname": "UT Martin"
+  },
+  {
+   "id": "292",
+   "abbr": "RGV",
+   "school": "UT Rio Grande Valley",
+   "mascot": "Vaqueros",
+   "display": "UT Rio Grande Valley Vaqueros",
+   "short": "UT Rio Grande",
+   "nickname": "UT Rio Grande"
+  },
+  {
+   "id": "2638",
+   "abbr": "UTEP",
+   "school": "UTEP",
+   "mascot": "Miners",
+   "display": "UTEP Miners",
+   "short": "UTEP",
+   "nickname": "UTEP"
+  },
+  {
+   "id": "2636",
+   "abbr": "UTSA",
+   "school": "UTSA",
+   "mascot": "Roadrunners",
+   "display": "UTSA Roadrunners",
+   "short": "UTSA",
+   "nickname": "UTSA"
+  },
+  {
+   "id": "328",
+   "abbr": "USU",
+   "school": "Utah State",
+   "mascot": "Aggies",
+   "display": "Utah State Aggies",
+   "short": "Utah State",
+   "nickname": "Utah State"
+  },
+  {
+   "id": "3101",
+   "abbr": "UTU",
+   "school": "Utah Tech",
+   "mascot": "Trailblazers",
+   "display": "Utah Tech Trailblazers",
+   "short": "Utah Tech",
+   "nickname": "Utah Tech"
+  },
+  {
+   "id": "254",
+   "abbr": "UTAH",
+   "school": "Utah",
+   "mascot": "Utes",
+   "display": "Utah Utes",
+   "short": "Utah",
+   "nickname": "Utah"
+  },
+  {
+   "id": "2678",
+   "abbr": "VMI",
+   "school": "VMI",
+   "mascot": "Keydets",
+   "display": "VMI Keydets",
+   "short": "VMI",
+   "nickname": "VMI"
+  },
+  {
+   "id": "2674",
+   "abbr": "VAL",
+   "school": "Valparaiso",
+   "mascot": "Beacons",
+   "display": "Valparaiso Beacons",
+   "short": "Valparaiso",
+   "nickname": "Valparaiso"
+  },
+  {
+   "id": "238",
+   "abbr": "VAN",
+   "school": "Vanderbilt",
+   "mascot": "Commodores",
+   "display": "Vanderbilt Commodores",
+   "short": "Vanderbilt",
+   "nickname": "Vanderbilt"
+  },
+  {
+   "id": "222",
+   "abbr": "VILL",
+   "school": "Villanova",
+   "mascot": "Wildcats",
+   "display": "Villanova Wildcats",
+   "short": "Villanova",
+   "nickname": "Villanova"
+  },
+  {
+   "id": "258",
+   "abbr": "UVA",
+   "school": "Virginia",
+   "mascot": "Cavaliers",
+   "display": "Virginia Cavaliers",
+   "short": "Virginia",
+   "nickname": "Virginia"
+  },
+  {
+   "id": "259",
+   "abbr": "VT",
+   "school": "Virginia Tech",
+   "mascot": "Hokies",
+   "display": "Virginia Tech Hokies",
+   "short": "Virginia Tech",
+   "nickname": "Virginia Tech"
+  },
+  {
+   "id": "2681",
+   "abbr": "WAG",
+   "school": "Wagner",
+   "mascot": "Seahawks",
+   "display": "Wagner Seahawks",
+   "short": "Wagner",
+   "nickname": "Wagner"
+  },
+  {
+   "id": "154",
+   "abbr": "WAKE",
+   "school": "Wake Forest",
+   "mascot": "Demon Deacons",
+   "display": "Wake Forest Demon Deacons",
+   "short": "Wake Forest",
+   "nickname": "Wake Forest"
+  },
+  {
+   "id": "264",
+   "abbr": "WASH",
+   "school": "Washington",
+   "mascot": "Huskies",
+   "display": "Washington Huskies",
+   "short": "Washington",
+   "nickname": "Washington"
+  },
+  {
+   "id": "265",
+   "abbr": "WSU",
+   "school": "Washington State",
+   "mascot": "Cougars",
+   "display": "Washington State Cougars",
+   "short": "Washington St",
+   "nickname": "Washington St"
+  },
+  {
+   "id": "2692",
+   "abbr": "WEB",
+   "school": "Weber State",
+   "mascot": "Wildcats",
+   "display": "Weber State Wildcats",
+   "short": "Weber St",
+   "nickname": "Weber St"
+  },
+  {
+   "id": "110242",
+   "abbr": "UWF",
+   "school": "West Florida",
+   "mascot": "Argonauts",
+   "display": "West Florida Argonauts",
+   "short": "West Florida",
+   "nickname": "West Florida"
+  },
+  {
+   "id": "2698",
+   "abbr": "WGA",
+   "school": "West Georgia",
+   "mascot": "Wolves",
+   "display": "West Georgia Wolves",
+   "short": "West Georgia",
+   "nickname": "West Georgia"
+  },
+  {
+   "id": "277",
+   "abbr": "WVU",
+   "school": "West Virginia",
+   "mascot": "Mountaineers",
+   "display": "West Virginia Mountaineers",
+   "short": "West Virginia",
+   "nickname": "West Virginia"
+  },
+  {
+   "id": "2717",
+   "abbr": "WCU",
+   "school": "Western Carolina",
+   "mascot": "Catamounts",
+   "display": "Western Carolina Catamounts",
+   "short": "W Carolina",
+   "nickname": "W Carolina"
+  },
+  {
+   "id": "2710",
+   "abbr": "WIU",
+   "school": "Western Illinois",
+   "mascot": "Leathernecks",
+   "display": "Western Illinois Leathernecks",
+   "short": "W Illinois",
+   "nickname": "W Illinois"
+  },
+  {
+   "id": "98",
+   "abbr": "WKU",
+   "school": "Western Kentucky",
+   "mascot": "Hilltoppers",
+   "display": "Western Kentucky Hilltoppers",
+   "short": "Western KY",
+   "nickname": "Western KY"
+  },
+  {
+   "id": "2711",
+   "abbr": "WMU",
+   "school": "Western Michigan",
+   "mascot": "Broncos",
+   "display": "Western Michigan Broncos",
+   "short": "W Michigan",
+   "nickname": "W Michigan"
+  },
+  {
+   "id": "2729",
+   "abbr": "W&M",
+   "school": "William & Mary",
+   "mascot": "Tribe",
+   "display": "William & Mary Tribe",
+   "short": "William & Mary",
+   "nickname": "William & Mary"
+  },
+  {
+   "id": "275",
+   "abbr": "WIS",
+   "school": "Wisconsin",
+   "mascot": "Badgers",
+   "display": "Wisconsin Badgers",
+   "short": "Wisconsin",
+   "nickname": "Wisconsin"
+  },
+  {
+   "id": "2747",
+   "abbr": "WOF",
+   "school": "Wofford",
+   "mascot": "Terriers",
+   "display": "Wofford Terriers",
+   "short": "Wofford",
+   "nickname": "Wofford"
+  },
+  {
+   "id": "2751",
+   "abbr": "WYO",
+   "school": "Wyoming",
+   "mascot": "Cowboys",
+   "display": "Wyoming Cowboys",
+   "short": "Wyoming",
+   "nickname": "Wyoming"
+  },
+  {
+   "id": "43",
+   "abbr": "YALE",
+   "school": "Yale",
+   "mascot": "Bulldogs",
+   "display": "Yale Bulldogs",
+   "short": "Yale",
+   "nickname": "Yale"
+  },
+  {
+   "id": "2754",
+   "abbr": "YSU",
+   "school": "Youngstown State",
+   "mascot": "Penguins",
+   "display": "Youngstown State Penguins",
+   "short": "Youngstown St",
+   "nickname": "Youngstown St"
+  }
+ ]
+}

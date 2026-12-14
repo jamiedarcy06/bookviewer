@@ -1,0 +1,264 @@
+BETR.COM.AU (BLUEBET) API — REVERSE-ENGINEERED NOTES
+=======================================================
+Source: hars/www.betr.com.au_Archive [26-07-18 20-44-27].har
+  (39 total entries, 37 to the API host, 2 to fonts.googleapis.com)
+Captured: 2026-07-18, single short session (~1 minute), Sydney/AU vantage point.
+Host under test: web20-api.bluebet.com.au
+This is an UNOFFICIAL, traffic-derived reference. No official docs were consulted;
+field meanings are inferred from observed values. Endpoints/shapes may change without
+notice.
+
+
+1. OVERVIEW
+-----------
+www.betr.com.au (the "betr" sportsbook web app) is a rebrand/storefront on top of the
+"BlueBet" platform — all API traffic in this capture goes to:
+
+    https://web20-api.bluebet.com.au/...
+
+i.e. betr.com.au is served cross-site by BlueBet's "web20" API (Betr acquired/rebranded
+BlueBet's retail sportsbook). This is a plain, unversioned REST-ish API — no /0.1/-style
+version prefix, PascalCase endpoint names and JSON field names (ASP.NET / .NET-style
+backend, consistent with the `Sec-Fetch-Site: cross-site` + Cloudflare-fronted setup).
+
+The session captured is anonymous browsing of a single Tennis match page (ATP Umag,
+"Daniel Merida v Damir Dzumhur") reached via the Tennis sport listing.
+
+
+2. AUTHENTICATION / IDENTITY
+-----------------------------
+No X-API-Key or Authorization header is used. Instead, every request carries a
+`Cookie` header (present on all requests, ~388 bytes). Cookie names observed:
+
+  ss-pid     - likely a persistent/anonymous session or player id (ServiceStack
+               convention: "ss-pid" = ServiceStack Permanent ID)
+  ss-id      - likely a per-session id (ServiceStack "ss-id" = Session ID)
+  __cf_bm    - Cloudflare Bot Management cookie (anti-bot, short-lived, HttpOnly)
+  _cfuvid    - Cloudflare per-visitor id used alongside __cf_bm for rate-limiting
+
+(Values were redacted during analysis; ss-pid/ss-id naming strongly suggests the
+backend uses ServiceStack, a .NET web services framework, which also matches the
+PascalCase JSON payload style.)
+
+A CORS preflight (OPTIONS) is issued by the browser for some requests (e.g. the
+MasterEvent calls), which returns a fresh `__cf_bm` cookie via Set-Cookie:
+  set-cookie: __cf_bm=...; HttpOnly; SameSite=None; Secure; Path=/; Domain=bluebet.com.au
+
+Common request headers on every call:
+  Origin: https://www.betr.com.au
+  Content-Type: application/json
+  Accept: */*
+  Sec-Fetch-Site: cross-site   (confirms betr.com.au and bluebet.com.au are treated
+                                 as different sites by the browser, i.e. genuinely
+                                 cross-origin, cookie-authenticated API calls)
+  Cache-Control: max-age=0
+  Many requests also send If-Modified-Since for conditional GETs (see section 4).
+
+Server: Cloudflare on every response.
+CORS: access-control-allow-origin echoes the specific origin
+  (https://www.betr.com.au) rather than "*" — i.e. this API is origin-restricted,
+  unlike Pinnacle's guest API which allows any origin.
+
+
+3. ENDPOINT REFERENCE
+-----------------------
+All paths are relative to https://web20-api.bluebet.com.au
+All are GET unless noted (OPTIONS preflights observed automatically for some GETs).
+Response content-type: application/json; charset=utf-8
+
+GET /EventTypes
+  cache-control: private
+  Response: { Items: [ { EventTypeId, EventTypeDesc, EventCount, MasterEventTypeId,
+    IsEventExist, OrderById, HasSameGameMulti }, ... ] }
+  Purpose: top-level sport/category list with live event counts, used to build the
+  sport navigation menu. Observed EventTypeId values: 101=Australian Rules,
+  102=Rugby League, 103=Baseball, 104=Tennis, 105=Rugby Union, 107=Basketball,
+  108=American Football, plus a synthetic "betr Specials" entry.
+
+GET /MasterCategory?EventTypeId={id}&WithLevelledMarkets=true
+  cache-control: public, max-age=15, s-maxage=30, must-revalidate
+  Conditional GET via If-Modified-Since; observed returning 304 on repeat polls.
+  Response: { EventTypeDesc, EventTypeId, MasterCategories: [ { MasterCategoryId,
+    MasterCategory [country/region name], Categories: [ { CategoryId, CategoryName
+    [tournament/league name], IsFeatureEvent, MasterEvents: [ { ...match summary...,
+    MasterEventId, MasterEventName, MinAdvertisedStartTime, MaxAdvertisedStartTime,
+    SecondsToJump, Markets: [ {EventId, EventName, OutcomeId, OutcomeName,
+    FixedMarketId, MarketTypeCode, Price, ...}, ... ] } ] } ] } ] }
+  Purpose: the main sport listing page — full odds board for one sport (here Tennis,
+  id 104), grouped Region -> Tournament -> Match, each match pre-loaded with its
+  primary market's outcomes/prices inline. This is the single largest response
+  (~21.7KB) and was re-polled repeatedly (5 times in this short capture).
+
+GET /PopularMarketLinks
+  cache-control: private
+  Response: { Items: [ { EventId, MasterEventId, CategoryId, MasterCategoryId,
+    PopularMarketName, EventTypeId, EventType, MasterEventName, CategoryName,
+    Venue, RaceNumber, OrderById, Mode ["EventType"|"MasterEvent"|...],
+    EventTypeIco, HasSameGameMulti }, ... ] }
+  Purpose: homepage "popular markets" quick-link shortcuts (e.g. World Cup Final,
+  betr Specials) shown regardless of which sport page is open.
+
+GET /Next5Races?EventTypeFilter={code}&CountryFilter={code}
+  cache-control: public, max-age=10, s-maxage=20
+  Response: { Items: [ { Race: {EventId, Venue, RaceNo, AdvertisedStartTime,
+    EventType, MasterCategoryName, StateCode, RaceDistance, Streaming: {LiveStream:
+    {Provider, Channel}, Replay: {Provider}}}, TimeToJump, EventType
+    ["harness"|"greyhound"|"thoroughbred"|...], SecondsToJump,
+    AdvertisedStartTime, NextRefresh }, ... ] }
+  Purpose: racing widget ("next 5 races" ticker) shown site-wide; independent of the
+  Tennis page being viewed. `NextRefresh` (ms, e.g. 20000) is a server-supplied hint
+  for how often the client should re-poll this endpoint — polled twice ~20s apart
+  in this capture, consistent with that hint.
+
+GET /StatwarsMasterEvents
+  cache-control: public, max-age=15, s-maxage=30, must-revalidate
+  Response: { Items: [] }  (empty in this capture)
+  Purpose: presumably surfaces which live/in-play matches have "Statwars" (a live
+  in-match stats/visualisation widget) available; empty because nothing was live.
+
+GET /UserContentfulPromotionsWithMetaData
+  cache-control: private
+  Response: { MetaData: [ { Id, PromotionId, PromotionEndDate, Title, CategoryId?:
+    [...], MasterEventId?: [...], EventId?: [...] }, ... ] }
+  Purpose: promo banner/offer metadata pulled from Contentful (a headless CMS),
+  personalised per user ("UserContentful..." prefix) and mapped to specific
+  categories/events/matches so promos can be shown contextually.
+
+GET /home/FeatureFlags
+  cache-control: private
+  Response: { FeatureFlags: [ {Name, IsEnabled}, ... ], ErrorNo }
+  Purpose: client-side feature flagging. Observed flags: TASLicense (true),
+  LiveTrackerSettings (false), SkyVision (true), PostHog (true — confirms PostHog
+  analytics is wired into the front end).
+
+GET /StaticContent?LinkToDocument={slug}
+  cache-control: public, max-age=15, s-maxage=30, must-revalidate
+  Response: { StaticContent: {Id, Name, URL, Content}, ErrorNo, Message }
+  Purpose: CMS-driven static text snippets by slug, e.g.
+  LinkToDocument=responsible-gambling-tagline -> "WHAT'S GAMBLING REALLY COSTING YOU?"
+
+GET /SportsCategory?CategoryId={categoryId}
+  cache-control: private
+  Response: same shape as /MasterCategory (EventTypeDesc, EventTypeId,
+  MasterCategories: [...]) but scoped to a single tournament/category rather than a
+  whole sport — used when drilling into one tournament (here CategoryId=35757 =
+  "ATP Umag").
+
+GET /MasterEvent?MasterEventId={id}
+  cache-control: public, max-age=10, s-maxage=20, must-revalidate
+  Response: { MasterEvent: { CategoryId, CategoryName, EventTypeDesc, EventTypeId,
+    MasterCategoryId, MasterCategoryName, MasterEventId, MasterEventName,
+    MinAdvertisedStartTime, MaxAdvertisedStartTime, SecondsToJump,
+    HasSameGameMulti, IsOpenForBetting, IsFeatureEvent, IsFuturesEnabled, IsLive,
+    BetTypeCodesWithLiveActivity: [...], CanTrackBet }, Events: [ { MasterEventId,
+    EventId, EventName, Outcomes: [ {EventId, EventName, EventClassId, OutcomeId,
+    OutcomeName, Price, MarketTypeCode, BetDetailTypeCode, Points, GroupingId,
+    MarketDesc, FixedMarketId, IsCashoutAllowed, GroupByHeader, GroupByCode,
+    IsOpenForBetting, PlayerTeamName}, ... ] } ] }
+  Purpose: the match/event detail page load — without a GroupTypeCode param this
+  returns the default/primary market (here "Match Result"). Prices are decimal odds
+  (e.g. 1.44), not American odds.
+
+GET /MasterEvent?MasterEventId={id}&GroupTypeCode={code}
+  cache-control: public, max-age=10, s-maxage=20, must-revalidate
+  Preceded by an OPTIONS preflight (CORS) for each distinct GroupTypeCode, which
+  returns a fresh __cf_bm cookie.
+  Response: same shape as plain /MasterEvent above, but Events contains the market
+  group selected by GroupTypeCode instead of the default. This is how the event
+  page's market-group tabs (Match Result / Set Betting / Handicap / Totals / Player
+  Props ...) are lazy-loaded as the user clicks between tabs. GroupTypeCode values
+  observed in this capture, resolved via their returned EventName:
+    G36  -> First Set Winner
+    G244 -> Second Set Winner
+    G34  -> Set Handicap (e.g. "+1.5")
+    G31  -> Handicap Games (e.g. "+0.5")
+    G146 -> Total Games Over/Under (e.g. "+20.5")
+    G418 -> Player Games Won Over/Under (e.g. "Daniel Merida Games Won O/U 10.5")
+  (Codes are opaque per-sport market-group identifiers, not guessable/sequential —
+  treat the "G" + number scheme as internal and sport-dependent.)
+
+GET /PopSGMBetData?MasterEventId={id}&SortOrder={n}&CategoryId={id}
+  cache-control: private
+  Response: { PopSGMBetItems: [] }  (empty in this capture)
+  Purpose: "Popular Same Game Multi" bet suggestions for the event page (SGM =
+  Same Game Multi, a same-event parlay). Empty here — likely populated for
+  higher-profile matches than a lower-tier ATP Challenger/Umag fixture.
+
+OPTIONS /MasterEvent?...  (CORS preflight, browser-generated, not app logic)
+  Response: 204/200 empty body, sets a fresh __cf_bm cookie. Not a real data
+  endpoint — included only because it appears as its own HAR entries.
+
+
+4. POLLING / CACHING BEHAVIOR
+-------------------------------
+Unlike Pinnacle's guest API (fixed ~10s poll of everything), betr/BlueBet relies
+more on HTTP conditional caching (If-Modified-Since + short public max-age/s-maxage
+windows) than on a uniform poll loop:
+  - /MasterCategory, /StatwarsMasterEvents, /Next5Races, /ContentfulFeaturedEventSports,
+    /StaticContent all returned 304 Not Modified on repeat requests within the
+    capture, i.e. the client re-requests on a timer but the CDN/API short-circuits
+    unchanged responses.
+  - Cache TTLs are short and tiered (max-age for browser, larger s-maxage for the
+    CDN edge), e.g. /MasterEvent: max-age=10, s-maxage=20 — odds refresh roughly
+    every 10-20s at the edge.
+  - /Next5Races responses include an explicit `NextRefresh` field (milliseconds,
+    e.g. 20000) telling the client how soon to re-poll — a server-driven polling
+    interval rather than a hardcoded client-side one.
+  - Some endpoints (EventTypes, PopularMarketLinks, UserContentfulPromotionsWithMetaData,
+    home/FeatureFlags, SportsCategory, PopSGMBetData) are `cache-control: private`
+    (not cached by shared/CDN caches, personalised per session) and were simply
+    re-fetched in full (200, not 304) each time the relevant page section loaded.
+No WebSocket connection appears in this capture.
+
+
+5. DATA MODEL SUMMARY
+-----------------------
+EventType (sport, e.g. 104=Tennis)
+  -> MasterCategory (region/country, e.g. "Croatia")
+    -> Category (tournament, e.g. "ATP Umag", CategoryId=35757)
+      -> MasterEvent (a match/fixture, e.g. "Daniel Merida v Damir Dzumhur",
+         MasterEventId=2128936)
+        -> Event (a specific market instance, e.g. "Match Result (...)",
+           EventId=89232606; grouped/selected via GroupTypeCode on /MasterEvent)
+          -> Outcome (a single selection within that market, e.g. "Daniel Merida",
+             OutcomeId, Price [decimal odds], FixedMarketId, IsCashoutAllowed)
+
+Prices are DECIMAL odds (e.g. 1.44, 2.45) — contrast with Pinnacle's American-odds
+format documented in docs/pinnacle.txt.
+IDs of note in this capture: EventTypeId 104 = Tennis; MasterEventId 2128936 =
+Daniel Merida v Damir Dzumhur (ATP Umag); CategoryId 35757 = ATP Umag;
+MasterCategoryId 8685 = Croatia.
+
+
+6. SECURITY / PRIVACY OBSERVATIONS
+-------------------------------------
+- Auth is cookie-based (ss-pid/ss-id + Cloudflare bot-management cookies), not a
+  static API key — closer to a normal browser session model than Pinnacle's shared
+  guest key. Cookie values were redacted during this analysis and are not recorded
+  here; treat any HAR file containing them as sensitive (session-identifying) and
+  avoid sharing the raw .har without stripping the Cookie/Set-Cookie headers.
+- access-control-allow-origin is restricted to https://www.betr.com.au specifically
+  (not `*`), and Sec-Fetch-Site: cross-site + a CORS preflight confirms the backend
+  enforces an origin allowlist for this cross-domain (betr.com.au -> bluebet.com.au)
+  API call pattern.
+- No API key, bearer token, or obviously sensitive PII appears in the response
+  bodies captured (odds/listing data only) — the main sensitivity in this HAR is
+  the session cookies themselves, not response content.
+
+
+7. FILE-SPECIFIC NOTES
+--------------------------
+hars/www.betr.com.au_Archive [26-07-18 20-44-27].har
+  39 total entries (37 to web20-api.bluebet.com.au, 2 to fonts.googleapis.com for
+  webfonts — not analysed here as out of scope). Short session (~1 min): loads the
+  Tennis sport listing (EventTypeId=104), drills into the ATP Umag tournament
+  (CategoryId=35757), opens one match (MasterEventId=2128936, Daniel Merida v Damir
+  Dzumhur), and clicks through 6 market-group tabs on that match's page (G36, G244,
+  G34, G31, G146, G418 — see section 3). Homepage widgets (Next5Races,
+  PopularMarketLinks, UserContentfulPromotionsWithMetaData, ContentfulFeaturedEventSports)
+  continue to be polled/re-validated in the background throughout.
+
+
+SAME-GAME MULTI PRICING
+-----------------------
+See docs/sgm_pricing.txt (endpoint, payload, ids; verified 2026-11-12).
